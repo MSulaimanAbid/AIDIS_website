@@ -1,0 +1,23 @@
+# Local development database only (production is Neon, also PostgreSQL 18). Not for staging or
+# production. PostgreSQL 18 images keep data under /var/lib/postgresql/<major>/, so a new volume.
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: aidis-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aidis
+      POSTGRES_PASSWORD: aidis_local_password
+      POSTGRES_DB: aidis
+    ports:
+      - "5432:5432"
+    volumes:
+      - aidis-pgdata-18:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aidis -d aidis"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  aidis-pgdata-18:

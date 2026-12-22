@@ -1,0 +1,60 @@
+{
+  "name": "aidis-website",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node scripts/vitest.mjs run",
+    "test:integration": "node scripts/vitest.mjs run --config vitest.integration.config.ts",
+    "test:watch": "node scripts/vitest.mjs",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "tsx --env-file-if-exists=.env.local db/cli.ts migrate",
+    "db:seed": "tsx --env-file-if-exists=.env.local db/cli.ts seed",
+    "staff": "tsx --env-file-if-exists=.env.local db/cli.ts staff",
+    "worker": "tsx --conditions=react-server --env-file-if-exists=.env.local worker/index.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium firefox webkit",
+    "perf": "tsx tests/perf/measure.ts"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.15.3",
+    "@neon/config": "^1.18.1",
+    "@neon/env": "^2.1.30",
+    "@vercel/functions": "^4.0.6",
+    "next": "16.5.3",
+    "pg": "^8.23.1",
+    "posthog-js": "^1.467.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "description": "AIDIS — AI & Data Intelligence Studio website",
+  "engines": {
+    "node": ">=24"
+  }
+}
