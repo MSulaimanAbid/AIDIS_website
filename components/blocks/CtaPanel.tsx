@@ -1,78 +1,88 @@
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmailText } from "@/components/ui/EmailText";
-import { Section } from "@/components/ui/Section";
+import { Eyebrow, Section } from "@/components/ui/Section";
+import { cn } from "@/lib/cn";
 import { site } from "@/lib/site";
 
 /**
- * Closing call to action: a contained panel lit purple from the edges, so it stands apart from the
- * near-black page and the footer below. Each page passes its own title, text and action.
+ * Closing call to action. Each page passes its own title, text and action, and one of three
+ * treatments, so the pages do not all end the same way:
+ *   - `band`: a full-width band in the brand deep purple (homepage);
+ *   - `panel`: a flat deep-purple panel inside the content column (Work, projects, About);
+ *   - `row`: a quiet row on a top hairline (Services, service pages, Contact-adjacent pages).
+ * The deep purple appears once per page, so a page that already uses it picks `row`.
  */
 export function CtaPanel({
   id = "cta-title",
+  variant = "panel",
   eyebrow,
   title,
   text,
   action,
   showEmail = true,
-  afterLightSection = false,
 }: {
   id?: string;
+  variant?: "band" | "panel" | "row";
   eyebrow?: ReactNode;
   title: ReactNode;
   text: ReactNode;
   action: { href: string; label: string };
   showEmail?: boolean;
-  /** Drop the top padding when the section above has the same background, so the gap isn't doubled. */
+  /** Accepted for older callers; the section rhythm already avoids doubled gaps. */
   afterLightSection?: boolean;
 }) {
-  return (
-    <Section
-      labelledBy={id}
-      className={afterLightSection ? "pt-0 pb-16 md:pt-0 md:pb-20" : "py-16 md:py-20"}
+  const row = variant === "row";
+  const body = (
+    <div
+      className={cn(
+        "grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16",
+        row && "lg:items-center",
+      )}
     >
-      <div className="relative isolate overflow-hidden rounded-panel border border-white/8 on-night stage-light">
-        <div className="grid gap-8 p-6 max-[22.5rem]:p-5 sm:p-8 md:p-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 lg:p-16">
-          <div className="flex flex-col gap-4">
-            {eyebrow && (
-              <p className="text-sm leading-5 font-semibold tracking-[0.08em] text-lavender uppercase">
-                {eyebrow}
-              </p>
-            )}
-            <h2 id={id} className="measure text-title-sm font-medium text-balance md:text-title">
-              {/* Lifts out of a mask as the panel scrolls in, like section headings (RevealObserver). */}
-              <span className="reveal-mask">
-                <span data-reveal-line className="block">
-                  {title}
-                </span>
-              </span>
-            </h2>
-            <div className="measure text-body text-on-night-muted md:text-lead">{text}</div>
-          </div>
-          <div className="flex flex-col gap-4 lg:items-end">
-            <ButtonLink
-              href={action.href}
-              variant="primary-on-deep"
-              size="lg"
-              arrow
-              className="w-full max-[22.5rem]:px-4 sm:w-auto"
-            >
-              {action.label}
-            </ButtonLink>
-            {showEmail && (
-              <p className="text-label text-on-night-muted max-sm:flex max-sm:flex-col max-sm:gap-0 lg:text-right">
-                or email{" "}
-                <a
-                  href={`mailto:${site.email}`}
-                  className="font-semibold [overflow-wrap:anywhere] text-lavender underline decoration-lavender/50 underline-offset-4 hover:decoration-lavender max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:self-start"
-                >
-                  <EmailText email={site.email} />
-                </a>
-              </p>
-            )}
-          </div>
-        </div>
+      <div className="flex flex-col gap-4">
+        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+        <h2 id={id} className="max-w-[36rem] text-h2 text-ink">
+          {title}
+        </h2>
+        <div className="measure text-body text-muted md:text-lead">{text}</div>
       </div>
+      <div className="flex flex-col items-start gap-2 lg:items-end">
+        <ButtonLink href={action.href} variant="primary" size="lg">
+          {action.label}
+        </ButtonLink>
+        {showEmail && (
+          <p className="text-small text-muted max-sm:flex max-sm:flex-col lg:text-right">
+            or email{" "}
+            <a
+              href={`mailto:${site.email}`}
+              className="inline-flex min-h-11 items-center font-medium [overflow-wrap:anywhere] text-lavender underline decoration-lavender/40 underline-offset-4 transition-colors duration-150 hover:text-ink"
+            >
+              <EmailText email={site.email} />
+            </a>
+          </p>
+        )}
+      </div>
+    </div>
+  );
+
+  if (variant === "band") {
+    return (
+      <section aria-labelledby={id} className="on-deep">
+        <div className="container-site py-16 md:py-20 lg:py-24" data-reveal="">
+          {body}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <Section labelledBy={id}>
+      {row ? (
+        <div className="border-t border-line pt-10 md:pt-12">{body}</div>
+      ) : (
+        <div className="rounded-panel on-deep p-6 sm:p-8 md:p-12 lg:p-16">{body}</div>
+      )}
     </Section>
   );
 }

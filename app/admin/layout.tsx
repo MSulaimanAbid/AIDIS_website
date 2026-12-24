@@ -64,15 +64,15 @@ function AdminShell({ children }: { children: ReactNode }) {
   return (
     <>
       <SkipLink />
-      <header className="border-b border-white/8 bg-night-900 text-white">
+      <header className="border-b border-line bg-surface text-ink">
         <div className="container-site flex min-h-15 flex-wrap items-center justify-between gap-4 py-2">
           <Link
             href="/admin/inquiries"
             className="inline-flex min-h-11 items-center gap-3 rounded-md"
           >
             <LogoMark className="size-8" />
-            <span className="font-semibold">
-              AIDIS <span className="font-normal text-on-night-muted">· Inquiry inbox</span>
+            <span className="font-medium">
+              AIDIS <span className="font-normal text-muted">· Inquiry inbox</span>
             </span>
           </Link>
           <Suspense fallback={null}>

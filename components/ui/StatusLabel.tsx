@@ -4,16 +4,20 @@ import { Icon, type IconName } from "./Icon";
 
 export type StatusTone = "neutral" | "brand" | "success" | "warning" | "danger";
 
+/*
+ * Quiet tags: 4px corners, DM Mono meta, sentence case. Neutral is a hairline outline, brand a
+ * raised fill; the semantic tones use their toned foreground on their own dark background and
+ * always carry an icon, so colour is never the only signal (roadmap §2).
+ */
 const tones: Record<StatusTone, { classes: string; icon?: IconName }> = {
-  neutral: { classes: "bg-white/5 text-muted ring-white/12" },
-  brand: { classes: "bg-lavender/12 text-lavender ring-lavender/35" },
-  success: { classes: "bg-success-bg text-success-fg ring-success-fg/25", icon: "check" },
-  // Warnings always pair colour with an icon and text (roadmap §2).
-  warning: { classes: "bg-warning-bg text-warning-fg ring-warning-fg/25", icon: "warning" },
-  danger: { classes: "bg-danger-bg text-danger-fg ring-danger-fg/25", icon: "error" },
+  neutral: { classes: "border-line text-muted" },
+  brand: { classes: "border-line bg-raised text-muted" },
+  success: { classes: "border-success-fg/20 bg-success-bg text-success-fg", icon: "check" },
+  warning: { classes: "border-warning-fg/20 bg-warning-bg text-warning-fg", icon: "warning" },
+  danger: { classes: "border-danger-fg/20 bg-danger-bg text-danger-fg", icon: "error" },
 };
 
-/** Small status pill — text is always present, colour is never the only signal. */
+/** Small status tag. The text is always present; colour is never the only signal. */
 export function StatusLabel({
   tone = "neutral",
   children,
@@ -27,12 +31,12 @@ export function StatusLabel({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm leading-5 font-semibold ring-1 ring-inset",
+        "inline-flex items-center gap-1 rounded-tag border px-2 py-0.5 font-mono text-meta",
         t.classes,
         className,
       )}
     >
-      {t.icon && <Icon name={t.icon} className="size-3.5" />}
+      {t.icon && <Icon name={t.icon} className="size-3 shrink-0" />}
       {children}
     </span>
   );

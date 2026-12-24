@@ -4,13 +4,13 @@ import { cn } from "@/lib/cn";
 import { pageMetadata } from "@/lib/metadata";
 import { CtaPanel } from "@/components/blocks/CtaPanel";
 import { VisualFrame } from "@/components/blocks/VisualFrame";
-import { PageHeader } from "@/components/sections/PageHeader";
+import { HeaderActions, PageHeader } from "@/components/sections/PageHeader";
 import { Section, SectionHeading } from "@/components/ui/Section";
-import { ButtonLink } from "@/components/ui/Button";
-import { StatusLabel, type StatusTone } from "@/components/ui/StatusLabel";
+import { ButtonLink, TextLink } from "@/components/ui/Button";
+import { stretchedLinkClasses } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
 import { projectVisuals } from "@/components/visuals/ProjectVisuals";
 import { projectHref, projects, projectStatusLabel, publishedProjects } from "@/content/projects";
-import type { ProjectStatus } from "@/content/schema";
 import { getService } from "@/content/services";
 import { PageTransition } from "@/components/motion/PageTransition";
 
@@ -21,66 +21,95 @@ export const metadata: Metadata = pageMetadata({
   path: "/work",
 });
 
-const statusTone: Record<ProjectStatus, StatusTone> = {
-  prototype: "brand",
-  exploratory: "neutral",
-  research: "neutral",
-  pending: "neutral",
-};
+/** Anchor of a prototype's row on this page (the header index links to it). */
+const rowId = (slug: string) => `prototype-${slug}`;
 
 /**
- * The three interactive prototypes as large editorial rows: a big preview beside the category,
- * status, name, summary and action, alternating sides from 1024px.
+ * First-screen index of the three prototypes: number, name, related service and status in DM
+ * Mono, on hairlines. Each row jumps to its full row further down the page.
+ */
+function PrototypeIndex() {
+  return (
+    <ol aria-label="Prototypes on this page" className="border-b border-line">
+      {publishedProjects.map((p, i) => (
+        <li key={p.slug} className="group relative border-t border-line">
+          <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-4 py-5">
+            <span aria-hidden="true" className="pt-1 font-mono text-meta text-faint">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <Link
+                href={`#${rowId(p.slug)}`}
+                className={cn(
+                  stretchedLinkClasses,
+                  "font-display text-h3 font-medium text-ink transition-colors duration-150 group-hover:text-lavender",
+                )}
+              >
+                {p.title}
+              </Link>
+              <p className="text-small text-muted">{getService(p.relatedService)?.title}</p>
+              <p className="font-mono text-meta text-faint">{projectStatusLabel[p.status]}</p>
+            </div>
+            <Icon
+              name="arrow-right"
+              className="mt-1 size-4.5 rotate-90 text-muted transition-colors duration-150 group-hover:text-lavender"
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * The three interactive prototypes as editorial rows: a flat preview beside the category,
+ * status, name, summary and action, alternating sides from 1024px. The preview moves with a light
+ * parallax; the text rises into place.
  */
 function PrototypeRows() {
   return (
-    <ul className="flex flex-col gap-20 md:gap-28">
+    <ul className="flex flex-col gap-16 md:gap-24">
       {publishedProjects.map((p, i) => {
         const Visual = projectVisuals[p.slug];
         return (
           <li
             key={p.slug}
-            className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16"
+            id={rowId(p.slug)}
+            className={cn(
+              "grid scroll-mt-24 grid-cols-[minmax(0,1fr)] items-center gap-8 lg:gap-16",
+              // The preview always takes the wider 7/12, on alternating sides.
+              i % 2 === 1
+                ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+                : "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
+            )}
           >
             <Link
               href={projectHref(p.slug)}
               tabIndex={-1}
               aria-hidden="true"
-              data-reveal="media"
               data-parallax="media"
               data-parallax-depth="12"
-              className={cn("group block", i % 2 === 1 && "lg:order-2")}
+              className={cn("block", i % 2 === 1 && "lg:order-2")}
             >
               <VisualFrame
                 label="Illustration · fictional data"
                 bleed
-                className="transition-[translate,box-shadow] duration-300 ease-(--ease-out-soft) group-hover:-translate-y-1"
+                frameClassName="card-interactive"
               >
-                <div className="aspect-[16/10] overflow-hidden">
-                  <div className="h-full transition-transform duration-500 ease-(--ease-out-soft) group-hover:scale-[1.02]">
-                    {Visual && <Visual />}
-                  </div>
-                </div>
+                <div className="h-64 sm:h-72">{Visual && <Visual />}</div>
               </VisualFrame>
             </Link>
-            {/* The text slides in from its own side of the row. */}
-            <div
-              data-reveal={i % 2 === 1 ? "slide-left" : "slide-right"}
-              className="flex flex-col items-start gap-5"
-            >
-              {/* Phones: service and status on two lines, without the dot between them. */}
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-5 font-semibold max-sm:flex-col max-sm:items-start">
-                <span className="tracking-[0.06em] text-on-night-muted uppercase">
+            <div data-reveal="" className="flex flex-col items-start gap-4">
+              <p className="flex flex-col gap-1">
+                <span className="text-small text-muted">
                   {getService(p.relatedService)?.title ?? "Prototype"}
                 </span>
-                <span
-                  aria-hidden="true"
-                  className="size-1 rounded-full bg-lavender/60 max-sm:hidden"
-                />
-                <span className="text-lavender">{projectStatusLabel[p.status]}</span>
+                <span className="font-mono text-meta text-faint">
+                  {projectStatusLabel[p.status]}
+                </span>
               </p>
-              <h3 className="text-title-sm font-medium text-white md:text-title">{p.title}</h3>
-              <p className="measure text-body text-muted md:text-lead">{p.summary}</p>
+              <h3 className="text-xl leading-7 text-ink lg:text-2xl lg:leading-8">{p.title}</h3>
+              <p className="measure text-body text-muted">{p.summary}</p>
               <ButtonLink href={projectHref(p.slug)} variant="secondary" className="mt-2" arrow>
                 Open {p.title}
               </ButtonLink>
@@ -96,58 +125,72 @@ export default function WorkPage() {
   const named = projects.filter((p) => p.kind === "named");
   return (
     <PageTransition>
-      {/* The three prototype previews are shown in full in the rows below the first screen. */}
       <PageHeader
-        centered
         title="Sample workflows and research"
-        intro="Interactive prototypes built with fictional data. Every project shows its status."
+        intro={
+          <p>Interactive prototypes built with fictional data. Every project shows its status.</p>
+        }
+        // Phones and tablets go straight from the actions to the rows the index points at.
+        visual={<PrototypeIndex />}
+        visualDesktopOnly
+        alignTop
       >
-        <div className="flex w-full flex-col gap-3 pt-2 sm:w-auto sm:flex-row sm:gap-4">
+        <HeaderActions>
           <ButtonLink href="#prototypes" variant="primary" size="lg">
             See the prototypes
           </ButtonLink>
-          <ButtonLink href="/contact" variant="secondary" size="lg">
+          <TextLink href="/contact" standalone>
             Discuss a project
-          </ButtonLink>
-        </div>
+          </TextLink>
+        </HeaderActions>
       </PageHeader>
 
-      <Section id="prototypes" labelledBy="prototypes-title" className="scroll-mt-16">
-        <SectionHeading
-          id="prototypes-title"
-          eyebrow="Prototypes"
-          title="Try them in your browser"
-          intro="No client data, results or metrics are shown."
-        />
-        <div className="mt-14 md:mt-20">
+      <Section
+        id="prototypes"
+        labelledBy="prototypes-title"
+        className="scroll-mt-24"
+        reveal={false}
+      >
+        <div data-reveal="">
+          <SectionHeading
+            id="prototypes-title"
+            eyebrow="Prototypes"
+            title="Try them in your browser"
+            intro="No client data, results or metrics are shown."
+          />
+        </div>
+        <div className="mt-8 md:mt-10 lg:mt-12">
           <PrototypeRows />
         </div>
       </Section>
 
       <Section labelledBy="research-title">
-        <SectionHeading
-          id="research-title"
-          eyebrow="Research and upcoming"
-          title="Projects in progress"
-          intro="Details will be published once they are approved."
-        />
-        <ul data-reveal="stagger" className="mt-12 grid gap-5 md:mt-14 md:grid-cols-3 md:gap-6">
-          {named.map((p) => (
-            <li
-              key={p.slug}
-              className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 sm:p-6 md:p-8"
-            >
-              <StatusLabel tone={statusTone[p.status]} className="self-start">
-                {projectStatusLabel[p.status]}
-              </StatusLabel>
-              <h3 className="text-subtitle font-medium text-white">{p.title}</h3>
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-8 md:gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+          <SectionHeading
+            id="research-title"
+            eyebrow="Research and upcoming"
+            title="Projects in progress"
+            intro="Details will be published once they are approved."
+          />
+          <ul data-reveal="stagger" className="border-b border-line">
+            {named.map((p) => (
+              <li
+                key={p.slug}
+                className="flex flex-col gap-1 border-t border-line py-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8"
+              >
+                <h3 className="text-h3 text-ink">{p.title}</h3>
+                <p className="shrink-0 font-mono text-meta text-muted">
+                  {projectStatusLabel[p.status]}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </Section>
 
       <CtaPanel
         id="work-cta-title"
+        variant="panel"
         title="Have a workflow like these?"
         text={<p>Send a brief description and one example of the result you need.</p>}
         action={{ href: "/contact", label: "Discuss a project" }}

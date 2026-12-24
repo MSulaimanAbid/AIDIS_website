@@ -128,7 +128,7 @@ async function SignInOptions({
 export default function SignInPage(props: PageProps<"/admin/sign-in/[[...sign-in]]">) {
   return (
     <div className="container-site max-w-lg py-16">
-      <h1 className="text-title-sm font-bold tracking-tight text-white">Staff sign-in</h1>
+      <h1 className="text-h2 text-ink">Staff sign-in</h1>
       <p className="mt-2 text-muted">The inquiry inbox is private to invited AIDIS staff.</p>
       <div className="mt-8 rounded-card border border-line bg-surface p-6">
         <Suspense fallback={<p className="text-muted">Loading…</p>}>

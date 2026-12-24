@@ -20,7 +20,7 @@ type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
 const selectClasses =
-  "mt-1 block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-label";
+  "mt-1 block min-h-11 w-full rounded-control border border-control bg-raised px-3 text-label";
 
 async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
   const staff = await requireStaffPage();
@@ -71,7 +71,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
         aria-label="Filter inquiries"
         className="mt-6 grid gap-4 rounded-card border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end"
       >
-        <label className="text-label font-semibold">
+        <label className="text-label font-medium">
           Stage
           <select name="stage" defaultValue={filters.stage ?? ""} className={selectClasses}>
             <option value="">All stages</option>
@@ -82,7 +82,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
             ))}
           </select>
         </label>
-        <label className="text-label font-semibold">
+        <label className="text-label font-medium">
           Owner
           <select name="owner" defaultValue={filters.owner ?? ""} className={selectClasses}>
             <option value="">Anyone</option>
@@ -95,7 +95,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
             ))}
           </select>
         </label>
-        <label className="text-label font-semibold">
+        <label className="text-label font-medium">
           Source
           <select name="source" defaultValue={filters.source ?? ""} className={selectClasses}>
             <option value="">All sources</option>
@@ -107,7 +107,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
             ))}
           </select>
         </label>
-        <label className="flex min-h-11 items-center gap-2 text-label font-semibold">
+        <label className="flex min-h-11 items-center gap-2 text-label font-medium">
           <input
             type="checkbox"
             name="overdue"
@@ -131,7 +131,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
 
       {items.length === 0 ? (
         <div className="mt-6 rounded-card border border-line bg-surface p-10 text-center">
-          <p className="text-subtitle font-semibold text-white">
+          <p className="text-h3 font-medium text-ink">
             {filtered ? "No inquiries match these filters" : "No inquiries yet"}
           </p>
           <p className="mt-2 text-muted">
@@ -149,11 +149,11 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
         >
           <table className="w-full min-w-[56rem] text-left text-sm leading-5">
             <caption className="sr-only">Inquiries, newest first</caption>
-            <thead className="bg-lavender-50">
+            <thead className="bg-surface">
               <tr>
                 {["Received", "From", "Service", "Stage", "Owner", "Next action", "Alerts"].map(
                   (h) => (
-                    <th key={h} scope="col" className="px-4 py-3 font-semibold">
+                    <th key={h} scope="col" className="px-4 py-3 font-medium">
                       {h}
                     </th>
                   ),
@@ -162,11 +162,11 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((i) => (
-                <tr key={i.id} className="hover:bg-lavender-50">
+                <tr key={i.id} className="hover:bg-raised">
                   <td className="px-4 py-3 whitespace-nowrap">
                     <Link
                       href={`/admin/inquiries/${i.id}`}
-                      className="font-semibold text-lavender underline underline-offset-4"
+                      className="font-medium text-lavender underline underline-offset-4"
                     >
                       {i.publicRef}
                     </Link>
@@ -235,7 +235,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
 export default function InquiriesPage(props: PageProps<"/admin/inquiries">) {
   return (
     <div className="container-site py-10">
-      <h1 className="text-title-sm font-bold tracking-tight text-white">Inquiries</h1>
+      <h1 className="text-h2 text-ink">Inquiries</h1>
       <p className="mt-1 text-muted">
         Review unassigned leads daily, even when email notifications look healthy.
       </p>

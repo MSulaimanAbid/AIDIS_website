@@ -1,3 +1,5 @@
+import "./hero-visual.css";
+
 /**
  * Homepage hero visual, drawn in code: data points resting on and rising above the glowing horizon
  * arc, joined by hairlines, with two points of light travelling slowly along the arc — information

@@ -19,9 +19,9 @@ const click = (name: string | RegExp) => async (page: Page) => {
   await target.click();
 };
 const pages: Array<{ path: string; interaction: Interaction }> = [
+  // The homepage opening animation is no longer mounted (Dec 2026 redesign), so a first visit is
+  // the same page as any other: the `?intro=1` entry is gone.
   { path: "/", interaction: undefined },
-  // First homepage visit in a tab: opening animation forced on (no interaction — input skips it).
-  { path: "/?intro=1", interaction: undefined },
   { path: "/services", interaction: undefined },
   { path: "/services/automation", interaction: click("Show unmatched orders") },
   { path: "/work", interaction: undefined },

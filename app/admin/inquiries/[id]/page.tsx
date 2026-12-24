@@ -62,13 +62,13 @@ const activityText: Record<
 };
 
 const field =
-  "mt-1 block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-label";
+  "mt-1 block min-h-11 w-full rounded-control border border-control bg-raised px-3 text-label";
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   const id = `panel-${title.toLowerCase().replace(/\W+/g, "-")}`;
   return (
     <section aria-labelledby={id} className="rounded-card border border-line bg-surface p-5">
-      <h2 id={id} className="text-label font-semibold text-white">
+      <h2 id={id} className="text-label font-medium text-ink">
         {title}
       </h2>
       <div className="mt-3">{children}</div>
@@ -109,7 +109,7 @@ async function Detail({
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-title-sm font-bold tracking-tight text-white">
+        <h1 className="text-h2 text-ink">
           {inquiry.publicRef} · {inquiry.name}
         </h1>
         <StatusLabel tone={stageTone[inquiry.stage]}>{stageLabel[inquiry.stage]}</StatusLabel>
@@ -137,7 +137,7 @@ async function Detail({
                 <dd>
                   <a
                     href={`mailto:${inquiry.email}?subject=${encodeURIComponent(`Your AIDIS project brief ${inquiry.publicRef}`)}`}
-                    className="font-semibold break-all text-lavender underline underline-offset-4"
+                    className="font-medium break-all text-lavender underline underline-offset-4"
                   >
                     {inquiry.email}
                   </a>
@@ -167,7 +167,7 @@ async function Detail({
               </div>
             </dl>
             {/* Visitor text is rendered as plain text (React escapes it); line breaks preserved. */}
-            <p className="mt-5 rounded-lg bg-lavender-50 p-4 text-label [overflow-wrap:anywhere] whitespace-pre-wrap">
+            <p className="mt-5 rounded-control bg-surface p-4 text-label [overflow-wrap:anywhere] whitespace-pre-wrap">
               {inquiry.message}
             </p>
           </Panel>
@@ -175,7 +175,7 @@ async function Detail({
           <Panel title="Notes and activity">
             <form action={addNoteAction} className="flex flex-col gap-2">
               <Hidden id={inquiry.id} />
-              <label htmlFor="note" className="text-sm leading-5 font-semibold">
+              <label htmlFor="note" className="text-sm leading-5 font-medium">
                 Add a note
               </label>
               <textarea
@@ -185,7 +185,7 @@ async function Detail({
                 maxLength={NOTE_MAX}
                 rows={3}
                 aria-describedby="note-hint"
-                className="rounded-lg border border-line-strong p-3 text-label"
+                className="rounded-control border border-line p-3 text-label"
               />
               <p id="note-hint" className="text-sm leading-5 text-muted">
                 Up to 1,000 characters. Don’t paste passwords or customer records.
@@ -199,7 +199,7 @@ async function Detail({
             <ol className="mt-6 flex flex-col gap-4 border-l-2 border-line pl-4">
               {inquiry.activity.map((a) => (
                 <li key={a.id} className="text-sm leading-5">
-                  <p className="font-semibold text-white">
+                  <p className="font-medium text-ink">
                     {(activityText[a.action] ?? (() => a.action))(a)}
                   </p>
                   <p className="text-muted">
@@ -219,7 +219,7 @@ async function Detail({
           <Panel title="Stage">
             <form action={changeStageAction} className="flex flex-col gap-3">
               <Hidden id={inquiry.id} version={inquiry.version} />
-              <label className="text-sm leading-5 font-semibold">
+              <label className="text-sm leading-5 font-medium">
                 Move to
                 <select name="stage" defaultValue={inquiry.stage} className={field}>
                   {stages.map((s) => (
@@ -229,7 +229,7 @@ async function Detail({
                   ))}
                 </select>
               </label>
-              <label className="text-sm leading-5 font-semibold">
+              <label className="text-sm leading-5 font-medium">
                 Closure reason <span className="font-normal text-muted">(required for Spam)</span>
                 <input
                   name="reason"
@@ -250,7 +250,7 @@ async function Detail({
           <Panel title="Owner and follow-up">
             <form action={assignOwnerAction} className="flex flex-col gap-3">
               <Hidden id={inquiry.id} version={inquiry.version} />
-              <label className="text-sm leading-5 font-semibold">
+              <label className="text-sm leading-5 font-medium">
                 Owner
                 <select name="ownerId" defaultValue={inquiry.ownerId ?? ""} className={field}>
                   <option value="">Unassigned</option>
@@ -269,7 +269,7 @@ async function Detail({
             </form>
             <form action={setNextActionAction} className="mt-5 flex flex-col gap-3">
               <Hidden id={inquiry.id} version={inquiry.version} />
-              <label className="text-sm leading-5 font-semibold">
+              <label className="text-sm leading-5 font-medium">
                 Next action (PKT)
                 <input
                   type="datetime-local"

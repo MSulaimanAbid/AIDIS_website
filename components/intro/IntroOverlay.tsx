@@ -1,5 +1,6 @@
 "use client";
 
+import "./intro.css";
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { site } from "@/lib/site";

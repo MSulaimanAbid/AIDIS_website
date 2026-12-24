@@ -9,7 +9,7 @@ import { primaryAction, primaryNav, site, type NavItem } from "@/lib/site";
 import { Logo } from "./Logo";
 import { NavLinks, NavList } from "./NavLinks";
 
-/** The phone menu adds Contact to the desktop nav items (mobile brief); the desktop bar is unchanged. */
+/** The phone menu adds Contact to the header nav items (mobile brief). */
 const menuItems: readonly NavItem[] = [...primaryNav, { href: "/contact", label: "Contact" }];
 
 /** Length of the closing animation (globals.css `#mobile-menu[data-closing]`). */
@@ -17,7 +17,7 @@ const CLOSE_MS = 300;
 
 // Icon-only, 44×44: the accessible name comes from aria-label.
 const buttonClass =
-  "inline-flex size-11 items-center justify-center rounded-control border border-white/15 bg-white/6 text-white transition-[border-color,background-color] duration-200 hover:border-lavender/70 active:bg-white/10";
+  "inline-flex size-11 items-center justify-center rounded-control border border-line-strong bg-raised text-ink transition-colors duration-150 hover:bg-overlay active:bg-overlay";
 
 /**
  * Three lines that turn into an X (globals.css `.menu-icon`) when an ancestor carries
@@ -36,7 +36,7 @@ function MenuIcon() {
 /**
  * Mobile menu as a modal dialog (roadmap §6): native <dialog>.showModal() gives a focus trap,
  * an inert page behind it and Escape support; the page does not scroll while it is open
- * (globals.css). It is a full-screen sheet that slides in from the right over a dimmed page; links
+ * (globals.css). Shown below 768px. It is a full-screen flat sheet that slides in from the right over a dimmed page; links
  * and the contact action follow one after another. Closing — Close, Escape or any link — plays the
  * exit first (links fade, panel slides back, backdrop clears) and only then closes the dialog, so it
  * never vanishes mid-animation; focus then returns to the Menu button. A link navigates only once
@@ -148,7 +148,7 @@ export function MobileMenu() {
           // A tap on the backdrop (the dialog element itself, outside the panel) closes it.
           if (e.target === e.currentTarget) close();
         }}
-        className="on-night"
+        className="text-ink [--focus-gap:var(--color-surface)]"
       >
         <div className="menu-panel">
           <h2 id="mobile-menu-title" className="sr-only">
@@ -180,9 +180,8 @@ export function MobileMenu() {
 
           <ButtonLink
             href={primaryAction.href}
-            variant="accent"
+            variant="primary"
             size="lg"
-            arrow
             onClick={navigateAfterClose}
             data-menu-cta
             className="mt-8 mb-8 w-full max-w-md"
@@ -192,18 +191,18 @@ export function MobileMenu() {
 
           <div
             data-menu-foot
-            className="mt-auto flex flex-col gap-1 border-t border-white/10 pt-6 text-sm leading-5 text-on-night-muted"
+            className="mt-auto flex flex-col gap-1 border-t border-line pt-6 text-small text-muted"
           >
             <a
               href={`mailto:${site.email}`}
-              className="inline-flex min-h-11 items-center gap-2 self-start [overflow-wrap:anywhere] text-white/85 transition-colors hover:text-white"
+              className="inline-flex min-h-11 items-center gap-2 self-start [overflow-wrap:anywhere] text-ink transition-colors duration-150 hover:text-lavender"
             >
-              <Icon name="mail" className="size-4 shrink-0 text-lavender" />
+              <Icon name="mail" className="size-4.5 shrink-0 text-muted" />
               <span>
                 <EmailText email={site.email} />
               </span>
             </a>
-            <p>{site.supportingTagline}</p>
+            <p>{site.tagline}</p>
           </div>
         </div>
       </dialog>

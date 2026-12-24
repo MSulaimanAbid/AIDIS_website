@@ -1,128 +1,121 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Stage } from "@/components/layout/Stage";
+import { Eyebrow } from "@/components/ui/Section";
 import { cn } from "@/lib/cn";
 
-/** Small glass pill above a first-screen headline. */
-export function StageBadge({ children, className }: { children: ReactNode; className?: string }) {
+export type Crumb = { label: string; href?: string };
+
+/** "Services / AI Development": where the page sits, in 14px secondary text. */
+export function Breadcrumb({ items }: { items: readonly Crumb[] }) {
   return (
-    <p
-      className={cn(
-        "inline-flex items-center gap-2 rounded-full glass-soft px-4 py-1.5 text-sm leading-5 font-medium text-on-night-muted",
-        className,
-      )}
-    >
-      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-lavender" />
-      {children}
-    </p>
+    <nav aria-label="Breadcrumb">
+      <ol className="flex flex-wrap items-center gap-x-2 text-small text-muted">
+        {items.map((item, i) => (
+          <li key={item.label} className="flex items-center gap-2">
+            {i > 0 && (
+              <span aria-hidden="true" className="text-faint">
+                /
+              </span>
+            )}
+            {item.href ? (
+              <Link
+                href={item.href}
+                className="inline-flex min-h-11 items-center transition-colors duration-150 hover:text-ink"
+              >
+                {item.label}
+              </Link>
+            ) : (
+              <span aria-current="page" className="text-ink">
+                {item.label}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
+const titleSizes = {
+  /** Inner pages: 36 / 44 / 48 / 56px. */
+  h1: "text-h1",
+  /** About: the type-led "AIDIS", 72 / 96 / 112 / 128px. */
+  wordmark: "text-wordmark",
+  /** A compact title for document pages and the 404: 36 / 44 / 40px. */
+  compact: "text-h1 lg:text-[2.5rem] lg:leading-[3rem]",
+} as const;
+
+/** Text and visual columns from 1024px: `balanced` is 6/6, then 7/5 from 1280px; `wide` is 7/5. */
+const splits = {
+  balanced: "lg:grid-cols-2 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
+  wide: "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
+} as const;
+
 /**
- * Inner-page first screen with the page's single H1 (redesign brief, option A): a one-screen
- * composition from 1024px built on <Stage>. Text sits left with an optional `visual` on the right,
- * or everything centres (`centered`) with the homepage hero's type sizes, widths and spacing
- * (About, Services, Work). `children` render under the intro (actions); `footer` is pinned to the
- * bottom of the screen.
+ * Inner-page first screen with the page's single H1, on <Stage> (content height). Text sits left;
+ * an optional `visual` sits right from 1024px and follows the text below that. `children` render
+ * under the introduction (lists, actions). The text column's children rise in on load, 60ms apart
+ * (globals.css .stage-stagger); the visual follows.
  */
 export function PageHeader({
+  breadcrumb,
   eyebrow,
-  eyebrowBare = false,
   title,
   intro,
   visual,
   visualDesktopOnly = false,
-  arc = false,
-  arcContent,
-  centered = false,
-  footer,
   alignTop = false,
-  compact = false,
-  visualWidth = "lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]",
-  stageClassName,
-  titleSize,
+  split = "balanced",
+  titleSize = "h1",
+  className,
   children,
 }: {
+  breadcrumb?: readonly Crumb[];
+  /** Quiet DM Mono line above the title (a status, a date). */
   eyebrow?: ReactNode;
-  /** Render `eyebrow` as given instead of inside a badge (e.g. a back link). */
-  eyebrowBare?: boolean;
   title: ReactNode;
   intro?: ReactNode;
   visual?: ReactNode;
   /** Hide the visual below 1024px (when the page shows it elsewhere on small screens). */
   visualDesktopOnly?: boolean;
-  arc?: boolean;
-  /** Drawn inside the arc (as on the homepage). */
-  arcContent?: ReactNode;
-  centered?: boolean;
-  footer?: ReactNode;
-  /** Tighter top and bottom spacing from 1024px, for first screens that carry a form. */
-  compact?: boolean;
   /** Top-align the text and visual columns instead of centring them. */
   alignTop?: boolean;
-  /** Grid template for the text and visual columns from 1024px. */
-  visualWidth?: string;
-  /** Extra classes for the Stage section (e.g. a taller arc). */
-  stageClassName?: string;
-  /** Replaces the centred title's size classes (e.g. a short one-word title shown larger). */
-  titleSize?: string;
+  split?: keyof typeof splits;
+  titleSize?: keyof typeof titleSizes;
+  className?: string;
   children?: ReactNode;
 }) {
   return (
-    <Stage
-      labelledBy="page-title"
-      arc={arc}
-      arcContent={arcContent}
-      footer={footer}
-      compact={compact}
-      className={stageClassName}
-    >
+    <Stage labelledBy="page-title" className={className}>
+      {/* minmax(0, 1fr): a wide illustration can never push the text column past the screen. */}
       <div
         className={cn(
-          "grid gap-12",
+          "grid grid-cols-[minmax(0,1fr)] gap-12",
           !!visual &&
-            cn(visualWidth, alignTop ? "lg:items-start" : "lg:items-center", "lg:gap-14 xl:gap-20"),
+            cn(
+              splits[split],
+              alignTop ? "lg:items-start" : "lg:items-center",
+              "lg:gap-12 xl:gap-16",
+            ),
         )}
       >
-        <div
-          className={cn(
-            "stage-stagger flex flex-col",
-            centered ? "mx-auto max-w-6xl items-center gap-7 text-center" : "items-start gap-6",
-          )}
-        >
-          {eyebrow && (eyebrowBare ? eyebrow : <StageBadge>{eyebrow}</StageBadge>)}
+        <div className="stage-stagger flex min-w-0 flex-col items-start gap-6">
+          {breadcrumb && <Breadcrumb items={breadcrumb} />}
+          {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
           <h1
             id="page-title"
-            className={cn(
-              "font-medium text-balance",
-              centered
-                ? (titleSize ??
-                    "text-[2.75rem] leading-[1.05] tracking-[-0.035em] sm:text-display md:text-[4.5rem] md:leading-[1.04] xl:text-hero")
-                : "measure text-display-sm tracking-[-0.03em] md:text-[3.25rem] md:leading-[3.75rem] lg:text-headline xl:text-display",
-            )}
+            className={cn(titleSizes[titleSize], "text-ink", !visual && "max-w-4xl")}
           >
-            {/* Lifts out of a mask (globals.css .reveal-line); the fill sits on the moving span so
-                the clipped gradient travels with the text. */}
-            <span className="reveal-line">
-              <span className={cn("w-fit text-sheen-x", centered && "mx-auto")}>{title}</span>
-            </span>
+            {title}
           </h1>
-          {intro && (
-            <div
-              className={cn(
-                "text-body text-on-night-muted md:text-lead",
-                centered ? "max-w-2xl" : "measure",
-              )}
-            >
-              {intro}
-            </div>
-          )}
+          {intro && <div className="measure text-lead text-muted">{intro}</div>}
           {children}
         </div>
         {visual && (
           <div
             className={cn(
-              // Follows the headline and introduction (globals.css "First-screen entrance").
-              "animate-rise [animation-delay:300ms]",
+              "min-w-0 animate-rise [animation-delay:120ms]",
               visualDesktopOnly && "hidden lg:block",
             )}
           >
@@ -131,5 +124,14 @@ export function PageHeader({
         )}
       </div>
     </Stage>
+  );
+}
+
+/** One primary action and at most one quiet link beside it; the row wraps as a group. */
+export function HeaderActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex w-full flex-col items-start gap-3 pt-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+      {children}
+    </div>
   );
 }

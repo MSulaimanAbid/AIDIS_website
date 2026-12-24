@@ -1,16 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FocusEvent,
-  type MouseEvent,
-} from "react";
+import type { MouseEvent } from "react";
 import { usePathname } from "next/navigation";
+import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import type { NavItem } from "@/lib/site";
 
@@ -21,14 +14,17 @@ type Props = {
   onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void;
 };
 
+/*
+ * The current page is marked with aria-current and the marker bar (the site's signature): under
+ * the label in the header bar, at the left edge in the phone menu. Colour is never the only cue.
+ */
 const linkClasses = {
-  // The lit link (current page, or the one under the pointer/focus) is white; the rest are 70%.
-  // aria-current marks the page too, so colour and the pill are never the only cue.
-  bar: "relative z-10 inline-flex min-h-11 items-center rounded-full px-4 text-[0.9375rem] font-medium text-white/70 transition-colors duration-200 hover:text-white aria-[current=page]:text-white data-[lit]:text-white forced-colors:aria-[current=page]:underline",
-  // Phone menu: plain text rows, not buttons. The current page gets white text, a soft purple wash
-  // and a short lavender bar at the left edge; hover and tap only tint the row.
+  bar:
+    "relative inline-flex min-h-11 items-center px-3 text-[0.9375rem] leading-6 font-medium text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:text-ink " +
+    "before:absolute before:inset-x-3 before:bottom-2 before:h-0.5 before:rounded-full before:bg-lavender before:opacity-0 aria-[current=page]:before:opacity-100 forced-colors:before:bg-[Highlight]",
   stack:
-    "relative flex min-h-14 items-center rounded-control px-4 font-display text-2xl font-medium text-white/70 transition-[color,background-color] duration-200 before:absolute before:top-1/2 before:left-0 before:h-0 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-lavender before:transition-[height] before:duration-300 hover:bg-white/[0.04] hover:text-white active:bg-primary/15 aria-[current=page]:bg-[linear-gradient(90deg,rgb(107_53_168/0.3),rgb(107_53_168/0)_85%)] aria-[current=page]:text-white aria-[current=page]:before:h-6 forced-colors:aria-[current=page]:underline",
+    "relative flex min-h-14 items-center pl-4 font-display text-2xl leading-8 font-medium text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:text-ink " +
+    "before:absolute before:top-1/2 before:left-0 before:h-6 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-lavender before:opacity-0 aria-[current=page]:before:opacity-100 forced-colors:before:bg-[Highlight]",
 };
 
 function isCurrent(pathname: string | null, href: string) {
@@ -37,14 +33,13 @@ function isCurrent(pathname: string | null, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Navigation list that marks the current section with aria-current (reads the route). */
+/** Navigation list that marks the current section (reads the route). */
 export function NavLinks({ items, layout, onNavigate }: Props) {
   const pathname = usePathname();
-  if (layout === "bar") return <BarNav items={items} pathname={pathname} />;
   return <NavList items={items} layout={layout} onNavigate={onNavigate} pathname={pathname} />;
 }
 
-/** Static variant: used as the Suspense fallback while the route is not yet known. */
+/** Static variant: also the Suspense fallback while the route is not yet known. */
 export function NavList({
   items,
   layout,
@@ -69,103 +64,33 @@ export function NavList({
   );
 }
 
-type PillBox = { left: number; right: number; dir: -1 | 0 | 1 };
+// The current-page state is a variant, so it always outranks the secondary button's own border.
+const ctaClasses = () => buttonClasses("secondary", "sm", "aria-[current=page]:border-lavender/60");
 
 /**
- * Desktop nav with one sliding pill (globals.css .nav-pill). The pill sits behind the current
- * page's link, slides toward a hovered or focused link and returns when the pointer or focus
- * leaves. The header lives in the shared layout, so the pill is not remounted on navigation: it
- * glides from the old page's link to the new one. Its leading edge moves first and the trailing
- * edge follows, so it stretches in flight and settles without overshoot (no bounce). Reduced motion:
- * it jumps (globals.css).
+ * The header's contact action, in the secondary style so the page's own primary button is the only
+ * purple fill on the first screen. On /contact it shows as the current page. Magnetic on a fine
+ * pointer (PointerEffects).
  */
-function BarNav({ items, pathname }: { items: readonly NavItem[]; pathname: string | null }) {
-  const listRef = useRef<HTMLUListElement>(null);
-  const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
-  const activeIndex = items.findIndex((item) => isCurrent(pathname, item.href));
-  const [hovered, setHovered] = useState<number | null>(null);
-  const target = hovered ?? activeIndex;
-  const [box, setBox] = useState<PillBox | null>(null);
-
-  const measure = useCallback(
-    (animate: boolean) => {
-      const list = listRef.current;
-      const link = target >= 0 ? linkRefs.current[target] : null;
-      if (!list || !link) return;
-      const left = link.offsetLeft;
-      const right = list.clientWidth - left - link.offsetWidth;
-      setBox((prev) => {
-        if (prev && prev.left === left && prev.right === right) return prev;
-        const dir = animate && prev ? (Math.sign(left - prev.left) as PillBox["dir"]) : 0;
-        return { left, right, dir };
-      });
-    },
-    [target],
-  );
-
-  useLayoutEffect(() => measure(true), [measure]);
-
-  // Re-measure without animating when fonts load or the bar resizes.
-  useEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    const ro = new ResizeObserver(() => measure(false));
-    ro.observe(list);
-    return () => ro.disconnect();
-  }, [measure]);
-
-  const onBlur = (e: FocusEvent<HTMLUListElement>) => {
-    if (!listRef.current?.contains(e.relatedTarget as Node | null)) setHovered(null);
-  };
-
-  // Leading edge 340ms, trailing edge 480ms: the pill stretches toward the target, then catches up.
-  const fast = "340ms cubic-bezier(0.22, 1, 0.36, 1)";
-  const slow = "480ms cubic-bezier(0.22, 1, 0.36, 1)";
-  const transition =
-    box?.dir === 1
-      ? `right ${fast}, left ${slow}, opacity 200ms ease`
-      : box?.dir === -1
-        ? `left ${fast}, right ${slow}, opacity 200ms ease`
-        : "opacity 200ms ease";
-
+export function HeaderCta({ item }: { item: NavItem }) {
+  const current = usePathname() === item.href;
   return (
-    <ul
-      ref={listRef}
-      className="relative flex items-center gap-1"
-      onPointerLeave={() => setHovered(null)}
-      onBlur={onBlur}
+    <Link
+      href={item.href}
+      aria-current={current ? "page" : undefined}
+      className={ctaClasses()}
+      data-magnetic
     >
-      {box && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 rounded-full nav-pill"
-          style={{ left: box.left, right: box.right, opacity: target >= 0 ? 1 : 0, transition }}
-        />
-      )}
-      {items.map((item, i) => {
-        const current = i === activeIndex;
-        return (
-          <li key={item.href}>
-            <Link
-              ref={(el) => {
-                linkRefs.current[i] = el;
-              }}
-              href={item.href}
-              aria-current={current ? "page" : undefined}
-              data-lit={i === target ? "" : undefined}
-              onPointerEnter={() => setHovered(i)}
-              onFocus={() => setHovered(i)}
-              className={cn(
-                linkClasses.bar,
-                // Until the pill is measured (first paint), the current link carries it itself.
-                !box && current && "nav-pill",
-              )}
-            >
-              {item.label}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+      {item.label}
+    </Link>
+  );
+}
+
+/** Static variant of HeaderCta for the Suspense fallback. */
+export function HeaderCtaStatic({ item }: { item: NavItem }) {
+  return (
+    <Link href={item.href} className={ctaClasses()} data-magnetic>
+      {item.label}
+    </Link>
   );
 }

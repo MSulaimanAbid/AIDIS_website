@@ -17,6 +17,7 @@ const ctaHref = z
 
 /** Icons a content record may name (a subset of components/ui/Icon). */
 export const featureIcons = [
+  "assistant",
   "sparkles",
   "code",
   "devices",

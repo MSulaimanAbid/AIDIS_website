@@ -14,7 +14,7 @@ import {
   type Occasion,
 } from "@/lib/demos/scenthunt";
 import { formatPKR } from "@/lib/format";
-import { DemoFrame } from "./DemoFrame";
+import { choiceClasses, DemoFrame, rowInset, rowsBleed } from "./DemoFrame";
 
 function ChoiceGroup<T extends string | number>({
   legend,
@@ -33,17 +33,15 @@ function ChoiceGroup<T extends string | number>({
 }) {
   return (
     <fieldset>
-      <legend className="text-label font-semibold text-white">{legend}</legend>
+      <legend className="text-small font-medium text-ink">{legend}</legend>
       <div className="mt-2 flex flex-wrap gap-2">
         {options.map((opt) => (
           <label
             key={opt}
             className={cn(
-              "relative inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-sm font-semibold transition-colors duration-160",
+              choiceClasses(value === opt),
+              "relative cursor-pointer",
               "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--focus-ring)",
-              value === opt
-                ? "border-deep bg-deep text-white"
-                : "border-line-strong bg-surface text-ink hover:border-lavender/60",
             )}
           >
             <input
@@ -80,7 +78,7 @@ export function ScentHuntDemo() {
       title="ScentHunt blend finder"
       description="Choose a scent family, occasion and price limit. Explicit rules rank eight fictional blends and explain the top match."
     >
-      <div className="grid gap-5">
+      <div className="grid gap-6">
         <ChoiceGroup
           legend="Scent family"
           name="family"
@@ -105,20 +103,21 @@ export function ScentHuntDemo() {
         />
       </div>
 
+      {/* The result is the one item that needs attention: it carries the marker bar. */}
       <div
         role="status"
         aria-live="polite"
-        className="mt-6 rounded-lg border-l-4 border-lavender bg-lavender-50 p-4"
+        className={cn(rowsBleed, rowInset, "marker-y mt-8 border-y border-line py-5")}
       >
         {top ? (
           <>
-            <p className="text-sm leading-5 font-semibold text-lavender">Top match</p>
-            <p className="mt-1 text-subtitle font-semibold text-white">
-              {top.blend.name} · {formatPKR(top.blend.price)}
+            <p className="font-mono text-meta text-muted">Top match</p>
+            <p className="mt-2 text-h3 text-ink">
+              {top.blend.name} · <span className="font-mono">{formatPKR(top.blend.price)}</span>
             </p>
-            <p className="text-sm leading-5 text-muted">Notes: {top.blend.notes}</p>
-            <p className="mt-3 text-sm leading-5 font-semibold">Why it ranked first</p>
-            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-5">
+            <p className="mt-1 text-small text-muted">Notes: {top.blend.notes}</p>
+            <p className="mt-4 text-small font-medium text-ink">Why it ranked first</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-small text-muted marker:text-faint">
               {top.reasons.map((r) => (
                 <li key={r}>{r}</li>
               ))}
@@ -126,39 +125,45 @@ export function ScentHuntDemo() {
             </ul>
           </>
         ) : (
-          <p className="text-label">
+          <p className="text-label text-ink">
             No blend within {formatPKR(maxPrice)} matches your scent family or occasion. Try raising
             the price limit or choosing another occasion.
           </p>
         )}
       </div>
 
-      <h3 className="mt-6 text-label font-semibold text-white">All eight blends, ranked</h3>
-      <ol className="mt-3 grid gap-2">
+      <h3 className="mt-8 text-label font-medium text-ink">All eight blends, ranked</h3>
+      <ol className={cn(rowsBleed, "mt-3 border-t border-line")}>
         {ranked.map((r, i) => (
           <li
             key={r.blend.name}
             className={cn(
-              "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3",
-              !r.withinBudget && "bg-lavender-50",
+              rowInset,
+              "grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-2 gap-y-1 border-b border-line py-3 sm:grid-cols-[2rem_minmax(0,1fr)_auto]",
             )}
           >
-            <span>
-              <span className="mr-2 text-sm text-muted">{i + 1}.</span>
-              <span className="font-semibold text-white">{r.blend.name}</span>
-              <span className="text-sm text-muted">
+            <span aria-hidden="true" className="font-mono text-meta text-faint">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <span className="min-w-0">
+              <span className={cn("font-medium", r.withinBudget ? "text-ink" : "text-muted")}>
+                {r.blend.name}
+              </span>
+              <span className="text-small text-muted">
                 {" "}
-                · {r.blend.family} · {formatPKR(r.blend.price)}
+                · {r.blend.family} · <span className="font-mono">{formatPKR(r.blend.price)}</span>
               </span>
             </span>
-            <span className="flex items-center gap-2">
+            <span className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:col-start-3 sm:justify-end">
               {!r.withinBudget && <StatusLabel>Over limit</StatusLabel>}
-              <span className="text-sm font-semibold">Score {r.score}</span>
+              <span className="font-mono text-meta whitespace-nowrap text-muted">
+                Score {r.score}
+              </span>
             </span>
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-sm leading-5 text-muted">
+      <p className="mt-4 text-small text-muted">
         Scoring: scent family +3, occasion +2. Blends above the price limit rank last. Ties go to
         the lower price.
       </p>

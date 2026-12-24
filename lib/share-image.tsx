@@ -20,7 +20,7 @@ export async function renderShareImage({ eyebrow, title }: { eyebrow?: string; t
         display: "flex",
         alignItems: "center",
         background: "#16002f",
-        color: "#ffffff",
+        color: "#f4f1f8",
         padding: "0 80px",
         gap: 56,
       }}
@@ -28,16 +28,16 @@ export async function renderShareImage({ eyebrow, title }: { eyebrow?: string; t
       {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse needs a plain img */}
       <img src={logoSrc} width={300} height={300} alt="" />
       <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-        <div style={{ fontSize: 30, color: "#dccbfa", display: "flex" }}>
+        <div style={{ fontSize: 30, color: "#b9b2c5", display: "flex" }}>
           {eyebrow ?? `${site.name} · ${site.fullName}`}
         </div>
         <div
-          style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.1, marginTop: 20, display: "flex" }}
+          style={{ fontSize: 64, fontWeight: 500, lineHeight: 1.1, marginTop: 20, display: "flex" }}
         >
           {title}
         </div>
-        <div style={{ fontSize: 28, color: "#b9a6d6", marginTop: 32, display: "flex" }}>
-          {site.supportingTagline}
+        <div style={{ fontSize: 28, color: "#b9b2c5", marginTop: 32, display: "flex" }}>
+          {site.tagline}
         </div>
       </div>
     </div>,

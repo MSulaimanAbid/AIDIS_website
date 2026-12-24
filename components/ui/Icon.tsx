@@ -12,7 +12,8 @@ const paths = {
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
   "map-pin":
     "M12 21s-7-6.1-7-11.5a7 7 0 0114 0C19 14.9 12 21 12 21zM12 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5z",
-  // Service and feature icons.
+  // Service and feature icons. `assistant` (a reply in a speech bubble) stands for AI Development.
+  assistant: "M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5",
   sparkles:
     "M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z",
   code: "M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14",
@@ -34,23 +35,28 @@ const paths = {
 
 export type IconName = keyof typeof paths;
 
-/** Decorative stroke icon. Always paired with visible text, so hidden from assistive tech. */
+/**
+ * Decorative stroke icon: one set, 1.5 stroke, 18px by default, in the colour of its text role.
+ * Always paired with visible text, so hidden from assistive tech.
+ */
 export function Icon({
   name,
-  className = "size-5",
+  className = "",
   ...rest
 }: { name: IconName } & Omit<SVGProps<SVGSVGElement>, "children">) {
+  // 18px unless the caller sets a size: an SVG with no size fills its container in WebKit.
+  const sized = /(^|[\s:])(size|w|h)-/.test(className);
   return (
     <svg
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
-      className={className}
+      className={sized ? className : `size-4.5 ${className}`.trim()}
       {...rest}
     >
       <path d={paths[name]} />

@@ -3,13 +3,10 @@
 import { useEffect } from "react";
 
 /*
- * Scroll reveal (globals.css "Scroll reveal"). Elements marked `data-reveal` rise into place the
- * first time they enter the viewport; `data-reveal="stagger"` reveals its children one after
- * another, and step connectors inside it draw in. Two more variants:
- *   - `data-reveal="slide-left"` / `"slide-right"`: slides in sideways (text beside a picture,
- *     from 1024px; it rises on smaller screens, where the two are stacked);
- *   - `data-reveal="media"`: a picture uncovers from the bottom and settles from a slight zoom.
- * Content is never hidden unless all hold:
+ * Scroll reveal (globals.css "Scroll reveal"), one movement for the whole site: elements marked
+ * `data-reveal` fade in and rise 8px (450ms) the first time they enter the viewport;
+ * `data-reveal="stagger"` does the same for its children, 60ms apart (at most six steps). Chart
+ * bars inside grow once from their baseline. Content is never hidden unless all hold:
  *   - the visitor has not asked for reduced motion;
  *   - the <head> script below added `reveal-ready` before first paint;
  *   - this component mounts within 4 s (otherwise the script removes `reveal-ready` again).
@@ -51,17 +48,12 @@ function bootReveal() {
     const FROM = 0.01;
     const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
     const RISE = [
-      { opacity: FROM, translate: "0 1.25rem" },
+      { opacity: FROM, translate: "0 0.5rem" },
       { opacity: 1, translate: "0 0" },
     ];
-    const LINE = [{ translate: "0 105%" }, { translate: "0 0" }];
-    const MEDIA = [
-      { opacity: FROM, clipPath: "inset(18% 0 0 0)", scale: "1.03" },
-      { opacity: 1, clipPath: "inset(0 0 0 0)", scale: "1" },
-    ];
     const done = new WeakSet<Element>();
-    const opts = function (extra?: KeyframeAnimationOptions): KeyframeAnimationOptions {
-      return Object.assign({ duration: 700, easing: EASE, fill: "forwards" }, extra);
+    const opts = function (delay: number): KeyframeAnimationOptions {
+      return { duration: 450, delay: delay, easing: EASE, fill: "forwards" };
     };
 
     const reveal = function (el: Element) {
@@ -74,51 +66,17 @@ function bootReveal() {
         const from = bar.dataset.grow === "y" ? "1 0" : "0 1";
         bar.animate([{ scale: from }, { scale: "1 1" }], {
           duration: 700,
-          delay: 300 + Math.min(i, 8) * 70,
+          delay: 200 + Math.min(i, 8) * 60,
           easing: EASE,
           fill: "both",
         });
       });
-      // Section headings lift out of their mask (SectionHeading, globals.css .reveal-mask).
-      el.querySelectorAll("[data-reveal-line]").forEach(function (line) {
-        line.animate(LINE, { duration: 700, easing: EASE, delay: 60, fill: "both" });
-      });
-      const kind = el.getAttribute("data-reveal");
-      // Sideways only where the text sits beside its picture (1024px+, work rows); stacked on
-      // smaller screens it rises like everything else (and never pushes past the screen edge).
-      const beside = matchMedia("(width >= 64rem)").matches;
-      if ((kind === "slide-left" || kind === "slide-right") && beside) {
-        const from = kind === "slide-left" ? "-2.5rem" : "2.5rem";
-        el.animate(
-          [
-            { opacity: FROM, translate: from + " 0" },
-            { opacity: 1, translate: "0 0" },
-          ],
-          opts({ delay: 120 }),
-        );
-        return;
-      }
-      if (kind === "media") {
-        el.animate(MEDIA, opts({ duration: 850 }));
-        return;
-      }
-      if (kind !== "stagger") {
-        el.animate(RISE, opts());
+      if (el.getAttribute("data-reveal") !== "stagger") {
+        el.animate(RISE, opts(0));
         return;
       }
       Array.prototype.forEach.call(el.children, function (child: Element, i: number) {
-        child.animate(RISE, opts({ delay: Math.min(i, 5) * 80 }));
-      });
-      const wide = matchMedia("(width >= 48rem)").matches;
-      el.querySelectorAll(".step-connector").forEach(function (line) {
-        if (line.closest('[data-reveal="stagger"]') !== el) return;
-        const row = wide && line.getAttribute("data-orientation") === "row";
-        line.animate([{ scale: row ? "0 1" : "1 0" }, { scale: "1 1" }], {
-          duration: 800,
-          delay: 350,
-          easing: EASE,
-          fill: "forwards",
-        });
+        child.animate(RISE, opts(Math.min(i, 5) * 60));
       });
     };
     window.__aidisReveal = reveal;

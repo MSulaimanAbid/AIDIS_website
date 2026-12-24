@@ -4,8 +4,10 @@ import { Icon, type IconName } from "./Icon";
 
 type AlertTone = "info" | "success" | "warning" | "error";
 
-const tones: Record<AlertTone, { classes: string; icon: IconName }> = {
-  info: { classes: "border-lavender/40 bg-lavender/[0.07] text-ink", icon: "info" },
+// Flat and semantic: the tone's text colour on its own dark fill, a 1px border at 30% of the text
+// colour, 10px corners and an 18px icon. Information is neutral (no lavender wash).
+const tones: Record<AlertTone, { classes: string; icon: IconName; iconClass?: string }> = {
+  info: { classes: "border-line-strong bg-raised text-ink", icon: "info", iconClass: "text-muted" },
   success: { classes: "border-success-fg/30 bg-success-bg text-success-fg", icon: "check" },
   warning: { classes: "border-warning-fg/30 bg-warning-bg text-warning-fg", icon: "warning" },
   error: { classes: "border-danger-fg/30 bg-danger-bg text-danger-fg", icon: "error" },
@@ -41,11 +43,11 @@ export function Alert({
       role={role}
       id={id}
       tabIndex={tabIndex}
-      className={cn("flex gap-3 rounded-card border p-4", t.classes, className)}
+      className={cn("flex gap-3 rounded-control border p-4", t.classes, className)}
     >
-      <Icon name={t.icon} className="mt-0.5 size-5 shrink-0" />
-      <div className="text-label">
-        {title && <p className="font-semibold">{title}</p>}
+      <Icon name={t.icon} className={cn("mt-0.5 size-4.5 shrink-0", t.iconClass)} />
+      <div className="min-w-0 text-label">
+        {title && <p className="font-medium">{title}</p>}
         {children && <div className={title ? "mt-1" : undefined}>{children}</div>}
       </div>
     </div>

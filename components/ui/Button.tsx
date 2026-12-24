@@ -4,50 +4,51 @@ import { cn } from "@/lib/cn";
 import { Icon } from "./Icon";
 
 export type ButtonVariant =
-  /** White button — the primary action. */
+  /** Brand purple with white text: the one primary action on a screen. */
   | "primary"
-  /** Same as `primary`; kept so existing first-screen markup reads clearly. */
-  | "primary-on-deep"
-  /** Lavender button — a softer second choice beside the white one. */
-  | "lavender"
-  /** Brand-purple button — reserved for the contact action in the header. */
-  | "accent"
-  /** Lavender-tinted translucent button — the secondary action. */
+  /** Raised neutral with a hairline: the second choice beside the primary, and the header action. */
   | "secondary"
-  /** Same as `secondary`. */
+  /** Older names, kept so existing markup reads the same: resolve to the two variants above. */
+  | "primary-on-deep"
+  | "accent"
+  | "lavender"
   | "secondary-on-deep";
 
+/** `sm` is the header action (44px), `md` 44px, `lg` 48px (full width below 640px). */
 export type ButtonSize = "sm" | "md" | "lg";
 
-// Rounded rectangles (10px), not pills: calmer and closer to the colour reference.
+// 10px corners and a hard offset shadow (RetroUI-inspired, no blur, no glow): on hover the button
+// lifts 1px and the shadow grows by 1px; a press sinks it into the shadow. Reduced motion keeps
+// the colour and shadow change without moving. Labels stay on one line and a row of actions wraps
+// as a group, except a full-width large button on phones.
 const base =
-  "group inline-flex items-center justify-center gap-2 rounded-control text-center font-semibold " +
-  "transition-[background-color,border-color,color,box-shadow,translate] duration-200 ease-out " +
-  "hover:-translate-y-px active:translate-y-px disabled:pointer-events-none disabled:opacity-60 aria-disabled:pointer-events-none aria-disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-control border text-center font-medium whitespace-nowrap " +
+  "transition-[background-color,border-color,color,box-shadow,translate] duration-150 ease-out " +
+  "hover:-translate-px active:translate-px motion-reduce:hover:translate-none motion-reduce:active:translate-none " +
+  "disabled:pointer-events-none disabled:opacity-60 aria-disabled:pointer-events-none aria-disabled:opacity-60";
 
-const white =
-  "border border-transparent bg-white text-night shadow-[0_10px_30px_-12px_rgb(185_154_255/0.5)] hover:bg-lavender-soft";
-const tinted =
-  "border border-lavender/50 bg-lavender/16 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] hover:border-lavender/80 hover:bg-lavender/28";
+// Primary keeps a transparent border: Windows high-contrast mode drops backgrounds but draws the
+// border, so the button keeps a visible edge. Hover #7640B7 keeps white text at 7.0:1.
+const primary =
+  "border-transparent bg-primary text-white shadow-hard-primary hover:bg-primary-hover hover:shadow-hard-primary-hover active:bg-primary-press active:shadow-hard-primary-press";
+const secondary =
+  "border-line-strong bg-raised text-ink shadow-hard-secondary hover:bg-overlay hover:shadow-hard-secondary-hover active:bg-overlay active:shadow-hard-secondary-press";
 
-// Filled variants carry a transparent border: Windows high-contrast mode drops backgrounds but
-// draws the border, so the button keeps a visible edge.
 const variants: Record<ButtonVariant, string> = {
-  primary: white,
-  "primary-on-deep": white,
-  lavender: "border border-transparent bg-lavender text-night hover:bg-lavender-soft",
-  // Hover purple #7A42BD keeps white text at 6.4:1.
-  accent:
-    "border border-transparent bg-primary text-white shadow-[0_6px_22px_-8px_rgb(143_94_230/0.8)] hover:bg-[#7a42bd]",
-  secondary: tinted,
-  "secondary-on-deep": tinted,
+  primary,
+  "primary-on-deep": primary,
+  accent: primary,
+  lavender: primary,
+  secondary,
+  "secondary-on-deep": secondary,
 };
 
 // 44px minimum touch target at every size (roadmap §10.3).
 const sizes: Record<ButtonSize, string> = {
-  sm: "min-h-11 px-4 text-[0.9375rem]",
-  md: "min-h-12 px-5 text-label",
-  lg: "min-h-13 px-6 text-label",
+  sm: "min-h-11 px-4 text-[0.9375rem] leading-6",
+  md: "min-h-11 px-5 text-label",
+  // Full width on phones, where a long label may wrap rather than push past the screen edge.
+  lg: "min-h-12 px-6 text-label max-sm:w-full max-sm:px-4 max-sm:py-3 max-sm:whitespace-normal",
 };
 
 export function buttonClasses(
@@ -61,7 +62,7 @@ export function buttonClasses(
 type CommonProps = {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Adds a trailing arrow that nudges on hover. */
+  /** Adds a trailing arrow. */
   arrow?: boolean;
   children: ReactNode;
 };
@@ -70,7 +71,7 @@ function Content({ arrow, children }: Pick<CommonProps, "arrow" | "children">) {
   return (
     <>
       {children}
-      {arrow && <Icon name="arrow-right" className="arrow-nudge size-4" />}
+      {arrow && <Icon name="arrow-right" className="size-4.5" />}
     </>
   );
 }
@@ -106,15 +107,20 @@ export function Button({
   );
 }
 
-/** Inline text link with a clear underline treatment. */
-export function TextLink({ className, ...rest }: ComponentProps<typeof Link>) {
-  return (
-    <Link
-      className={cn(
-        "font-semibold text-lavender underline decoration-lavender/40 decoration-2 underline-offset-4 transition-colors duration-160 hover:text-white hover:decoration-lavender",
-        className,
-      )}
-      {...rest}
-    />
+/**
+ * Lavender text link, underlined at 40%. Inside a sentence it stays inline; a `standalone` link
+ * (on its own line, beside a button) gets a 44px hit area.
+ */
+export const textLinkClasses = (standalone = false) =>
+  cn(
+    "font-medium text-lavender underline decoration-lavender/40 decoration-1 underline-offset-4 transition-colors duration-150 hover:text-ink hover:decoration-ink/60",
+    standalone && "inline-flex min-h-11 items-center",
   );
+
+export function TextLink({
+  className,
+  standalone = false,
+  ...rest
+}: ComponentProps<typeof Link> & { standalone?: boolean }) {
+  return <Link className={cn(textLinkClasses(standalone), className)} {...rest} />;
 }

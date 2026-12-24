@@ -1,10 +1,34 @@
 import type { ReactNode, Ref } from "react";
-import { StatusLabel } from "@/components/ui/StatusLabel";
 import { cn } from "@/lib/cn";
 
 /**
- * Shared shell for every interactive demo: the "Sample data" label stays visible in every state
- * (roadmap §5.3), and the footer states that nothing leaves the browser.
+ * A filter or choice inside a demo (a toggle button or a radio label). 44px tall, 10px corners;
+ * the selected one steps up to the overlay fill with a stronger hairline and primary text.
+ */
+export const choiceClasses = (selected: boolean) =>
+  cn(
+    "inline-flex min-h-11 items-center justify-center rounded-control border px-4 text-small font-medium whitespace-nowrap transition-colors duration-150",
+    selected
+      ? "border-line-strong bg-overlay text-ink"
+      : "border-line text-muted hover:bg-raised hover:text-ink",
+  );
+
+/**
+ * Lists of rows run to the frame's edges (`rowsBleed` on the list, `rowInset` on each row), so
+ * hairlines span the frame, text stays on the content edge and the marker bar sits at the frame's
+ * left edge, as in the homepage excerpt.
+ */
+export const rowsBleed = "-mx-5 md:-mx-6";
+export const rowInset = "px-5 md:px-6";
+
+/** Native select inside a demo: raised fill, a 3:1 control border, room for the chevron. */
+export const selectClasses =
+  "block min-h-11 w-full appearance-none rounded-control border border-control bg-raised pr-10 pl-4 text-label text-ink transition-colors duration-150 hover:bg-overlay";
+
+/**
+ * Shared shell for every interactive demo: a flat surface with a hairline and 16px corners. The
+ * header row carries the title and the "Sample data" note in DM Mono, which stays visible in every
+ * state (roadmap §5.3); the footer states that nothing leaves the browser.
  */
 export function DemoFrame({
   demo,
@@ -32,25 +56,24 @@ export function DemoFrame({
     <section
       data-demo={demo}
       aria-labelledby={titleId}
-      className={cn("rounded-card border border-line bg-surface text-ink shadow-sm", className)}
+      className={cn("rounded-card border border-line bg-surface text-ink", className)}
     >
       <div className="border-b border-line p-5 md:p-6">
-        <div className="flex flex-wrap gap-2">
-          <StatusLabel tone="brand">Sample data</StatusLabel>
-          <StatusLabel>Fictional prototype</StatusLabel>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <H
+            id={titleId}
+            ref={headingRef}
+            tabIndex={headingRef ? -1 : undefined}
+            className="text-h3 text-ink focus:outline-none"
+          >
+            {title}
+          </H>
+          <p className="font-mono text-meta text-faint">Sample data · fictional prototype</p>
         </div>
-        <H
-          id={titleId}
-          ref={headingRef}
-          tabIndex={headingRef ? -1 : undefined}
-          className="mt-3 text-subtitle font-semibold text-white focus:outline-none"
-        >
-          {title}
-        </H>
-        <div className="mt-1 text-label text-muted">{description}</div>
+        <div className="mt-2 max-w-[40rem] text-muted">{description}</div>
       </div>
       <div className="p-5 md:p-6">{children}</div>
-      <div className="flex flex-col gap-3 rounded-b-card border-t border-line bg-lavender-50 p-5 text-sm leading-5 text-muted md:px-6">
+      <div className="flex flex-col items-start gap-2 border-t border-line px-5 py-4 text-small text-muted md:px-6">
         {footer}
         <p>Runs entirely in your browser. Nothing you do here is sent to AIDIS.</p>
       </div>

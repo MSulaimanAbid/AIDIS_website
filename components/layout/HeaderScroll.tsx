@@ -7,12 +7,12 @@ const HIDE_AFTER = 96;
 const TURN = 6;
 
 /**
- * Phone and tablet header behaviour (below 1024px, mobile brief): the header hides while the page
- * scrolls down and slides back as soon as it scrolls up, so the menu is never more than a small
- * scroll away and the header never covers the content being read. Once away from the top it gets a
- * frosted backdrop (globals.css .site-header). It also reappears when anything in it takes
- * keyboard focus. From 1024px only `data-scrolled` is used: it fades in the desktop header's frosted
- * bar; `data-hidden` is ignored there (its styles live in a below-1024px query).
+ * Header scroll state. At every width, `data-scrolled` fades in the frosted bar once the page is
+ * away from the top (globals.css .site-header). On phones (below 768px) the header also hides while
+ * the page scrolls down and slides back as soon as it scrolls up, so the menu is never more than a
+ * small scroll away and the header never covers the content being read; it also reappears when
+ * anything in it takes keyboard focus. From 768px `data-hidden` is ignored (its styles live in a
+ * below-768px query).
  */
 export function HeaderScroll() {
   useEffect(() => {

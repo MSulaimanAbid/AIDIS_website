@@ -48,17 +48,13 @@ export function Logo({
     <Link
       href="/"
       onClick={onNavigate}
-      className="inline-flex min-h-11 items-center gap-2.5 rounded-control pr-2 text-white"
+      className="inline-flex min-h-11 items-center gap-3 rounded-control pr-2 text-ink"
     >
       <LogoMark className="size-8" preload={preload} introTarget={introTarget} />
       <span className="flex flex-col" data-intro-wordmark>
-        <span className="font-display text-lg leading-6 font-semibold tracking-tight">
-          {site.name}
-        </span>
+        <span className="font-display text-lg leading-6 font-medium">{site.name}</span>
         {showDescriptor && (
-          <span className="hidden text-xs leading-4 text-on-night-muted sm:block">
-            {site.fullName}
-          </span>
+          <span className="hidden font-mono text-meta text-faint sm:block">{site.fullName}</span>
         )}
         <span className="sr-only">home</span>
       </span>

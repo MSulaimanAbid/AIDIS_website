@@ -4,19 +4,20 @@ import { cn } from "@/lib/cn";
 export type Step = { title: string; text: ReactNode };
 
 /**
- * Numbered steps joined by a rule. `row` lays them side by side from 768px (stacked below);
- * `column` keeps them stacked with a vertical rule, for narrow columns.
+ * Numbered steps on hairlines, numbered 01, 02, 03 in DM Mono. `row` lays them side by side from
+ * 768px (the top hairlines join into one line); `column` keeps them stacked, for narrow columns.
+ * They rise in one after another as they scroll into view.
  */
 export function Steps({
   steps,
   layout = "row",
   headingLevel: H = "h3",
-  onDeep = false,
   className,
 }: {
   steps: readonly Step[];
   layout?: "row" | "column";
   headingLevel?: "h3" | "h4";
+  /** Accepted for older callers; steps look the same on every surface. */
   onDeep?: boolean;
   className?: string;
 }) {
@@ -24,54 +25,27 @@ export function Steps({
   return (
     <ol
       data-reveal="stagger"
-      className={cn("grid gap-8", row && "md:grid-cols-3 md:gap-6", className)}
+      className={cn("grid", row ? "md:grid-cols-3 md:gap-x-8" : "", className)}
     >
-      {steps.map((step, i) => {
-        const last = i === steps.length - 1;
-        return (
-          <li key={step.title} className={cn("relative flex gap-5", row && "md:flex-col md:gap-0")}>
-            {/* Connector: vertical while stacked, horizontal between numbers in a row. */}
-            {!last && (
-              <span
-                aria-hidden="true"
-                data-orientation={row ? "row" : "column"}
-                className={cn(
-                  "step-connector absolute top-12 bottom-[-2rem] left-[1.375rem] w-px",
-                  onDeep ? "bg-deep-700" : "bg-line",
-                  row &&
-                    "md:top-[1.375rem] md:right-[-1.5rem] md:bottom-auto md:left-14 md:h-px md:w-auto",
-                )}
-              />
-            )}
-            <span
-              className={cn(
-                "relative grid size-11 shrink-0 place-items-center rounded-full text-label font-semibold",
-                onDeep
-                  ? "border border-lavender/40 bg-deep-800 text-lavender"
-                  : "border border-lavender/30 bg-lavender-50 text-lavender",
-              )}
-            >
-              <span className="sr-only">Step </span>
-              {i + 1}
-            </span>
-            <div className={cn(row && "md:mt-6")}>
-              <H
-                className={cn(
-                  "text-subtitle font-semibold",
-                  onDeep ? "text-white" : "text-white",
-                  !row && "pt-2",
-                  row && "pt-2 md:pt-0",
-                )}
-              >
-                {step.title}
-              </H>
-              <div className={cn("mt-2", onDeep ? "text-on-deep-muted" : "text-muted")}>
-                {step.text}
-              </div>
-            </div>
-          </li>
-        );
-      })}
+      {steps.map((step, i) => (
+        <li
+          key={step.title}
+          className={cn(
+            "grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 border-t border-line py-6",
+            row && "md:grid-cols-1 md:gap-y-4 md:pb-0",
+            !row && "last:border-b",
+          )}
+        >
+          <span className="pt-0.5 font-mono text-meta text-faint md:pt-1">
+            <span className="sr-only">Step </span>
+            {String(i + 1).padStart(2, "0")}
+          </span>
+          <div>
+            <H className="text-h3 text-ink">{step.title}</H>
+            <div className="mt-2 text-muted">{step.text}</div>
+          </div>
+        </li>
+      ))}
     </ol>
   );
 }

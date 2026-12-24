@@ -1,20 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { pageMetadata } from "@/lib/metadata";
 import { notFound } from "next/navigation";
 import { OrderReview } from "@/components/demos/OrderReview";
 import { TryDemoLink } from "@/components/demos/TryDemoLink";
 import { CtaPanel } from "@/components/blocks/CtaPanel";
-import { serviceIcons } from "@/components/blocks/service-icons";
+import { RelatedServices } from "@/components/blocks/RelatedServices";
 import { VisualFrame } from "@/components/blocks/VisualFrame";
-import { PageHeader } from "@/components/sections/PageHeader";
-import { ButtonLink } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
+import { HeaderActions, PageHeader } from "@/components/sections/PageHeader";
+import { ButtonLink, TextLink } from "@/components/ui/Button";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { Section, SectionHeading } from "@/components/ui/Section";
-import { StatusLabel } from "@/components/ui/StatusLabel";
+import { serviceExcerpts } from "@/components/visuals/DemoExcerpts";
 import { serviceVisuals, WebStoreVisual } from "@/components/visuals/ServiceVisuals";
-import { getPublishedProject, projectHref, projectStatusLabel } from "@/content/projects";
-import { getService, serviceHref, services } from "@/content/services";
+import { getService, services } from "@/content/services";
 import { PageTransition } from "@/components/motion/PageTransition";
 
 /*
@@ -40,168 +38,178 @@ export async function generateMetadata({
   });
 }
 
+/** Heading spacing to the content: 32px on phones, 40px from 768px, 48px from 1024px. */
+const afterHeading = "mt-8 md:mt-10 lg:mt-12";
+
+/** An 18px icon centred on the first 24px line of the text beside it. */
+function ListIcon({ name, className }: { name: IconName; className: string }) {
+  return (
+    <span className="flex h-6 shrink-0 items-center">
+      <Icon name={name} className={className} />
+    </span>
+  );
+}
+
 /*
- * Service page structure (Dec 2026 brief, trimmed from eight sections to five): first screen ·
- * the problem it solves and main capabilities · example or demo · what you receive · invitation
- * with links to the other services.
+ * Service page (unslop redesign, Dec 2026): first screen with what we build · the problem it
+ * solves · the example (the prototype's result, or the live demo for Automation) · what you
+ * receive · other services · the paid-pilot invitation.
  */
 export default async function ServicePage({ params }: PageProps<"/services/[slug]">) {
   const service = getService((await params).slug);
   if (!service) notFound();
 
   const Visual = serviceVisuals[service.slug];
-  const index = services.findIndex((s) => s.slug === service.slug);
-  const project = service.relatedProject ? getPublishedProject(service.relatedProject) : undefined;
+  const Excerpt = serviceExcerpts[service.slug];
   const hasDemo = service.demo === "order-review";
 
   return (
     <PageTransition>
-      {/* 1. First screen: name, benefit, capabilities, actions and visual. */}
+      {/* 1. First screen: where the page sits, name, benefit, what we build, actions, visual. */}
       <PageHeader
-        eyebrow={`Service ${index + 1} of ${services.length}`}
+        breadcrumb={[{ label: "Services", href: "/services" }, { label: service.title }]}
+        split="wide"
         title={service.title}
         intro={<p>{service.summary}</p>}
         visual={
           <div data-parallax="media" data-parallax-depth="12">
             <VisualFrame label="Illustration · fictional data" bleed>
-              <div className="aspect-[4/3]">
+              {/* The chart columns need a fixed height; the other drawings follow their content. Below
+                  384px the canvas is too narrow for columns and the chart draws rows, which
+                  size themselves (ProjectVisuals RetailVisual). */}
+              <div
+                className={
+                  service.slug === "analytics"
+                    ? "min-[24rem]:aspect-video lg:aspect-[16/11]"
+                    : undefined
+                }
+              >
                 <Visual />
               </div>
             </VisualFrame>
           </div>
         }
       >
-        <div className="flex flex-col gap-3">
-          <h2 className="text-xs leading-4 font-semibold tracking-[0.08em] text-on-night-muted uppercase">
-            What we build
-          </h2>
-          <ul className="flex flex-wrap gap-2">
+        <div className="w-full">
+          <h2 className="text-small font-medium text-ink">What we build</h2>
+          <ul className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {service.provides.map((p) => (
-              <li
-                key={p.title}
-                className="inline-flex items-center gap-2 rounded-full glass-soft px-3.5 py-1.5 text-sm leading-5 font-medium text-white"
-              >
-                {p.icon && <Icon name={p.icon} className="size-4 text-lavender" />}
+              <li key={p.title} className="flex gap-3 text-ink">
+                {p.icon && <ListIcon name={p.icon} className="size-4.5 text-muted" />}
                 {p.title}
               </li>
             ))}
           </ul>
         </div>
-        <div className="flex w-full flex-col gap-3 pt-2 sm:w-auto sm:flex-row">
+        <HeaderActions>
           <ButtonLink href={service.ctaHref} variant="primary" size="lg">
             {service.ctaLabel}
           </ButtonLink>
           {hasDemo ? (
             <TryDemoLink />
           ) : (
-            <ButtonLink href="#example" variant="secondary" size="lg">
+            <TextLink href="#example" standalone>
               See an example
-            </ButtonLink>
+            </TextLink>
           )}
-        </div>
+        </HeaderActions>
       </PageHeader>
 
-      {/* 2. The business problem, and what AIDIS builds for it. */}
+      {/*
+       * 2. The business problem: the question and explanation, then the three problems on
+       * hairlines: stacked on phones, three across from 768px, a column beside the question from
+       * 1280px (at 1024px the half-width question would run to six lines).
+       */}
       <Section labelledBy="problem-title">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
+        <div className="grid gap-8 md:gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-16">
           <div className="flex flex-col gap-6">
             <SectionHeading
               id="problem-title"
               eyebrow="The problem it solves"
               title={service.openingQuestion}
-              // The question runs long: a step smaller on phones (26px) so it fits in about three lines.
-              titleClassName="max-md:text-[1.625rem] max-md:leading-[2rem]"
             />
             <p className="measure text-body text-muted">{service.explanation}</p>
           </div>
-          <ul data-reveal="stagger" className="flex flex-col">
+          <ul
+            data-reveal="stagger"
+            className="grid md:grid-cols-3 md:gap-x-8 xl:flex xl:flex-col xl:gap-0"
+          >
             {service.problems.map((p) => (
-              <li key={p.title} className="flex gap-4 border-t border-line py-6 last:border-b">
-                <Icon name="warning" className="mt-1 size-5 shrink-0 text-lavender" />
-                <div>
-                  <h3 className="text-label font-semibold text-white">{p.title}</h3>
-                  <p className="mt-1.5 text-muted">{p.text}</p>
-                </div>
+              <li
+                key={p.title}
+                className="border-t border-line py-6 last:border-b md:pb-0 md:last:border-b-0 xl:pb-6 xl:last:border-b"
+              >
+                <h3 className="text-label font-medium text-ink">{p.title}</h3>
+                <p className="mt-2 text-muted">{p.text}</p>
               </li>
             ))}
           </ul>
         </div>
       </Section>
 
-      {/* 3. Example or demo */}
-      <Section id="example" labelledBy="example-title" tone="tinted" className="scroll-mt-20">
-        <div
-          className={
-            hasDemo || project || service.slug === "web"
-              ? "grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-16"
-              : undefined
-          }
-        >
-          <div className="flex flex-col gap-6">
-            <SectionHeading id="example-title" eyebrow="Example" title="What this can look like" />
-            <p className="measure text-body text-muted md:text-lead">{service.example}</p>
+      {/* 3. The example: the prototype's result, the live demo, or the store illustration. */}
+      <Section id="example" labelledBy="example-title" className="scroll-mt-20">
+        <div className="grid gap-8 md:gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-16">
+          <div className="lg:sticky lg:top-32">
+            <SectionHeading
+              id="example-title"
+              title="What this can look like"
+              intro={service.example}
+            />
           </div>
 
-          {hasDemo && <OrderReview />}
+          {hasDemo && <OrderReview headingLevel="h3" />}
+
+          {!hasDemo && Excerpt && (
+            <div data-parallax="media" data-parallax-depth="10">
+              <Excerpt />
+            </div>
+          )}
 
           {service.slug === "web" && (
             <div data-parallax="media" data-parallax-depth="10">
-              <VisualFrame tone="light" label="Illustration · fictional store" bleed>
+              <VisualFrame label="Illustration · fictional store" bleed>
                 <WebStoreVisual />
               </VisualFrame>
             </div>
           )}
-
-          {!hasDemo && project && (
-            <article className="rounded-card border border-line bg-surface p-6 shadow-card md:p-8">
-              <StatusLabel tone="brand">{projectStatusLabel[project.status]}</StatusLabel>
-              <h3 className="mt-5 text-subtitle font-medium text-white">
-                Try the {project.title} prototype
-              </h3>
-              <p className="mt-2 text-muted">{project.summary}</p>
-              <p className="mt-4 text-label text-muted">{project.approach}</p>
-              <ButtonLink href={`${projectHref(project.slug)}#demo`} className="mt-6" arrow>
-                Open the demo
-              </ButtonLink>
-            </article>
-          )}
         </div>
       </Section>
 
-      {/* 4. What you receive, what you provide, what is not included — one panel. */}
+      {/* 4. What you receive, what you provide, what is not included: three hairline columns. */}
       <Section labelledBy="deliverables-title">
-        <SectionHeading id="deliverables-title" eyebrow="Deliverables" title="What you receive" />
-        <div
-          data-reveal
-          className="mt-12 grid gap-10 rounded-panel border border-line bg-surface p-7 md:mt-14 md:p-10 lg:grid-cols-3 lg:gap-12"
-        >
-          <section aria-labelledby="output-title">
-            <h3 id="output-title" className="text-label font-semibold text-white">
+        <SectionHeading id="deliverables-title" title="What you receive" />
+        <div className={`${afterHeading} grid gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-12`}>
+          <section
+            aria-labelledby="output-title"
+            className="border-t border-line pt-6 md:col-span-2 lg:col-span-1"
+          >
+            <h3 id="output-title" className="text-label font-medium text-ink">
               You receive
             </h3>
-            <p className="mt-3 text-muted">{service.output}</p>
+            <p className="mt-3 measure text-muted">{service.output}</p>
           </section>
-          <section aria-labelledby="inputs-title">
-            <h3 id="inputs-title" className="text-label font-semibold text-white">
+          <section aria-labelledby="inputs-title" className="border-t border-line pt-6">
+            <h3 id="inputs-title" className="text-label font-medium text-ink">
               What you provide
             </h3>
-            <ul className="mt-3 flex flex-col gap-2.5 text-muted">
+            <ul className="mt-3 flex flex-col gap-3 text-muted">
               {service.inputs.map((item) => (
                 <li key={item} className="flex gap-3">
-                  <Icon name="check" className="mt-1 size-4 shrink-0 text-lavender" />
+                  <ListIcon name="check" className="size-4.5 text-muted" />
                   {item}
                 </li>
               ))}
             </ul>
           </section>
-          <section aria-labelledby="exclusions-title">
-            <h3 id="exclusions-title" className="text-label font-semibold text-white">
+          <section aria-labelledby="exclusions-title" className="border-t border-line pt-6">
+            <h3 id="exclusions-title" className="text-label font-medium text-ink">
               Not included
             </h3>
-            <ul className="mt-3 flex flex-col gap-2.5 text-muted">
+            <ul className="mt-3 flex flex-col gap-3 text-muted">
               {service.exclusions.map((item) => (
                 <li key={item} className="flex gap-3">
-                  <Icon name="close" className="mt-1 size-4 shrink-0 text-line-strong" />
+                  <ListIcon name="close" className="size-4.5 text-faint" />
                   {item}
                 </li>
               ))}
@@ -210,9 +218,23 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
         </div>
       </Section>
 
-      {/* 5. Invitation, then the other four services as a quiet link row. */}
+      {/* 5. The other four services as plain links. */}
+      <nav aria-labelledby="other-services-title" data-rhythm>
+        <div
+          data-reveal=""
+          className="container-site grid gap-2 md:grid-cols-[12rem_minmax(0,1fr)] md:items-start md:gap-8"
+        >
+          <h2 id="other-services-title" className="text-small font-medium text-ink md:py-3">
+            Other services
+          </h2>
+          <RelatedServices exclude={service.slug} />
+        </div>
+      </nav>
+
+      {/* 6. Invitation to a paid pilot. */}
       <CtaPanel
         id="pilot-cta-title"
+        variant="row"
         eyebrow="Paid pilot"
         title={`Start with a paid pilot for ${service.shortName}`}
         text={
@@ -222,33 +244,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
           </p>
         }
         action={{ href: service.ctaHref, label: service.ctaLabel }}
-        afterLightSection
       />
-      <nav aria-labelledby="other-services-title" className="container-site pb-20 md:pb-24">
-        <div className="flex flex-col gap-4 border-t border-line pt-8 md:flex-row md:items-center md:gap-8">
-          <h2
-            id="other-services-title"
-            className="shrink-0 text-sm leading-5 font-semibold tracking-[0.08em] text-on-night-muted uppercase"
-          >
-            Other services
-          </h2>
-          <ul className="flex flex-wrap gap-x-8 gap-y-1">
-            {services
-              .filter((s) => s.slug !== service.slug)
-              .map((s) => (
-                <li key={s.slug}>
-                  <Link
-                    href={serviceHref(s.slug)}
-                    className="group inline-flex min-h-11 items-center gap-2 font-medium text-white transition-colors duration-200 hover:text-lavender"
-                  >
-                    <Icon name={serviceIcons[s.slug]} className="size-4 text-lavender" />
-                    {s.title}
-                  </Link>
-                </li>
-              ))}
-          </ul>
-        </div>
-      </nav>
     </PageTransition>
   );
 }

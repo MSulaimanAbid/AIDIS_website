@@ -5,8 +5,8 @@ import { whenIdle } from "./idle";
 import { usePathname } from "next/navigation";
 
 /*
- * Multi-layer parallax (parallax brief, Dec 2026). Decorative layers only: glows, the horizon arc,
- * the network of points and illustration frames. Text, buttons, forms and cards never carry it.
+ * Parallax (parallax brief, Dec 2026; since the unslop redesign used on product visuals only, with
+ * `data-parallax="media"` and a depth of 10–12px). Text, buttons, forms and cards never carry it.
  *
  * Mark a layer with `data-parallax` and give its movement in px:
  *   - `data-parallax="screen"`: a first-screen layer. It sinks by `data-parallax-depth` px as the

@@ -1,46 +1,47 @@
 @import "tailwindcss";
 
 /*
- * AIDIS design tokens — one dark language for every page (Clotra-direction brief, Dec 2026).
- * Near-black foundation, deep purple atmosphere, purple for fills and actions, white text, lavender
- * accents. Text contrast (WCAG 2.x, measured):
- *   white/night 20.2 · muted/night 9.8 · muted/night-900 9.5 · lavender/night 8.8 · lavender/surface 8.3
- *   white/primary 7.8 · night/lavender 8.8 · warning 9.9 · success 9.4 · danger 8.5 (fg on its bg)
- *   line-strong (input borders) vs surface 4.1 (≥3:1 for UI components).
- * Primary purple is 2.6:1 on night: fills, glows and buttons only — never text on dark.
- * The light-surface token names (ink, muted, line, lavender-50/100) are kept so existing markup
- * works, but now resolve to their dark equivalents.
+ * AIDIS design tokens (unslop redesign, 22 December 2026).
+ *
+ * Direction: exact, plain-spoken, practical. The world is the back office of a growing online shop
+ * at the end of the day (order lists, courier settlements, PKR amounts) in the brand's purple-black.
+ * The chrome stays quiet: one neutral ramp, three text roles, one purple fill for the primary action
+ * and lavender for links, focus and the marker bar. Depth comes from surface steps and hairlines,
+ * not from glows or shadows.
+ *
+ * Signature: a 2px lavender marker bar on the one item that needs attention (current nav item,
+ * flagged order row, active step). Nowhere else.
+ *
+ * Contrast (WCAG 2.x) on night / surface / raised / overlay / deep:
+ *   ink 18.0 / 17.4 / 16.0 / 14.2 / 17.5 · muted 9.8 / 9.5 / 8.7 / 7.7 / 9.5
+ *   faint 5.9 / 5.8 / 5.3 / 4.7 / 5.8 (meta only) · lavender 8.8 / 8.5 / 7.8 / 6.9 / 8.5
+ *   white on primary 7.8 · control (input borders) on surface 4.1 (≥3:1 for UI components).
  */
 @theme {
+  /* Neutral ramp, tinted toward the brand purple. */
   --color-night: #08060d;
-  /* Secondary background: alternate sections, footer. */
-  --color-night-900: #10091b;
-  /* The darkest point at the centre of a first screen, where the edge light fades out. */
-  --color-night-950: #050408;
-  /* Cards and panels, then raised elements (inputs, hovered cards). */
-  --color-surface: #130c20;
-  --color-surface-2: #1b1229;
-  --color-on-night-muted: #b9b2c5;
-  /* Decoration only (edge light, arc, glows), never text. */
-  --color-glow: #8f5ee6;
+  --color-surface: #10091b;
+  --color-raised: #1a1524;
+  --color-overlay: #25202f;
+  /* Brand deep purple: one closing band or panel per page. */
   --color-deep: #16002f;
-  --color-deep-800: #221046;
-  --color-deep-700: #33205a;
-  --color-primary: #6b35a8;
-  --color-primary-700: #57288c;
-  /* Lighter purple steps from the company profile's rising-bars motif (decoration only, never text). */
-  --color-primary-400: #8d5fd0;
-  --color-primary-300: #b89af0;
-  --color-lavender: #b99aff;
-  /* The softer lavender of the logo, for large decorative numerals and selection. */
-  --color-lavender-soft: #dccbfa;
-  --color-lavender-100: #1d1430;
-  --color-lavender-50: #10091b;
+
+  /* Text roles: primary, secondary, meta. */
   --color-ink: #f4f1f8;
   --color-muted: #b9b2c5;
-  --color-on-deep-muted: #b9a6d6;
-  --color-line: rgb(255 255 255 / 0.09);
-  --color-line-strong: #76708a;
+  --color-faint: #8e8999;
+
+  /* The accent: purple fills the primary action, lavender marks links, focus and the marker bar. */
+  --color-primary: #6b35a8;
+  --color-primary-hover: #7640b7;
+  --color-primary-press: #5b2b91;
+  --color-lavender: #b99aff;
+
+  /* Hairlines from the text colour; input borders keep 3:1 against their surface. */
+  --color-line: rgb(244 241 248 / 0.08);
+  --color-line-strong: rgb(244 241 248 / 0.14);
+  --color-control: #76708a;
+
   --color-warning-fg: #f2c46d;
   --color-warning-bg: #2a1f0c;
   --color-success-fg: #7fd6a0;
@@ -48,55 +49,83 @@
   --color-danger-fg: #ff9a8f;
   --color-danger-bg: #2e1216;
 
+  /* Inter for text and interface, DM Sans 500 for headings, DM Mono for meta, figures and IDs. */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
-  /* Headings: a softer geometric sans close to the colour reference. */
   --font-display: var(--font-dm-sans), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
 
-  /* Type scale (roadmap §6): headline 40/44 mobile → 64/68 desktop, body 18/28, labels 16/22. */
-  --text-display-sm: 2.5rem;
-  --text-display-sm--line-height: 2.75rem;
-  --text-display: 4rem;
-  --text-display--line-height: 4.25rem;
-  --text-title-sm: 2rem;
-  --text-title-sm--line-height: 2.5rem;
-  --text-title: 2.5rem;
-  --text-title--line-height: 3rem;
-  /* Page-header headline between the section title and the homepage display size. */
-  --text-headline: 3.5rem;
-  --text-headline--line-height: 3.875rem;
-  /* Intro paragraphs under page and section headlines. */
-  --text-lead: 1.25rem;
-  --text-lead--line-height: 1.875rem;
-  --text-subtitle: 1.375rem;
-  --text-subtitle--line-height: 1.875rem;
-  --text-body: 1.125rem;
-  --text-body--line-height: 1.75rem;
+  /*
+   * Type scale. These are the phone sizes (below 768px); the :root rules further down step them up
+   * at 768px, 1024px and 1280px. Tracking: 0 below 24px, −0.02em from 28px, −0.03em from 56px.
+   */
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.625rem;
+  --text-display--letter-spacing: -0.02em;
+  --text-h1: 2.25rem;
+  --text-h1--line-height: 2.5rem;
+  --text-h1--letter-spacing: -0.02em;
+  /* The About page's type-led "AIDIS". */
+  --text-wordmark: 4.5rem;
+  --text-wordmark--line-height: 1;
+  --text-wordmark--letter-spacing: -0.03em;
+  --text-h2: 1.75rem;
+  --text-h2--line-height: 2.125rem;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h3: 1.125rem;
+  --text-h3--line-height: 1.625rem;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.625rem;
+  /* Homepage hero introduction from 1280px. */
+  --text-lead-lg: 1.25rem;
+  --text-lead-lg--line-height: 1.875rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.625rem;
+  /* Long-form reading (privacy notice). */
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.75rem;
+  /* Buttons and interface labels. */
   --text-label: 1rem;
-  --text-label--line-height: 1.375rem;
-  /* Homepage headline: larger than the page headline, tight leading. */
-  --text-hero: 5.5rem;
-  --text-hero--line-height: 5.75rem;
+  --text-label--line-height: 1.5rem;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.25rem;
+  /* DM Mono meta: captions, statuses, step numbers, order IDs. */
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1rem;
 
-  /* Surface corners: 16px cards, 10px buttons and fields (roadmap §6 asked for ≥12px cards). */
-  --radius-card: 1rem;
+  /* Radius scale: 4 tags · 6 small insets · 10 controls · 16 cards · 20 panels. */
+  --radius-tag: 0.25rem;
   --radius-control: 0.625rem;
-  /* Larger panels: page-header visuals and the closing call-to-action. */
-  --radius-panel: 1.5rem;
+  --radius-card: 1rem;
+  --radius-panel: 1.25rem;
 
-  /* Two elevation steps: deep shadows plus a faint top highlight, as light reads on dark. */
-  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 18px 40px -24px rgb(0 0 0 / 0.8);
-  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 36px 70px -30px rgb(0 0 0 / 0.9);
+  /*
+   * Hard offset shadows (Dec 2026, RetroUI-inspired, "subtle" option): solid, no blur, only on
+   * buttons and featured cards. Everything else stays flat. A hover lifts 1–2px and the shadow
+   * grows by the same amount; a press sinks into it. Primary keeps its 1px top highlight.
+   */
+  --shadow-hard-primary: inset 0 1px 0 rgb(255 255 255 / 0.14), 3px 3px 0 0 rgb(185 154 255 / 0.55);
+  --shadow-hard-primary-hover:
+    inset 0 1px 0 rgb(255 255 255 / 0.14), 4px 4px 0 0 rgb(185 154 255 / 0.7);
+  --shadow-hard-primary-press:
+    inset 0 1px 0 rgb(255 255 255 / 0.14), 1px 1px 0 0 rgb(185 154 255 / 0.55);
+  --shadow-hard-secondary: 3px 3px 0 0 rgb(185 154 255 / 0.22);
+  --shadow-hard-secondary-hover: 4px 4px 0 0 rgb(185 154 255 / 0.32);
+  --shadow-hard-secondary-press: 1px 1px 0 0 rgb(185 154 255 / 0.22);
+  --shadow-hard-card: 6px 6px 0 0 rgb(107 53 168 / 0.5);
+  --shadow-hard-card-hover: 8px 8px 0 0 rgb(107 53 168 / 0.65);
 
+  /* One easing curve for every transition and entrance. */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --animate-rise: rise 520ms var(--ease-out-soft) both;
+  --animate-rise: rise 450ms var(--ease-out-soft) both;
   --animate-grow: grow 720ms var(--ease-out-soft) both;
-  --animate-fade: fade 900ms var(--ease-out-soft) both;
+  --animate-fade: fade 450ms var(--ease-out-soft) both;
 
+  /* Starts at 0.01, not 0: Chrome only credits Largest Contentful Paint to text painted above zero. */
   @keyframes rise {
     from {
-      opacity: 0;
-      transform: translateY(12px);
+      opacity: 0.01;
+      transform: translateY(8px);
     }
     to {
       opacity: 1;
@@ -105,7 +134,7 @@
   }
   @keyframes fade {
     from {
-      opacity: 0;
+      opacity: 0.01;
     }
   }
   @keyframes grow {
@@ -118,183 +147,198 @@
   }
 }
 
-/* Centred content column: 1280px at most, with 20px / 32px / 48px side margins (phone, tablet,
-   desktop) — 80px at 1440px wide. */
+/* Type steps up at 768px, 1024px and 1280px (and down once under 360px). */
+@media (width < 22.5rem) {
+  :root {
+    --text-display: 2.25rem;
+    --text-display--line-height: 2.5rem;
+  }
+}
+@media (width >= 48rem) {
+  :root {
+    --text-display: 3.5rem;
+    --text-display--line-height: 3.75rem;
+    --text-display--letter-spacing: -0.03em;
+    --text-h1: 2.75rem;
+    --text-h1--line-height: 3rem;
+    --text-wordmark: 6rem;
+    --text-h2: 2rem;
+    --text-h2--line-height: 2.5rem;
+    --text-h3: 1.25rem;
+    --text-h3--line-height: 1.75rem;
+    --text-lead: 1.125rem;
+    --text-lead--line-height: 1.75rem;
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --text-display: 4rem;
+    --text-display--line-height: 4.25rem;
+    --text-h1: 3rem;
+    --text-h1--line-height: 3.25rem;
+    --text-wordmark: 7rem;
+    --text-h2: 2.25rem;
+    --text-h2--line-height: 2.75rem;
+    --text-meta: 0.8125rem;
+    --text-meta--line-height: 1.25rem;
+  }
+}
+@media (width >= 80rem) {
+  :root {
+    --text-display: 4.5rem;
+    --text-display--line-height: 4.75rem;
+    --text-h1: 3.5rem;
+    --text-h1--line-height: 3.75rem;
+    --text-h1--letter-spacing: -0.03em;
+    --text-wordmark: 8rem;
+  }
+}
+
+/*
+ * Content column: 1280px at most (1440px from a 1680px screen), with side margins of 20px on
+ * phones, 24px from 640px, 32px from 768px, 48px from 1024px and 64px from 1440px.
+ */
 @utility container-site {
   width: min(80rem, 100% - 2.5rem);
   margin-inline: auto;
+  @media (width >= 40rem) {
+    width: min(80rem, 100% - 3rem);
+  }
   @media (width >= 48rem) {
     width: min(80rem, 100% - 4rem);
   }
   @media (width >= 64rem) {
     width: min(80rem, 100% - 6rem);
   }
+  @media (width >= 90rem) {
+    width: min(80rem, 100% - 8rem);
+  }
+  @media (width >= 105rem) {
+    width: min(90rem, 100% - 8rem);
+  }
 }
 
-/* Readable measure (~65 characters). */
+/* Readable measure: about 65 characters of body text. */
 @utility measure {
-  max-width: 65ch;
+  max-width: 34rem;
 }
 
-/* Dark surfaces switch the focus ring to lavender so it keeps ≥3:1 contrast. */
+/* The brand deep purple band or panel (once per page). */
 @utility on-deep {
   background-color: var(--color-deep);
-  color: #ffffff;
+  color: var(--color-ink);
   --focus-ring: var(--color-lavender);
   --focus-gap: var(--color-deep);
 }
 
-/* Near-black first screens and the site chrome. */
+/* The page background, for elements that must cover what is behind them (menu, chrome). */
 @utility on-night {
   background-color: var(--color-night);
-  color: #ffffff;
+  color: var(--color-ink);
   --focus-ring: var(--color-lavender);
   --focus-gap: var(--color-night);
 }
 
-/* Frosted panel over edge light: badges, strips and cards on a first screen. */
-@utility glass {
-  background-color: rgb(19 12 32 / 0.72);
-  border: 1px solid rgb(255 255 255 / 0.1);
-  backdrop-filter: blur(18px) saturate(150%);
-}
-
 /*
- * Header nav capsule (components/layout/Header.tsx). The header bar is transparent at every scroll
- * position; only this capsule has a backdrop, so the links stay readable over any content.
- * Unprefixed backdrop-filter only: the CSS optimiser drops it when a -webkit- copy is present.
+ * The marker bar (signature): a 2px lavender bar on the one item that needs attention. `marker-x`
+ * sits under the item (navigation), `marker-y` at its left edge (rows, steps, menu). Both draw
+ * through ::before, so the element needs no extra markup; in forced colours the bar uses the
+ * system highlight colour.
  */
-.nav-glass {
-  padding: 0.25rem;
-  border: 1px solid var(--color-line);
-  border-radius: 9999px;
-  background-color: color-mix(in srgb, var(--color-night-900) 40%, transparent);
-  backdrop-filter: blur(12px) saturate(140%);
-}
-
-/*
- * The current-page pill in the nav (and the current item in the mobile menu): brand purple
- * running into black, with a soft glow. White text over it measures ≥7:1 where the label sits.
- * In forced colours it disappears and the current link is underlined instead.
- */
-@utility nav-pill {
-  background-image: linear-gradient(
-    135deg,
-    var(--color-glow) 0%,
-    var(--color-primary) 40%,
-    var(--color-deep) 100%
-  );
-  box-shadow:
-    0 0 20px rgb(143 94 230 / 0.45),
-    inset 0 1px 0 rgb(255 255 255 / 0.14);
-  @media (forced-colors: active) {
-    background-image: none;
-    box-shadow: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nav-pill {
-    transition: none !important;
-  }
-}
-
-/*
- * Service links in the Services page's first screen (components/sections/Hero.tsx CapabilityLine).
- * Muted text by default; on hover or focus a transparent glass capsule fades and grows in behind
- * the name and the text turns white. Reduced motion: the capsule appears without moving.
- */
-.cap-link {
+@utility marker-x {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding-inline: 1rem;
-  isolation: isolate;
-  border-radius: 9999px;
-  color: var(--color-on-night-muted);
-  white-space: nowrap;
-  transition: color 200ms ease;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--color-lavender);
+    @media (forced-colors: active) {
+      background: Highlight;
+    }
+  }
 }
-.cap-link::before {
+@utility marker-y {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--color-lavender);
+    @media (forced-colors: active) {
+      background: Highlight;
+    }
+  }
+}
+
+/*
+ * Section rhythm (components/ui/Section, components/layout/Stage): 64px between sections on
+ * phones, 80px from 768px, 96px from 1024px. Every rhythm block pads its top and bottom; when two
+ * follow each other the second drops its top padding, so the gap is never doubled. In the
+ * components layer, so a padding utility on a section still wins.
+ */
+@layer components {
+  [data-rhythm] {
+    padding-block: 4rem;
+  }
+  @media (width >= 48rem) {
+    [data-rhythm] {
+      padding-block: 5rem;
+    }
+  }
+  @media (width >= 64rem) {
+    [data-rhythm] {
+      padding-block: 6rem;
+    }
+  }
+  [data-rhythm] + [data-rhythm] {
+    padding-top: 0;
+  }
+}
+
+/*
+ * Site header (components/layout/Header.tsx): fixed and transparent over the top of the page; once
+ * the page scrolls it gets the only frosted surface on the site. Phones (below 768px) also hide it
+ * while the page scrolls down and bring it back on scroll up (HeaderScroll). The frosted bar is a
+ * pseudo-element so the header itself never becomes a backdrop root.
+ */
+.site-header {
+  transition: translate 300ms var(--ease-out-soft);
+}
+.site-header::before {
   content: "";
   position: absolute;
-  inset: 0.25rem 0;
+  inset: 0;
   z-index: -1;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: inherit;
-  background-color: rgb(185 154 255 / 0.1);
-  box-shadow: 0 0 24px -6px rgb(143 94 230 / 0.55);
-  backdrop-filter: blur(10px);
+  background-color: rgb(8 6 13 / 0.85);
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  backdrop-filter: blur(12px);
   opacity: 0;
-  scale: 0.86 0.7;
-  transition:
-    opacity 220ms ease,
-    scale 300ms var(--ease-out-soft);
+  transition: opacity 200ms ease;
+  pointer-events: none;
 }
-.cap-link:hover,
-.cap-link:focus-visible {
-  color: #ffffff;
-}
-.cap-link:hover::before,
-.cap-link:focus-visible::before {
+.site-header[data-scrolled]::before {
   opacity: 1;
-  scale: 1;
 }
-/* Below 1024px the names wrap, so they show as faint chips (no dots) that brighten on touch. */
-@media (width < 64rem) {
-  .cap-link::before {
-    opacity: 1;
-    scale: 1;
-    inset: 0;
-    background-color: rgb(255 255 255 / 0.04);
-    box-shadow: none;
-  }
-  .cap-link:hover::before,
-  .cap-link:focus-visible::before {
-    background-color: rgb(185 154 255 / 0.1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cap-link::before {
-    transition: opacity 120ms ease;
-    scale: 1;
-  }
-}
-
-/*
- * Header below 1024px (components/layout/HeaderScroll.tsx). Fixed, transparent over the top of the
- * page; once scrolled it gets a frosted near-black backdrop, slides up out of view while the page
- * scrolls down and back in on scroll up. Desktop keeps its own fixed, transparent bar unchanged.
- */
-@media (width < 64rem) {
-  .site-header {
-    position: fixed;
-    transition:
-      translate 300ms var(--ease-out-soft),
-      background-color 200ms ease,
-      box-shadow 200ms ease;
-  }
-  .site-header[data-scrolled] {
-    background-color: rgb(8 6 13 / 0.8);
-    box-shadow: inset 0 -1px 0 var(--color-line);
-    backdrop-filter: blur(14px) saturate(140%);
-  }
+@media (width < 48rem) {
   .site-header[data-hidden] {
     translate: 0 -100%;
   }
 }
-@media (width < 64rem) and (prefers-reduced-motion: reduce) {
-  .site-header {
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-header::before {
     transition: none;
   }
 }
 
 /*
- * Touch feedback below 1024px (mobile brief: visible feedback on every tap). Hover styles only
- * apply on devices that can hover, so phones relied on the browser's grey tap flash, which differs
- * between browsers and looks rough on the dark page. Instead every link and button dims briefly
- * while pressed, and a card lights its border when its link is pressed. The dimming is in the base
- * layer, so a control's own `active:` styles still win.
+ * Touch feedback below 1024px: hover styles only apply on devices that can hover, so every link
+ * and button dims briefly while pressed instead of the browser's grey tap flash. In the base layer,
+ * so a control's own `active:` styles still win.
  */
 @layer base {
   @media (width < 64rem) {
@@ -302,7 +346,7 @@
       -webkit-tap-highlight-color: transparent;
     }
     :where(a[href], button, summary, label[for]) {
-      transition-property: opacity, color, background-color, border-color, box-shadow, translate;
+      transition-property: opacity, color, background-color, border-color;
     }
     :where(a[href], button, summary, label[for]):active {
       opacity: 0.72;
@@ -310,138 +354,16 @@
     }
   }
 }
-/* Unlayered: the card's own border colour is a utility, which a base-layer rule cannot override. */
+/* A linked row or card shows a stronger hairline while its link is pressed. */
 @media (width < 64rem) {
   :where(article, li):has(> * > a[class*="after:absolute"]:active, > a:active) {
-    border-color: rgb(185 154 255 / 0.6);
+    border-color: rgb(244 241 248 / 0.24);
   }
 }
 
 /* While the mobile menu is open, the page behind it does not scroll. */
 html:has(#mobile-menu[open]) {
   overflow: hidden;
-}
-
-/*
- * One background for every public page (components/layout/SiteChrome.tsx): the purple edge light
- * of the first screen, behind all sections, fading into the near-black base over the ~30rem below
- * the first screen. Sections are transparent, so there is no edge between the hero and the page.
- */
-.page-backdrop {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  height: calc(100svh + 30rem);
-  pointer-events: none;
-  background-image:
-    radial-gradient(36rem 78svh at -4% 56svh, rgb(107 53 168 / 0.62), transparent 72%),
-    radial-gradient(32rem 72svh at 104% 42svh, rgb(107 53 168 / 0.55), transparent 72%);
-  mask-image: linear-gradient(180deg, #000 calc(100% - 32rem), transparent);
-}
-@media (forced-colors: active) {
-  .page-backdrop {
-    display: none;
-  }
-}
-
-/* Lighter glass for chips and secondary buttons sitting on a dark first screen. */
-@utility glass-soft {
-  background-color: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.14);
-}
-
-/*
- * Left-to-right headline fill (colour reference): white fading to lavender-grey across the line.
- * Put it on a `w-fit` element so the gradient spans the words, not the column. The far end
- * (#C4B5E8) measures 10.4:1 on night.
- */
-@utility text-sheen-x {
-  background-image: linear-gradient(90deg, #ffffff 0%, #ffffff 35%, #c4b5e8 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  @media (forced-colors: active) {
-    background-image: none;
-    color: CanvasText;
-  }
-}
-
-/* White-to-grey headline fill (colour reference). The grey end still measures 9.8:1 on night. */
-@utility text-sheen {
-  background-image: linear-gradient(180deg, #ffffff 35%, #bdb6c8 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  @media (forced-colors: active) {
-    background-image: none;
-    color: CanvasText;
-  }
-}
-
-/*
- * Purple light from the left and right edges of a first screen (colour reference). Pair with
- * `on-night`; the centre stays near-black so text over it keeps full contrast.
- */
-@utility stage-light {
-  background-image:
-    radial-gradient(34rem 70% at -4% 58%, rgb(107 53 168 / 0.62), transparent 72%),
-    radial-gradient(30rem 64% at 104% 40%, rgb(107 53 168 / 0.55), transparent 72%),
-    radial-gradient(60rem 40rem at 50% 30%, var(--color-night-950), transparent 80%);
-}
-
-/*
- * The only "light" in the design: two soft purple pools behind page tops and the closing panel.
- * Pair with `on-deep`. Muted text over the brightest point still measures ≥6:1.
- */
-@utility hero-light {
-  background-image:
-    radial-gradient(56rem 30rem at 88% -12%, rgb(107 53 168 / 0.4), transparent 70%),
-    radial-gradient(36rem 22rem at -6% 115%, rgb(87 40 140 / 0.24), transparent 70%);
-}
-
-/* Faint measuring grid that fades out from the top right. Decorative; place on an empty layer. */
-@utility hero-grid {
-  background-image:
-    linear-gradient(rgb(220 203 250 / 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(220 203 250 / 0.06) 1px, transparent 1px);
-  background-size: 4rem 4rem;
-  background-position: -1px -1px;
-  mask-image: radial-gradient(ellipse 70% 90% at 85% 0%, #000 0%, transparent 75%);
-}
-
-/*
- * Mobile type scale (mobile optimization brief). Phones only (below 768px): the shared text tokens
- * step down so body copy is 16px, section headings 28px and page titles 36px. Tablet (768px+) and
- * desktop (1024px+) keep the scale defined in @theme, so they do not change.
- */
-@media (width < 48rem) {
-  :root {
-    --text-body: 1rem;
-    --text-body--line-height: 1.625rem;
-    --text-lead: 1.0625rem;
-    --text-lead--line-height: 1.6875rem;
-    --text-title-sm: 1.75rem;
-    --text-title-sm--line-height: 2.125rem;
-    --text-subtitle: 1.25rem;
-    --text-subtitle--line-height: 1.75rem;
-    --text-display-sm: 2.25rem;
-    --text-display-sm--line-height: 2.625rem;
-  }
-}
-/*
- * Below 1024px: headings balance their lines and paragraphs avoid a lone last word. Only the wrap
- * style is set (not the `text-wrap` shorthand, which would also undo `whitespace-nowrap`), and in
- * the base layer so utilities still win.
- */
-@layer base {
-  @media (width < 64rem) {
-    :where(main, footer, #mobile-menu) :where(h1, h2, h3) {
-      text-wrap-style: balance;
-    }
-    :where(main, footer) :where(p, li, dd) {
-      text-wrap-style: pretty;
-    }
-  }
 }
 
 @layer base {
@@ -452,17 +374,13 @@ html:has(#mobile-menu[open]) {
   }
 
   html {
-    /* Near-black canvas: what shows in the scrollbar gutter and between pages in a transition. */
     background: var(--color-night);
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 6rem;
-    /* Reserve the scrollbar's space even while the opening animation locks scrolling, so the
-       header logo's position never shifts between the animation and the page. */
     scrollbar-gutter: stable;
   }
 
   body {
-    /* Transparent: html paints the canvas and .page-backdrop sits between the two. */
     overflow-x: clip;
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -470,7 +388,13 @@ html:has(#mobile-menu[open]) {
     line-height: var(--text-body--line-height);
   }
 
-  /* Two-tone focus indicator: a 2px gap in the surface colour, then a 3px ring. */
+  /* Aligned figures only where numbers stack in columns. In DM Sans, tnum also
+     widens the hyphen to a digit's width, so prose keeps proportional figures. */
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Two-tone focus indicator: a 2px gap in the surface colour, then a 3px lavender ring. */
   :focus-visible {
     outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
@@ -478,16 +402,25 @@ html:has(#mobile-menu[open]) {
   }
 
   ::selection {
-    background: var(--color-lavender-soft);
-    color: var(--color-deep);
+    background: var(--color-primary);
+    color: #ffffff;
   }
 
-  /* Headings use the display face with slightly tighter tracking; weights are set per heading. */
+  /* Headings: DM Sans 500. Hierarchy comes from size and colour, not weight. */
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    font-weight: 500;
+  }
+
+  /* Headings balance their lines and paragraphs avoid a lone last word, at every width. Only the
+     wrap style is set, so `whitespace-nowrap` still works. */
+  :where(main, footer, #mobile-menu) :where(h1, h2, h3) {
+    text-wrap-style: balance;
+  }
+  :where(main, footer) :where(p, li, dd) {
+    text-wrap-style: pretty;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -511,269 +444,41 @@ html:has(#mobile-menu[open]) {
 }
 
 /*
- * Homepage opening animation (components/intro/IntroOverlay.tsx). Only shown while <html> has the
- * `intro` class, which a <head> script sets before first paint; `intro-reveal` then plays the page
- * entrance for ~1.6 s. If the component's script never runs, the overlay removes itself after 6 s.
- */
-.intro-overlay {
-  display: none;
-}
-html.intro .intro-overlay,
-.intro-overlay[data-state="leaving"],
-.intro-overlay[data-state="fading"] {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: block;
-  overflow: hidden;
-  background: var(--color-night);
-  color: #ffffff;
-}
-html.intro {
-  background: var(--color-night);
-  overflow: hidden;
-}
-html.intro .intro-overlay {
-  animation: intro-failsafe 400ms ease 6s forwards;
-}
-.intro-overlay[data-state="fading"] {
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 350ms var(--ease-out-soft);
-}
-@keyframes intro-failsafe {
-  to {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-}
-
-/* Faint, slow shapes in brand purple: depth, not glow. */
-.intro-blobs {
-  position: absolute;
-  inset: -15%;
-  filter: blur(70px);
-}
-.intro-blobs span {
-  position: absolute;
-  border-radius: 9999px;
-  animation: intro-drift 10s ease-in-out infinite alternate;
-}
-.intro-blobs span:nth-child(1) {
-  left: 4%;
-  top: 6%;
-  width: 34vmax;
-  height: 34vmax;
-  background: rgb(107 53 168 / 0.3);
-}
-.intro-blobs span:nth-child(2) {
-  right: 2%;
-  top: 34%;
-  width: 28vmax;
-  height: 28vmax;
-  background: rgb(87 40 140 / 0.32);
-  animation-duration: 13s;
-  animation-delay: -4s;
-}
-.intro-blobs span:nth-child(3) {
-  left: 36%;
-  bottom: -4%;
-  width: 22vmax;
-  height: 22vmax;
-  background: rgb(220 203 250 / 0.07);
-  animation-duration: 12s;
-  animation-delay: -7s;
-}
-@keyframes intro-drift {
-  to {
-    transform: translate3d(5vmax, -3vmax, 0) scale(1.1);
-  }
-}
-
-/*
- * Outline of the header's nav capsule (position and size copied from the real one by the script),
- * drawn outward from its centre while the count runs. It sits exactly where the glass capsule
- * appears when the overlay fades, so the hand-over is seamless.
- */
-.intro-header {
-  position: absolute;
-  display: none;
-  border: 1px solid var(--color-line);
-  border-radius: 9999px;
-}
-.intro-header[data-on] {
-  display: block;
-  animation: intro-line 800ms var(--ease-out-soft) 150ms both;
-}
-@keyframes intro-line {
-  from {
-    clip-path: inset(0 50% 0 50% round 9999px);
-    opacity: 0;
-  }
-}
-
-/* Square box like the header logo's, so the flight only translates and scales. */
-.intro-mark {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: clamp(5.5rem, 12vmin, 8rem);
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  animation: intro-mark-in 600ms var(--ease-out-soft) both;
-  will-change: transform;
-}
-@keyframes intro-mark-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.94);
-  }
-}
-
-/* Counter and caption sit on the content column's edges, like the page itself. */
-.intro-footer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: clamp(1.25rem, 4vh, 2.5rem);
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.5rem;
-}
-.intro-count {
-  font-size: clamp(4.5rem, 13vw, 9.5rem);
-  line-height: 0.8;
-  font-weight: 200;
-  letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-lavender-soft);
-  margin-left: -0.06em;
-}
-.intro-caption {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.125rem;
-  padding-bottom: 0.25rem;
-  text-align: right;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-on-deep-muted);
-}
-.intro-track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: rgb(220 203 250 / 0.12);
-}
-.intro-bar {
-  position: absolute;
-  inset: 0;
-  transform: scaleX(0);
-  transform-origin: left;
-  background: var(--color-lavender);
-}
-.intro-count,
-.intro-caption,
-.intro-track,
-.intro-blobs {
-  transition:
-    opacity 300ms ease,
-    transform 450ms var(--ease-out-soft);
-}
-.intro-overlay:is([data-state="leaving"], [data-state="fading"])
-  :is(.intro-count, .intro-caption, .intro-track) {
-  opacity: 0;
-  transform: translateY(12px);
-}
-.intro-overlay[data-state="fading"] .intro-blobs {
-  opacity: 0;
-}
-
-/* Page entrance after the intro: wordmark beside the landed mark, then nav, then the action. */
-html.intro-reveal [data-intro-wordmark] {
-  animation: intro-slide 600ms var(--ease-out-soft) both;
-}
-html.intro-reveal [data-intro-reveal] {
-  animation: rise 600ms var(--ease-out-soft) both;
-}
-html.intro-reveal [data-intro-reveal="1"] {
-  animation-delay: 90ms;
-}
-html.intro-reveal [data-intro-reveal="2"] {
-  animation-delay: 180ms;
-}
-@keyframes intro-slide {
-  from {
-    opacity: 0;
-    clip-path: inset(0 100% 0 0);
-    transform: translateX(-6px);
-  }
-}
-
-/*
- * Scroll reveal (components/motion/RevealObserver.tsx). The starting state applies only while
- * <html> has `reveal-ready` (never set for reduced motion) and only on screens, so printouts always
- * show everything. The observer animates elements out of this state with the Web Animations API.
+ * Scroll reveal (components/motion/RevealObserver.tsx): one movement for the whole site, a fade
+ * and an 8px rise. The starting state applies only while <html> has `reveal-ready` (never set for
+ * reduced motion) and only on screens, so printouts always show everything.
  */
 @media screen {
   html.reveal-ready [data-reveal]:not([data-reveal="stagger"]),
   html.reveal-ready [data-reveal="stagger"] > * {
     opacity: 0;
-    translate: 0 1.25rem;
-  }
-  html.reveal-ready [data-reveal="stagger"] .step-connector {
-    transform-origin: top left;
-    scale: 1 0;
-  }
-}
-@media screen and (width >= 48rem) {
-  html.reveal-ready [data-reveal="stagger"] .step-connector[data-orientation="row"] {
-    scale: 0 1;
-  }
-}
-
-/* Headline lines rise from behind a mask (every load; replayed after the intro). */
-.reveal-line {
-  display: block;
-  overflow: hidden;
-  padding-bottom: 0.08em;
-  margin-bottom: -0.08em;
-}
-.reveal-line > span {
-  display: block;
-  animation: reveal-up 700ms var(--ease-out-soft) both;
-}
-.reveal-line + .reveal-line > span {
-  animation-delay: 100ms;
-}
-@keyframes reveal-up {
-  from {
-    transform: translateY(105%);
+    translate: 0 0.5rem;
   }
 }
 
 /*
- * Section headings (SectionHeading): the same mask, but the lift runs when the section scrolls into
- * view (RevealObserver animates [data-reveal-line]). Without the reveal script it is static text.
+ * First-screen entrance (components/layout/Stage): the headline block's children rise one after
+ * another, 60ms apart, on load. The only entrance on load.
  */
-.reveal-mask {
-  display: block;
-  overflow: hidden;
-  padding-bottom: 0.1em;
-  margin-bottom: -0.1em;
+.stage-stagger > * {
+  animation: rise 450ms var(--ease-out-soft) both;
+}
+.stage-stagger > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.stage-stagger > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.stage-stagger > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.stage-stagger > :nth-child(n + 5) {
+  animation-delay: 240ms;
 }
 
 /*
- * Parallax layers (components/motion/ParallaxLayers.tsx): the script moves them with `translate`
- * through the Web Animations API; this only prepares a compositor layer.
+ * Parallax (components/motion/ParallaxLayers.tsx): product visuals only. The script moves them
+ * with `translate` through the Web Animations API; this only prepares a compositor layer.
  */
 [data-parallax] {
   will-change: translate;
@@ -785,11 +490,10 @@ html.intro-reveal [data-intro-reveal="2"] {
 }
 
 /*
- * Chart bars in the illustrations (components/visuals/ProjectVisuals.tsx) grow from their baseline:
- * `data-grow="x"` from the left, `"y"` from the bottom, using `scale` so their width or height
- * stays as set. In a first screen they grow on load (after the frame rises in); inside a scroll
- * reveal, RevealObserver grows them when the illustration comes into view. Reduced motion and
- * print: shown at full size.
+ * Chart bars in the illustrations grow once from their baseline: `data-grow="x"` from the left,
+ * `"y"` from the bottom, using `scale` so their width or height stays as set. In a first screen
+ * they grow on load; inside a scroll reveal, RevealObserver grows them when they come into view.
+ * Reduced motion and print: shown at full size.
  */
 [data-grow="x"] {
   transform-origin: left center;
@@ -799,7 +503,7 @@ html.intro-reveal [data-intro-reveal="2"] {
 }
 @media screen and (prefers-reduced-motion: no-preference) {
   .animate-rise [data-grow] {
-    animation: grow-bar 700ms var(--ease-out-soft) calc(450ms + var(--i, 0) * 70ms) both;
+    animation: grow-bar 700ms var(--ease-out-soft) calc(300ms + var(--i, 0) * 60ms) both;
   }
 }
 @keyframes grow-bar {
@@ -815,13 +519,13 @@ html.intro-reveal [data-intro-reveal="2"] {
  * Contact form (components/forms/InquiryForm.tsx). While a brief is sending, a small ring spins in
  * the button beside "Sending…". The success mark is only rendered once the server has confirmed
  * the brief with a reference: its circle draws (600ms), then the tick (420ms). Reduced motion: the
- * ring holds still and the mark appears drawn (the global reduced-motion rule ends animations).
+ * ring holds still and the mark appears drawn.
  */
 .form-spinner {
   width: 1rem;
   height: 1rem;
   flex-shrink: 0;
-  border: 2px solid rgb(8 6 13 / 0.2);
+  border: 2px solid rgb(255 255 255 / 0.25);
   border-top-color: currentColor;
   border-radius: 9999px;
   animation: form-spin 700ms linear infinite;
@@ -861,79 +565,28 @@ html.intro-reveal [data-intro-reveal="2"] {
 }
 
 /*
- * Magnetic buttons (components/motion/PointerEffects.tsx, desktop pointer only): the script sets a
- * small transform toward the pointer; it eases back over 280ms when the pointer leaves. The
+ * Magnetic buttons (components/motion/PointerEffects.tsx, fine pointer only): the script sets a
+ * small transform toward the pointer (at most 6 × 4px); it eases back when the pointer leaves. The
  * button's own transitions are repeated because this declaration replaces its transition list.
  */
 [data-magnetic] {
   transition:
-    background-color 200ms ease-out,
-    border-color 200ms ease-out,
-    color 200ms ease-out,
-    box-shadow 200ms ease-out,
-    translate 200ms ease-out,
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    scale 150ms ease-out,
+    box-shadow 150ms ease-out,
+    translate 150ms ease-out,
     transform 280ms var(--ease-out-soft);
 }
 
 /*
- * Desktop header (from 1024px): transparent over the first screen; once the page scrolls it gains
- * a frosted near-black bar so content never shows through behind the logo and nav. The bar is a
- * pseudo-element, not the header itself, so the nav capsule's own backdrop blur still samples the
- * page (an element with backdrop-filter would become its backdrop root).
- */
-@media (width >= 64rem) {
-  .site-header::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-color: rgb(8 6 13 / 0.72);
-    box-shadow: inset 0 -1px 0 var(--color-line);
-    backdrop-filter: blur(16px) saturate(140%);
-    opacity: 0;
-    transition: opacity 240ms ease;
-    pointer-events: none;
-  }
-  .site-header[data-scrolled]::before {
-    opacity: 1;
-  }
-}
-
-/*
- * Glowing horizon arc at the foot of a first screen (colour reference): a very wide ellipse whose
- * top edge is lit in lavender and violet. Purely decorative; lives inside components/layout/Stage.
- */
-.stage-arc {
-  position: absolute;
-  left: 50%;
-  top: calc(100% - var(--arc-rise, 7rem));
-  width: max(160%, 70rem);
-  aspect-ratio: 3 / 1;
-  translate: -50% 0;
-  border-radius: 50%;
-  border-top: 1px solid rgb(220 203 250 / 0.75);
-  background:
-    radial-gradient(50% 42% at 50% 0%, rgb(107 53 168 / 0.38), transparent 100%),
-    var(--color-night-950);
-  box-shadow:
-    0 -2px 18px rgb(184 154 240 / 0.45),
-    0 -18px 70px rgb(143 94 230 / 0.35),
-    inset 0 18px 40px -12px rgb(143 94 230 / 0.55);
-}
-@media (forced-colors: active) {
-  .stage-arc {
-    display: none;
-  }
-}
-
-/*
  * Route transitions (components/motion/PageTransition.tsx). The overlay never blocks clicks; the
- * old page leaves quickly so it doesn't compete with the new one, which rises in just after.
+ * old page leaves quickly, the new one rises in just after.
  */
 ::view-transition {
   pointer-events: none;
 }
-/* While pages swap, the body steps aside so the canvas (html background) shows between pages. */
 :root:active-view-transition body {
   background: transparent;
 }
@@ -941,9 +594,9 @@ html.intro-reveal [data-intro-reveal="2"] {
   animation: page-out 160ms var(--ease-out-soft) both;
 }
 ::view-transition-new(.page-enter) {
-  animation: page-in 340ms var(--ease-out-soft) 90ms both;
+  animation: page-in 320ms var(--ease-out-soft) 80ms both;
 }
-/* The floating nav is its own layer, so it stays solid and on top while pages swap beneath it. */
+/* The header is its own layer, so it stays solid and on top while pages swap beneath it. */
 ::view-transition-group(site-nav) {
   z-index: 10;
   animation: none;
@@ -963,7 +616,7 @@ html.intro-reveal [data-intro-reveal="2"] {
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(8px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -976,193 +629,11 @@ html.intro-reveal [data-intro-reveal="2"] {
 }
 
 /*
- * First-screen entrance, one clear order on every page (desktop premium brief, Stages 4–5): the
- * badge (if any) rises first; the headline lines lift out of their masks (.reveal-line; the
- * headline itself doesn't also rise, so the mask lift is its only movement), 80ms later when a
- * badge leads; then the introduction (260ms), the actions (340ms) and anything after (420ms).
- * Delays follow the headline, not child positions, so pages with and without a badge match.
- */
-.stage-stagger > * {
-  animation: rise 700ms var(--ease-out-soft) both;
-}
-.stage-stagger > h1 {
-  animation: none;
-}
-.stage-stagger > * + h1 .reveal-line > span {
-  animation-delay: 80ms;
-}
-.stage-stagger > * + h1 .reveal-line + .reveal-line > span {
-  animation-delay: 180ms;
-}
-.stage-stagger > h1 + * {
-  animation-delay: 260ms;
-}
-.stage-stagger > h1 + * + * {
-  animation-delay: 340ms;
-}
-.stage-stagger > h1 + * + * ~ * {
-  animation-delay: 420ms;
-}
-
-/* A slow drift for small floating cards in first-screen visuals. */
-.float-slow {
-  animation: float-y 7s ease-in-out 1.2s infinite alternate;
-}
-@keyframes float-y {
-  to {
-    translate: 0 -10px;
-  }
-}
-
-/*
- * Homepage hero (components/sections/Hero.tsx). Two pools of purple light drift slowly at the
- * edges; the arc is brighter than on other pages; points on it breathe and two points of light
- * travel along it (SVG, components/visuals/HeroVisual.tsx). Under reduced motion everything holds
- * still and the travelling light is hidden.
- */
-.hero-glow {
-  position: absolute;
-  top: 8%;
-  width: min(48rem, 60vw);
-  height: 84%;
-  border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.85;
-}
-.hero-glow[data-side="left"] {
-  left: max(-30rem, -36vw);
-  background: radial-gradient(
-    closest-side,
-    rgb(124 72 214 / 0.7),
-    rgb(107 53 168 / 0.35) 55%,
-    transparent
-  );
-}
-.hero-glow[data-side="right"] {
-  right: max(-30rem, -36vw);
-  background: radial-gradient(
-    closest-side,
-    rgb(118 66 220 / 0.65),
-    rgb(87 40 140 / 0.3) 55%,
-    transparent
-  );
-}
-@keyframes hero-drift {
-  from {
-    transform: translate3d(0, -4%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(3%, 5%, 0) scale(1.08);
-  }
-}
-/* The arc and edge light fade out before the bottom of the first screen (no hard edge). */
-/*
- * About (app/(site)/about/page.tsx): on phones the homepage's horizon arc and network sit under
- * the introduction, fading out at the bottom like the homepage's; from 768px the arc is not shown,
- * so About there is unchanged.
- */
-@media (width < 48rem) {
-  .about-stage > .container-site {
-    padding-bottom: 9rem;
-  }
-  .about-stage .stage-arc-layer {
-    mask-image: linear-gradient(180deg, #000 calc(100% - 6rem), transparent);
-  }
-}
-@media (width >= 48rem) {
-  .about-stage .stage-arc-layer {
-    display: none;
-  }
-}
-.hero-stage .stage-arc-layer,
-.hero-stage .hero-backdrop {
-  mask-image: linear-gradient(180deg, #000 calc(100% - 9rem), transparent);
-}
-.hero-stage .stage-arc {
-  border-top-color: rgb(220 203 250 / 0.9);
-  box-shadow:
-    0 -2px 22px rgb(185 154 255 / 0.6),
-    0 -30px 110px rgb(124 72 214 / 0.55),
-    inset 0 26px 60px -14px rgb(124 72 214 / 0.65);
-}
-.hero-node {
-  animation: hero-breathe 4.8s ease-in-out infinite alternate;
-}
-.hero-node:nth-child(3n + 2) {
-  animation-delay: -1.6s;
-}
-.hero-node:nth-child(3n) {
-  animation-delay: -3.2s;
-}
-@keyframes hero-breathe {
-  from {
-    opacity: 0.35;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-packets {
-    display: none;
-  }
-}
-@media (forced-colors: active) {
-  .hero-glow,
-  .hero-net {
-    display: none;
-  }
-}
-/*
- * Phones and tablets: no blur filter on the glows. A 60px blur over a drifting layer cost mobile
- * Safari most of its frames; the radial gradient already fades to nothing at its edge, so without
- * the filter it looks nearly the same and the drift runs on the compositor alone.
- */
-@media (width < 64rem) {
-  .hero-glow {
-    filter: none;
-    opacity: 0.7;
-  }
-}
-
-/*
- * Homepage hero entrance: the text follows the shared first-screen order (.stage-stagger), then
- * the service line (600ms). Meanwhile the arc lifts into place beneath, then the network of points
- * and the edge light fade up. Movement stays small and slow.
- */
-.hero-stage nav.animate-fade {
-  animation-delay: 600ms;
-}
-.hero-stage .stage-arc {
-  animation: hero-arc-in 1300ms var(--ease-out-soft) 150ms both;
-}
-@keyframes hero-arc-in {
-  from {
-    opacity: 0;
-    translate: -50% 3rem;
-  }
-}
-.hero-net {
-  animation: fade 1200ms var(--ease-out-soft) 700ms both;
-}
-.hero-glow {
-  animation:
-    fade 1600ms var(--ease-out-soft) both,
-    hero-drift 14s ease-in-out infinite alternate;
-}
-.hero-glow[data-side="right"] {
-  animation:
-    fade 1600ms var(--ease-out-soft) 200ms both,
-    hero-drift 17s ease-in-out -6s infinite alternate;
-}
-
-/*
- * Mobile menu (components/layout/MobileMenu.tsx), shown below 1024px only. The dialog and its
- * panel fill the whole screen; the ::backdrop dims the page while the panel slides over it.
- *
- * Opening: the backdrop fades in (240ms) while the panel slides in from the right (440ms, a soft
- * decelerating curve); the top row, then each link (55ms apart), then the contact action and the
- * footer fade and slide in from the right; the menu icon turns into an X.
- * Closing (MobileMenu sets data-closing, waits 300ms, then closes the dialog): links and the
- * action fade out first, the panel slides back and the backdrop clears, and the X turns back
- * into three lines. Only opacity and transforms animate. Reduced motion: no movement at all.
+ * Mobile menu (components/layout/MobileMenu.tsx), below 768px only: a full-screen flat sheet.
+ * Opening: the backdrop fades in while the sheet slides in from the right; the top row, each link
+ * (50ms apart), the contact action and the footer fade in after it. Closing (MobileMenu sets
+ * data-closing, waits 300ms, then closes the dialog) plays the same in reverse. Only opacity and
+ * transforms animate. Reduced motion: no movement.
  */
 #mobile-menu {
   position: fixed;
@@ -1205,17 +676,14 @@ html.intro-reveal [data-intro-reveal="2"] {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 1.25rem max(2rem, env(safe-area-inset-bottom));
-  background:
-    radial-gradient(30rem 24rem at 100% 0%, rgb(107 53 168 / 0.32), rgb(107 53 168 / 0) 70%),
-    radial-gradient(26rem 20rem at 0% 100%, rgb(185 154 255 / 0.08), rgb(185 154 255 / 0) 70%),
-    var(--color-night-900);
+  background: var(--color-surface);
   translate: 0 0;
-  transition: translate 440ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: translate 400ms var(--ease-out-soft);
   will-change: translate;
 }
-@media (width >= 48rem) {
+@media (width >= 40rem) {
   .menu-panel {
-    padding-inline: 2rem;
+    padding-inline: 1.5rem;
   }
 }
 @starting-style {
@@ -1231,17 +699,16 @@ html.intro-reveal [data-intro-reveal="2"] {
 @keyframes menu-in {
   from {
     opacity: 0;
-    translate: 1.25rem 0;
+    translate: 0.75rem 0;
   }
 }
 @keyframes menu-out {
   to {
     opacity: 0;
-    translate: 0.5rem 0;
   }
 }
 #mobile-menu[open] :is([data-menu-top], nav li, [data-menu-cta], [data-menu-foot]) {
-  animation: menu-in 340ms var(--ease-out-soft) both;
+  animation: menu-in 320ms var(--ease-out-soft) both;
 }
 #mobile-menu[open] [data-menu-top] {
   animation-delay: 60ms;
@@ -1250,23 +717,22 @@ html.intro-reveal [data-intro-reveal="2"] {
   animation-delay: 100ms;
 }
 #mobile-menu[open] nav li:nth-child(2) {
-  animation-delay: 155ms;
+  animation-delay: 150ms;
 }
 #mobile-menu[open] nav li:nth-child(3) {
-  animation-delay: 210ms;
+  animation-delay: 200ms;
 }
 #mobile-menu[open] nav li:nth-child(4) {
-  animation-delay: 265ms;
+  animation-delay: 250ms;
 }
 #mobile-menu[open] nav li:nth-child(5) {
-  animation-delay: 320ms;
+  animation-delay: 300ms;
 }
 #mobile-menu[open] [data-menu-cta] {
-  animation-duration: 280ms;
-  animation-delay: 370ms;
+  animation-delay: 350ms;
 }
 #mobile-menu[open] [data-menu-foot] {
-  animation-delay: 420ms;
+  animation-delay: 400ms;
 }
 /* Outranks the staggered delays above, so every item leaves at once. */
 #mobile-menu[open][data-closing] :is(nav li:nth-child(n), [data-menu-cta], [data-menu-foot]) {
@@ -1358,77 +824,44 @@ html.intro-reveal [data-intro-reveal="2"] {
 }
 
 /*
- * Clickable cards: a soft purple light rises from the top edge on hover or keyboard focus, with
- * the lift and border change set on the card itself. Static cards never get it, so nothing that
- * isn't a link looks clickable.
- */
-.card-glow {
-  isolation: isolate;
-}
-.card-glow::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  /* A light following the pointer (PointerEffects sets --mx/--my; off-card until it does) over the
-   * glow rising from the top edge. */
-  background:
-    radial-gradient(
-      18rem circle at var(--mx, -50%) var(--my, -50%),
-      rgb(185 154 255 / 0.1),
-      transparent 65%
-    ),
-    radial-gradient(32rem 14rem at 50% -10%, rgb(124 72 214 / 0.22), transparent 70%);
-  opacity: 0;
-  transition: opacity 300ms var(--ease-out-soft);
-  pointer-events: none;
-}
-.card-glow:hover::before,
-.card-glow:has(a:focus-visible)::before,
-.card-glow:is(a):focus-visible::before {
-  opacity: 1;
-}
-
-/*
- * One hover treatment for every linked card (desktop premium brief, Stage 1): a 3px lift, a
- * lavender border, a raised shadow and a slightly lighter fill, over 220ms. Hover only applies on
- * devices that can hover, so phones keep their tap feedback (see the touch rules above) instead of
- * a sticky lifted state. Keyboard focus gets the border without the lift.
- * `arrow-nudge` moves a card's trailing arrow 3px while its card is hovered.
+ * Linked cards and rows: on hover the hairline strengthens and the fill steps up one surface; on
+ * keyboard focus the card shows the lavender focus ring. No lift, no glow. Hover only applies on
+ * devices that can hover, so phones keep their tap feedback (see the touch rules above).
  */
 .card-interactive {
   transition:
-    translate 220ms var(--ease-out-soft),
-    border-color 220ms var(--ease-out-soft),
-    background-color 220ms var(--ease-out-soft),
-    box-shadow 220ms var(--ease-out-soft);
-}
-.card-interactive:has(a:focus-visible),
-.card-interactive:is(a):focus-visible {
-  border-color: var(--color-lavender);
-}
-.arrow-nudge {
-  transition: translate 220ms var(--ease-out-soft);
+    border-color 150ms var(--ease-out-soft),
+    background-color 150ms var(--ease-out-soft);
 }
 @media (hover: hover) {
   .card-interactive:hover {
-    translate: 0 -3px;
-    border-color: rgb(185 154 255 / 0.45);
-    background-color: var(--color-surface-2);
-    box-shadow: var(--shadow-raised);
+    border-color: var(--color-line-strong);
+    background-color: var(--color-raised);
   }
-  .group:hover .arrow-nudge {
-    translate: 3px 0;
+}
+
+/*
+ * Featured cards (homepage prototypes): the one place a card carries the hard offset shadow. On
+ * hover it lifts 2px up-left and the shadow grows to match, so the card's footprint stays put.
+ * Reduced motion keeps the shadow change without the lift.
+ */
+.card-featured {
+  border-color: var(--color-line-strong);
+  box-shadow: var(--shadow-hard-card);
+  transition:
+    border-color 150ms var(--ease-out-soft),
+    background-color 150ms var(--ease-out-soft),
+    box-shadow 200ms var(--ease-out-soft),
+    translate 200ms var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .card-featured:hover {
+    box-shadow: var(--shadow-hard-card-hover);
+    translate: -2px -2px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card-interactive,
-  .arrow-nudge {
-    transition-property: border-color, background-color, box-shadow;
-  }
-  .card-interactive:hover,
-  .group:hover .arrow-nudge {
+  .card-featured:hover {
     translate: none;
   }
 }

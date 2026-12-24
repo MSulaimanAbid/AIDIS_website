@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { buttonClasses, TextLink } from "@/components/ui/Button";
+import { TextLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { StatusLabel, type StatusTone } from "@/components/ui/StatusLabel";
 import { cn } from "@/lib/cn";
@@ -13,7 +13,7 @@ import {
   type ReviewRow,
 } from "@/lib/demos/order-review";
 import { formatPKR } from "@/lib/format";
-import { DemoFrame } from "./DemoFrame";
+import { choiceClasses, DemoFrame, rowInset, rowsBleed } from "./DemoFrame";
 
 /** Fired by "Try the demo" links; the demo reveals both exceptions and takes focus. */
 export const OPEN_ORDER_REVIEW_EVENT = "aidis:open-order-review";
@@ -24,7 +24,7 @@ const statusMeta: Record<
   ReviewRow["status"],
   { tone: StatusTone; label: (r: ReviewRow) => string }
 > = {
-  matched: { tone: "success", label: () => "Matched" },
+  matched: { tone: "neutral", label: () => "Matched" },
   short: { tone: "warning", label: (r) => `Short by ${formatPKR(r.difference ?? 0)}` },
   over: { tone: "warning", label: (r) => `Over by ${formatPKR(Math.abs(r.difference ?? 0))}` },
   "missing-payment": { tone: "warning", label: () => "No payment record" },
@@ -108,11 +108,7 @@ export function OrderReview({
       type="button"
       aria-pressed={view === target}
       onClick={() => changeView(target)}
-      className={buttonClasses(
-        view === target ? "primary" : "secondary",
-        "md",
-        "min-h-11 px-4 text-sm",
-      )}
+      className={choiceClasses(view === target)}
     >
       {label}
     </button>
@@ -131,34 +127,31 @@ export function OrderReview({
       description={`${summary.orderCount} delivered cash-on-delivery orders compared with courier payment records by order ID.`}
       footer={
         // A full 44px touch target, though it reads as a text link.
-        <TextLink
-          href="/contact?service=automation"
-          className="inline-flex min-h-11 items-center self-start"
-        >
+        <TextLink href="/contact?service=automation" standalone>
           Discuss my order workflow
         </TextLink>
       }
     >
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className="grid grid-cols-2 gap-x-4 sm:gap-x-6">
         {[
           ["Expected", formatPKR(summary.expectedTotal)],
           ["Received", formatPKR(summary.receivedTotal)],
           ["Difference on matched IDs", formatPKR(summary.differenceOnMatchedIds)],
           ["Unverified (no payment record)", formatPKR(summary.unverifiedTotal)],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-lg bg-lavender-50 p-3">
-            <dt className="text-sm leading-5 text-muted">{label}</dt>
-            <dd className="mt-1 text-lg leading-6 font-semibold text-white">{value}</dd>
+          <div key={label} className="flex flex-col gap-1 border-t border-line pt-3 pb-4">
+            <dt className="text-small text-muted">{label}</dt>
+            <dd className="font-mono text-label whitespace-nowrap text-ink sm:text-h3">{value}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-sm leading-5 text-muted">
-        <strong className="font-semibold text-ink">{summary.matchedCount} matched</strong> ·{" "}
-        <strong className="font-semibold text-ink">{summary.exceptionCount} need review</strong>
+      <p className="border-t border-line pt-3 font-mono text-meta text-muted">
+        <strong className="font-normal text-ink">{summary.matchedCount} matched</strong> ·{" "}
+        <strong className="font-normal text-ink">{summary.exceptionCount} need review</strong>
       </p>
 
       <div
-        className="mt-5 flex flex-wrap gap-2"
+        className="mt-6 flex flex-wrap gap-2"
         role="group"
         aria-label="Choose which orders to show"
       >
@@ -167,7 +160,7 @@ export function OrderReview({
         <button
           type="button"
           onClick={() => changeView("initial")}
-          className={buttonClasses("secondary", "md", "min-h-11 border-transparent px-4 text-sm")}
+          className="inline-flex min-h-11 items-center rounded-control px-4 text-small font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:bg-raised hover:text-ink"
         >
           Reset example
         </button>
@@ -177,10 +170,13 @@ export function OrderReview({
         {announcement}
       </p>
 
+      {/* Rows on hairlines, running to the frame's edges; orders that need a person carry the
+          marker bar. */}
       <ul
         className={cn(
-          "mt-5 divide-y divide-line rounded-lg border border-line",
-          view === "all" && "max-h-[26rem] overflow-y-auto",
+          rowsBleed,
+          "mt-6 border-t border-line",
+          view === "all" && "max-h-[26rem] overflow-y-auto border-b",
         )}
       >
         {visible.map((r) => {
@@ -188,31 +184,41 @@ export function OrderReview({
           const open = expanded.has(r.orderId);
           const panelId = `order-${r.orderId}-explanation`;
           return (
-            <li key={r.orderId} className="p-3">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <li
+              key={r.orderId}
+              className={cn(
+                rowInset,
+                "border-b border-line py-2 last:border-b-0",
+                r.status !== "matched" && "marker-y",
+              )}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <button
                   type="button"
                   aria-expanded={open}
                   aria-controls={panelId}
                   onClick={() => toggle(r.orderId)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md font-semibold text-lavender underline decoration-lavender/40 underline-offset-4 hover:decoration-lavender"
+                  className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 font-mono text-small text-ink underline decoration-ink/30 underline-offset-4 transition-colors duration-150 hover:text-lavender hover:decoration-lavender"
                 >
                   Order {r.orderId}
                   <Icon
                     name="arrow-right"
-                    className={cn("size-4 transition-transform duration-160", open && "rotate-90")}
+                    className={cn(
+                      "size-4 text-muted transition-transform duration-150",
+                      open && "rotate-90",
+                    )}
                   />
                 </button>
                 <StatusLabel tone={meta.tone}>{meta.label(r)}</StatusLabel>
               </div>
-              <p className="text-sm leading-5 text-muted">
+              <p className="pb-2 font-mono text-meta text-muted">
                 Expected {formatPKR(r.expected)} · Received{" "}
                 {r.received === null ? "no record" : formatPKR(r.received)}
               </p>
               <p
                 id={panelId}
                 hidden={!open}
-                className="mt-2 rounded-md bg-lavender-50 p-3 text-sm leading-5"
+                className="mb-2 rounded-md bg-raised px-4 py-3 text-small text-ink"
               >
                 {explainRow(r)}
               </p>
@@ -224,7 +230,7 @@ export function OrderReview({
       {/* Without JavaScript the initial view only shows 1042; describe the other exception too. */}
       <noscript>
         {missing && (
-          <p className="mt-3 rounded-md bg-lavender-50 p-3 text-sm leading-5">
+          <p className="mt-4 rounded-md bg-raised px-4 py-3 text-small text-ink">
             Order {missing.orderId}: {explainRow(missing)}
           </p>
         )}

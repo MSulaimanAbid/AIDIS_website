@@ -3,7 +3,7 @@ import { signOutAction } from "@/app/admin/actions";
 import { getAuthState } from "@/lib/server/auth";
 
 const signOutClasses =
-  "inline-flex min-h-11 items-center rounded-lg border border-deep-700 px-4 font-semibold text-white hover:border-lavender";
+  "inline-flex min-h-11 items-center rounded-control border border-line-strong bg-raised px-4 font-medium text-ink transition-colors duration-150 hover:bg-overlay";
 
 export async function SignedInStaff() {
   const state = await getAuthState();
@@ -18,7 +18,7 @@ export async function SignedInStaff() {
   const viaDev = state.via === "dev";
   return (
     <div className="flex items-center gap-3 text-sm leading-5">
-      {label && <span className="text-on-deep-muted">{label}</span>}
+      {label && <span className="text-muted">{label}</span>}
       {viaDev ? (
         <form action={signOutAction}>
           <button type="submit" className={signOutClasses}>

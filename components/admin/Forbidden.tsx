@@ -17,7 +17,7 @@ export function Forbidden({ reason }: { reason: Denied }) {
   const { title, body } = copy[reason];
   return (
     <div className="container-site max-w-2xl py-16">
-      <h1 className="text-title-sm font-bold text-white">{title}</h1>
+      <h1 className="text-h2 text-ink">{title}</h1>
       <Alert tone="error" className="mt-6">
         {body}
       </Alert>

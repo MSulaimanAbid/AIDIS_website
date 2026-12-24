@@ -1,3 +1,4 @@
+import "./hero-visual.css";
 import { Icon } from "@/components/ui/Icon";
 import { exceptionsFirst, reconcile, sampleOrders, samplePayments } from "@/lib/demos/order-review";
 import { sampleRetailOrders, summarizeByCity } from "@/lib/demos/retail";
@@ -23,7 +24,7 @@ export function HomeVisual({ className }: { className?: string }) {
         {/* Soft violet halo behind the window. */}
         <div className="absolute inset-x-8 inset-y-10 -z-10 rounded-full bg-primary/40 blur-3xl" />
 
-        <div className="rounded-[1.75rem] glass p-2 shadow-[0_40px_80px_-40px_rgb(7_6_10/0.9)]">
+        <div className="glass rounded-[1.75rem] p-2 shadow-[0_40px_80px_-40px_rgb(7_6_10/0.9)]">
           <div className="rounded-[1.35rem] border border-white/8 bg-night/85 p-5 text-[0.8125rem] leading-5 xl:p-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -31,13 +32,11 @@ export function HomeVisual({ className }: { className?: string }) {
                   <Icon name="workflow" className="size-4" />
                 </span>
                 <span>
-                  <span className="block font-semibold text-white">Order review</span>
-                  <span className="block text-xs text-on-night-muted">
-                    Orders vs courier payments
-                  </span>
+                  <span className="block font-medium text-white">Order review</span>
+                  <span className="block text-xs text-muted">Orders vs courier payments</span>
                 </span>
               </div>
-              <span className="rounded-full glass-soft px-2.5 py-0.5 text-xs font-semibold text-lavender">
+              <span className="glass-soft rounded-full px-2.5 py-0.5 text-xs font-medium text-lavender">
                 Prototype
               </span>
             </div>
@@ -52,8 +51,8 @@ export function HomeVisual({ className }: { className?: string }) {
                   key={label}
                   className="rounded-xl border border-white/8 bg-white/4 px-3 py-2.5"
                 >
-                  <span className="block text-xs text-on-night-muted">{label}</span>
-                  <span className="mt-0.5 block text-xl leading-7 font-semibold text-white">
+                  <span className="block text-xs text-muted">{label}</span>
+                  <span className="mt-0.5 block text-xl leading-7 font-medium text-white">
                     {value}
                   </span>
                 </div>
@@ -67,8 +66,8 @@ export function HomeVisual({ className }: { className?: string }) {
                   className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/3 px-3.5 py-2.5"
                 >
                   <span className="min-w-0 truncate text-white">
-                    <span className="font-semibold">Order {r.orderId}</span>
-                    <span className="text-on-night-muted"> · {formatPKR(r.expected)}</span>
+                    <span className="font-medium">Order {r.orderId}</span>
+                    <span className="text-muted"> · {formatPKR(r.expected)}</span>
                   </span>
                   {reviewChip(r)}
                 </div>
@@ -81,22 +80,22 @@ export function HomeVisual({ className }: { className?: string }) {
             the rows beneath never show through). */}
         <div className="float-slow mt-3 rounded-2xl border border-white/12 bg-[#18141f] p-4 text-xs leading-4 shadow-[0_30px_60px_-24px_rgb(7_6_10/0.95)] sm:absolute sm:-bottom-8 sm:left-4 sm:mt-0 sm:w-52 lg:-left-8">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-white">Delivered by city</span>
+            <span className="font-medium text-white">Delivered by city</span>
             <Icon name="chart" className="size-4 text-lavender" />
           </div>
           <div className="mt-3 flex h-14 items-end gap-1.5 border-b border-white/10">
             {cities.map((c, i) => (
               <span
                 key={c.city}
-                className={cn("flex-1 rounded-t-sm", i === 0 ? "bg-lavender" : "bg-primary-400/80")}
+                className={cn("flex-1 rounded-t-sm", i === 0 ? "bg-lavender" : "bg-[#8d5fd0]/80")}
                 style={{ height: `${(c.deliveredCount / max) * 100}%` }}
               />
             ))}
           </div>
-          <span className="mt-2 block text-on-night-muted">Weekly report · sample</span>
+          <span className="mt-2 block text-muted">Weekly report · sample</span>
         </div>
       </div>
-      <figcaption className="mt-4 text-right text-xs leading-4 text-on-night-muted sm:mt-12">
+      <figcaption className="mt-4 text-right text-xs leading-4 text-muted sm:mt-12">
         Sample screens · fictional data
       </figcaption>
     </figure>

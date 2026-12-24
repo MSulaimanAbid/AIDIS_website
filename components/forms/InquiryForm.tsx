@@ -200,7 +200,7 @@ export function InquiryForm({
     return (
       <div ref={feedbackRef} tabIndex={-1} className="focus:outline-none">
         {/* Drawn only here, after the server has returned a reference (globals.css .success-mark). */}
-        <svg viewBox="0 0 48 48" aria-hidden="true" className="success-mark mb-5 size-12">
+        <svg viewBox="0 0 48 48" aria-hidden="true" className="success-mark mb-6 size-12">
           <circle cx="24" cy="24" r="21" pathLength={1} />
           <path d="M15 24.5l6 6 12-13" pathLength={1} />
         </svg>
@@ -211,8 +211,8 @@ export function InquiryForm({
           className="animate-rise [animation-delay:250ms]"
         >
           <p>
-            Your reference is <strong className="font-mono tracking-wide">{reference}</strong>. We
-            will reply to <strong>{values.email.trim()}</strong>.
+            Your reference is <strong className="font-mono font-normal">{reference}</strong>. We
+            will reply to <strong className="font-medium">{values.email.trim()}</strong>.
           </p>
           <p className="mt-2">Please keep the reference if you contact us about this brief.</p>
         </Alert>
@@ -243,7 +243,7 @@ export function InquiryForm({
       data-ready={ready ? "" : undefined}
       aria-describedby="form-privacy-note"
       aria-busy={sending}
-      className="relative flex flex-col gap-5"
+      className="relative flex flex-col gap-6"
     >
       {status === "invalid" && errorList.length > 0 && (
         <Alert
@@ -258,7 +258,7 @@ export function InquiryForm({
           <ul className="mt-1 list-disc pl-5">
             {errorList.map((f) => (
               <li key={f}>
-                <a href={`#field-${f}`} className="underline underline-offset-2">
+                <a href={`#field-${f}`} className="underline underline-offset-4">
                   {fieldLabels[f]}: {errors[f]}
                 </a>
               </li>
@@ -333,7 +333,7 @@ export function InquiryForm({
         onChange={update("message")}
         error={errors.message}
       />
-      <p className="-mt-4 text-right text-sm leading-5 text-muted" aria-hidden="true">
+      <p className="-mt-4 text-right font-mono text-meta text-faint" aria-hidden="true">
         {values.message.length.toLocaleString("en-US")} /{" "}
         {inquiryLimits.message.max.toLocaleString("en-US")}
       </p>
@@ -342,7 +342,7 @@ export function InquiryForm({
         {status === "rate-limited" && (
           <Alert tone="warning" role="status" title="Too many briefs sent from this network">
             Please wait {minutes(retryAfter ?? 600)} and send again, or email us at{" "}
-            <a href={`mailto:${site.email}`} className="font-semibold underline underline-offset-2">
+            <a href={`mailto:${site.email}`} className="font-medium underline underline-offset-4">
               <EmailText email={site.email} />
             </a>
             . Your draft is still here.
@@ -351,13 +351,13 @@ export function InquiryForm({
         {status === "unavailable" && (
           <Alert tone="warning" role="status" title="We couldn’t confirm your brief was received">
             Your draft is still here. Please try sending again in a moment, or email it to{" "}
-            <a href={`mailto:${site.email}`} className="font-semibold underline underline-offset-2">
+            <a href={`mailto:${site.email}`} className="font-medium underline underline-offset-4">
               <EmailText email={site.email} />
             </a>
             .
           </Alert>
         )}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
           <Button
             type="submit"
             size="lg"

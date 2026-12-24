@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { SiteChrome } from "@/components/layout/SiteChrome";
 import Link from "next/link";
-import { serviceIcons } from "@/components/blocks/service-icons";
-import { PageHeader } from "@/components/sections/PageHeader";
+import { SiteChrome } from "@/components/layout/SiteChrome";
+import { HeaderActions, PageHeader } from "@/components/sections/PageHeader";
 import { PageTransition } from "@/components/motion/PageTransition";
-import { ButtonLink } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
+import { ButtonLink, TextLink } from "@/components/ui/Button";
 import { serviceHref, services } from "@/content/services";
 import { primaryAction } from "@/lib/site";
 
@@ -14,15 +12,17 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+/**
+ * Content-height first screen: the status in DM Mono, the heading, one sentence, the way home
+ * and a link to the contact page, then the five services as plain links.
+ */
 export default function NotFound() {
   // The root not-found boundary sits above the (site) layout, so it brings the public chrome itself.
   return (
     <SiteChrome>
       <PageTransition>
         <PageHeader
-          arc
-          centered
-          eyebrow="404 · Page not found"
+          eyebrow="404"
           title="We couldn’t find that page"
           intro={
             <p>
@@ -30,32 +30,32 @@ export default function NotFound() {
               you’d like to improve.
             </p>
           }
-          footer={
-            <nav aria-label="Services" className="md:mx-auto md:w-fit">
-              <ul className="grid gap-2 sm:grid-cols-2 md:flex md:flex-wrap md:justify-center">
-                {services.map((s) => (
-                  <li key={s.slug}>
-                    <Link
-                      href={serviceHref(s.slug)}
-                      className="flex min-h-11 items-center gap-2 rounded-full glass-soft px-4 text-sm font-medium text-white transition-colors duration-200 hover:border-lavender/60"
-                    >
-                      <Icon name={serviceIcons[s.slug]} className="size-4 text-lavender" />
-                      {s.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          }
         >
-          <div className="flex w-full flex-col justify-center gap-3 pt-1 sm:w-auto sm:flex-row">
-            <ButtonLink href={primaryAction.href} variant="primary-on-deep" size="lg" arrow>
-              {primaryAction.label}
-            </ButtonLink>
-            <ButtonLink href="/" variant="secondary-on-deep" size="lg">
+          <HeaderActions>
+            <ButtonLink href="/" variant="primary" size="lg">
               Back to the homepage
             </ButtonLink>
-          </div>
+            <TextLink href={primaryAction.href} standalone>
+              {primaryAction.label}
+            </TextLink>
+          </HeaderActions>
+          <nav aria-label="Services" className="mt-6 w-full max-w-4xl border-t border-line pt-6">
+            <p aria-hidden="true" className="text-small font-medium text-muted">
+              Services
+            </p>
+            <ul className="mt-2 flex flex-col sm:flex-row sm:flex-wrap sm:gap-x-8">
+              {services.map((s) => (
+                <li key={s.slug}>
+                  <Link
+                    href={serviceHref(s.slug)}
+                    className="inline-flex min-h-11 items-center text-body text-ink underline decoration-line-strong underline-offset-4 transition-colors duration-150 hover:text-lavender hover:decoration-lavender/40"
+                  >
+                    {s.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </PageHeader>
       </PageTransition>
     </SiteChrome>

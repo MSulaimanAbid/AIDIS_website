@@ -6,8 +6,10 @@ export const site = {
   name: "AIDIS",
   fullName: "AI & Data Intelligence Studio",
   location: "Pakistan",
-  tagline: "Your Business. Smarter with AI.",
-  supportingTagline: "Smart Decisions. Smart Solutions.",
+  /** The official brand tagline (company profile). */
+  tagline: "Smart Decisions. Smart Solutions.",
+  /** The homepage headline. */
+  headline: "Your Business. Smarter with AI.",
   summary:
     "AIDIS is a technology studio based in Pakistan. We work with startups, online retailers and growing businesses to simplify daily operations, make sense of their data and build software around the way their teams work.",
   email: "aidataintelligencestudio@gmail.com",
@@ -27,9 +29,9 @@ export const primaryNav: readonly NavItem[] = [
 /** The single primary action used across the site. */
 export const primaryAction: NavItem = { href: "/contact", label: "Discuss a project" };
 
+/** Footer company links; Privacy sits in the footer's bottom bar. */
 export const footerCompanyNav: readonly NavItem[] = [
   { href: "/work", label: "Work" },
   { href: "/about", label: "About AIDIS" },
   { href: "/contact", label: "Contact" },
-  { href: "/privacy", label: "Privacy" },
 ];

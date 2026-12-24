@@ -1,64 +1,55 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-type SectionTone = "light" | "tinted" | "deep";
-
-// Sections are transparent over the shared page backdrop (SiteChrome), so no section ends on a
-// hard horizontal edge. The tone names stay for older callers; they no longer change the fill.
-const tones: Record<SectionTone, string> = {
-  light: "",
-  tinted: "",
-  deep: "text-white",
-};
-
 /**
- * Page section with consistent vertical rhythm (64px on phones / 80px from 768px), labelled by its
- * heading for landmark navigation.
+ * Page section on the shared rhythm (globals.css [data-rhythm]: 64px between sections on phones,
+ * 80px from 768px, 96px from 1024px), labelled by its heading for landmark navigation. Its content
+ * fades and rises 8px into place the first time it scrolls into view (RevealObserver).
+ * `tone` is accepted for older callers and no longer changes the fill.
  */
 export function Section({
   id,
   labelledBy,
-  tone = "light",
   className,
+  innerClassName,
+  reveal = true,
   children,
 }: {
   id?: string;
   labelledBy?: string;
-  tone?: SectionTone;
+  tone?: "light" | "tinted" | "deep";
   className?: string;
+  innerClassName?: string;
+  /** Turn the scroll reveal off (e.g. when the content reveals its own parts). */
+  reveal?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section
-      id={id}
-      aria-labelledby={labelledBy}
-      className={cn("py-16 md:py-20", tones[tone], className)}
-    >
-      <div className="container-site" data-reveal>
+    <section id={id} aria-labelledby={labelledBy} data-rhythm className={className}>
+      <div className={cn("container-site", innerClassName)} data-reveal={reveal ? "" : undefined}>
         {children}
       </div>
     </section>
   );
 }
 
-/** `onDeep` is accepted for older callers; eyebrows are lavender on every (dark) surface. */
-export function Eyebrow({ children }: { children: ReactNode; onDeep?: boolean }) {
-  return (
-    <p
-      className={cn("text-sm leading-5 font-semibold tracking-[0.08em] uppercase", "text-lavender")}
-    >
-      {children}
-    </p>
-  );
+/**
+ * Quiet DM Mono line above a heading, for context the heading does not already give (a count, a
+ * category). Sentence case, never uppercase.
+ */
+export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn("font-mono text-meta text-faint", className)}>{children}</p>;
 }
 
-/** Eyebrow + H2 + intro. `id` goes on the H2 so the parent Section can reference it. */
+/**
+ * Optional eyebrow, the H2 and an optional introduction. `id` goes on the H2 so the parent
+ * Section can reference it.
+ */
 export function SectionHeading({
   id,
   eyebrow,
   title,
   intro,
-  onDeep = false,
   align = "start",
   className,
   titleClassName,
@@ -67,45 +58,35 @@ export function SectionHeading({
   eyebrow?: ReactNode;
   title: ReactNode;
   intro?: ReactNode;
+  /** Accepted for older callers; headings look the same on every surface. */
   onDeep?: boolean;
   align?: "start" | "center";
   className?: string;
-  /** Extra classes for the heading, e.g. a smaller size on phones for a long question. */
   titleClassName?: string;
 }) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-5",
+        "flex flex-col gap-4",
         align === "center" && "mx-auto items-center text-center",
         className,
       )}
     >
-      {eyebrow && <Eyebrow onDeep={onDeep}>{eyebrow}</Eyebrow>}
-      <h2
-        id={id}
-        className={cn(
-          "measure text-title-sm font-medium text-balance text-white md:text-title",
-          titleClassName,
-        )}
-      >
-        {/* Lifts out of a mask when its section scrolls into view (RevealObserver). */}
-        <span className="reveal-mask">
-          <span data-reveal-line className="block">
-            {title}
-          </span>
-        </span>
+      {eyebrow && <Eyebrow className="-mb-1">{eyebrow}</Eyebrow>}
+      <h2 id={id} className={cn("max-w-[40rem] text-h2 text-ink", titleClassName)}>
+        {title}
       </h2>
-      {intro && (
-        <p
-          className={cn(
-            "measure text-body md:text-lead",
-            onDeep ? "text-on-deep-muted" : "text-muted",
-          )}
-        >
-          {intro}
-        </p>
-      )}
+      {intro && <p className="measure text-body text-muted md:text-lead">{intro}</p>}
+    </div>
+  );
+}
+
+/** Heading block with a link aligned to its right from 768px (e.g. "All services"). */
+export function HeadingRow({ children, link }: { children: ReactNode; link?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">
+      {children}
+      {link && <div className="shrink-0">{link}</div>}
     </div>
   );
 }

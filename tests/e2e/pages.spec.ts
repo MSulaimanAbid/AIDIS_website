@@ -84,8 +84,16 @@ test.describe("public routes", () => {
   });
 });
 
-test.describe("service links in the first screen", () => {
-  for (const start of ["/", "/services"]) {
+/*
+ * The five service names link to their pages from the homepage's "What AIDIS builds" rows and
+ * from the services index in the /services first screen.
+ */
+test.describe("service links", () => {
+  const lists = [
+    ["/", "#services"],
+    ["/services", "nav[aria-label='Choose a service']"],
+  ] as const;
+  for (const [start, list] of lists) {
     test(`on ${start}, each service name links to its own service page`, async ({ page }) => {
       test.setTimeout(60_000); // five page journeys in one test
       const pages: [string, string][] = [
@@ -97,9 +105,7 @@ test.describe("service links in the first screen", () => {
       ];
       for (const [name, path] of pages) {
         await page.goto(start);
-        const link = page
-          .getByRole("navigation", { name: "Choose a service" })
-          .getByRole("link", { name, exact: true });
+        const link = page.locator(list).getByRole("link", { name, exact: true });
         await expect(link).toHaveAttribute("href", path);
         await link.click();
         // Client navigation can take several seconds when every browser runs at once.
@@ -110,12 +116,80 @@ test.describe("service links in the first screen", () => {
   }
 });
 
+test.describe("page structure", () => {
+  test("service pages show where they sit with a breadcrumb", async ({ page }, info) => {
+    desktopOnly(info.project.name);
+    for (const [path, title] of [
+      ["/services/ai", "AI Development"],
+      ["/services/automation", "Automation"],
+    ] as const) {
+      await page.goto(path);
+      const hero = page.locator("section[aria-labelledby='page-title']");
+      const crumb = hero.getByRole("navigation", { name: "Breadcrumb" });
+      await expect(crumb.getByRole("link", { name: "Services", exact: true })).toHaveAttribute(
+        "href",
+        "/services",
+      );
+      await expect(crumb).toContainText(title);
+      await expect(hero.locator("h1")).toHaveText(title);
+      // The "Service 1 of 5" counter pill is gone.
+      await expect(page.getByRole("main")).not.toContainText(/Service \d of 5/);
+    }
+  });
+
+  const projectPages = [
+    ["scenthunt", "ScentHunt", "AI Development", "ai", "scenthunt-demo-title"],
+    ["bookflow", "BookFlow", "Custom Software Development", "software", "bookflow-demo-title"],
+    ["retail-analytics", "Retail analytics", "Data Analytics", "analytics", "retail-demo-title"],
+  ] as const;
+  for (const [slug, title, service, serviceSlug, demoTitle] of projectPages) {
+    test(`/work/${slug}: a text-only first screen, then the live demo, then how it works`, async ({
+      page,
+    }) => {
+      await page.goto(`/work/${slug}`);
+      const hero = page.locator("section[aria-labelledby='page-title']");
+      await expect(hero.locator("h1")).toHaveText(title);
+      const crumb = hero.getByRole("navigation", { name: "Breadcrumb" });
+      await expect(crumb.getByRole("link", { name: "Work", exact: true })).toHaveAttribute(
+        "href",
+        "/work",
+      );
+      // The project itself is the current crumb; its service is linked under "How it works".
+      await expect(crumb.locator("[aria-current=page]")).toHaveText(title);
+      await expect(crumb).not.toContainText(service);
+      await expect(hero).toContainText("Interactive prototype · fictional data");
+      // The illustration left the first screen: the demo is the page's one rich element.
+      await expect(hero.locator("figure, [data-parallax]")).toHaveCount(0);
+
+      // Main's top-level sections, in order.
+      const sections = await page.locator("main").evaluate((main) =>
+        Array.from(main.querySelectorAll("section"))
+          .filter((s) => !s.parentElement?.closest("section"))
+          .map((s) => s.id || s.getAttribute("aria-labelledby")),
+      );
+      expect(sections).toEqual(["page-title", "demo", "about-project-title", "project-cta-title"]);
+      await expect(page.locator(`#demo section[aria-labelledby='${demoTitle}']`)).toHaveCount(1);
+      await expect(page.locator("#about-project-title")).toHaveText("How it works");
+      await expect(
+        page
+          .locator("section[aria-labelledby='about-project-title']")
+          .getByRole("link", { name: service, exact: true }),
+      ).toHaveAttribute("href", `/services/${serviceSlug}`);
+
+      // "Try the prototype" jumps straight to it.
+      await hero.getByRole("link", { name: "Try the prototype" }).click();
+      await expect(page).toHaveURL(/#demo$/);
+      await expect(page.locator(`#${demoTitle}`)).toBeInViewport();
+    });
+  }
+});
+
 test.describe("order review demo (roadmap §8.2)", () => {
-  // The demo lives on the Automation service page (the homepage stays minimal).
+  // The live demo lives on the Automation service page; the homepage shows an excerpt of it.
   test("initial state, try the demo, view all, reset and explanations", async ({ page }) => {
     await page.goto("/services/automation");
     const demo = page.locator("section[aria-labelledby='order-review-title']");
-    await expect(demo.getByText("Sample data")).toBeVisible();
+    await expect(demo.getByText("Sample data · fictional prototype")).toBeVisible();
     await expect(demo.getByText("PKR 16,500")).toBeVisible();
     await expect(demo.getByText("PKR 14,000")).toBeVisible();
     const rows = demo.locator("ul li");
@@ -146,7 +220,7 @@ test.describe("order review demo (roadmap §8.2)", () => {
 
     await demo.getByRole("button", { name: "Reset example" }).click();
     await expect(rows).toHaveCount(1);
-    await expect(demo.getByText("Sample data")).toBeVisible();
+    await expect(demo.getByText("Sample data · fictional prototype")).toBeVisible();
     // Never describes a missing payment as lost.
     await expect(demo).not.toContainText(/\bconfirmed loss\b(?!.*not)/);
   });
@@ -227,7 +301,9 @@ test.describe("sample workflow demos", () => {
     await page.getByText("Celebration").click();
     await page.getByText("Amber", { exact: true }).click();
     await expect(result).toContainText("No blend within PKR 3,000");
-    await expect(page.locator("ol > li")).toHaveCount(8);
+    await expect(
+      page.locator("section[aria-labelledby='scenthunt-demo-title'] ol > li"),
+    ).toHaveCount(8);
   });
 });
 

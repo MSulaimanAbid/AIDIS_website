@@ -8,18 +8,15 @@ const PULL_X = 6;
 const PULL_Y = 4;
 
 /*
- * Desktop pointer effects (desktop premium brief, Stage 2), from one delegated listener:
- *   - `data-magnetic` buttons lean up to 6px toward the pointer while it is over them and ease
- *     back when it leaves (globals.css "Magnetic buttons"). Off for reduced motion.
- *   - Linked cards (`.card-glow`) get a soft light that follows the pointer inside them; the
- *     position goes to CSS variables, the light itself is CSS (globals.css .card-glow).
- * Only for a fine pointer that can hover (mouse or trackpad); touch screens never run it. Pointer
- * moves are batched to one update per frame, and no React state changes, so nothing re-renders.
+ * Magnetic buttons (desktop pointer only): `data-magnetic` buttons (the homepage's primary action
+ * and the header's contact action) lean up to 6 × 4px toward the pointer while it is over them and
+ * ease back when it leaves (globals.css "Magnetic buttons"). Off for reduced motion and on touch
+ * screens. Pointer moves are batched to one update per frame, and no React state changes.
  *
- * Values go into two rules of a stylesheet this script owns (`.card-glow:hover` and
- * `[data-magnetic]:hover`), which only ever match the element under the pointer. Nothing is
- * written to an element's `style` attribute: a section can hydrate after the pointer has moved
- * over it, and an attribute React didn't render would be a hydration mismatch.
+ * The value goes into one rule of a stylesheet this script owns (`[data-magnetic]:hover`), which
+ * only ever matches the element under the pointer. Nothing is written to an element's `style`
+ * attribute: a section can hydrate after the pointer has moved over it, and an attribute React
+ * didn't render would be a hydration mismatch.
  */
 export function PointerEffects() {
   // Starts once the browser is idle after hydration (idle.ts).
@@ -28,17 +25,15 @@ export function PointerEffects() {
       whenIdle(() => {
         const fine = matchMedia("(hover: hover) and (pointer: fine)");
         const still = matchMedia("(prefers-reduced-motion: reduce)");
-        // Created on the first mouse move, not at startup: adding a stylesheet restyles the whole page,
-        // which would land in the hydration task (and touch screens never need it).
+        // Created on the first mouse move, not at startup: adding a stylesheet restyles the whole
+        // page, which would land in the hydration task (and touch screens never need it).
         let sheet: CSSStyleSheet | null = null;
-        let spot: CSSStyleDeclaration | null = null;
         let pull: CSSStyleDeclaration | null = null;
         const install = () => {
           sheet = new CSSStyleSheet();
-          sheet.replaceSync(".card-glow:hover {}\n[data-magnetic]:hover {}");
+          sheet.replaceSync("[data-magnetic]:hover {}");
           document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-          spot = (sheet.cssRules[0] as CSSStyleRule).style;
-          pull = (sheet.cssRules[1] as CSSStyleRule).style;
+          pull = (sheet.cssRules[0] as CSSStyleRule).style;
         };
         let magnet: HTMLElement | null = null;
         let last: PointerEvent | null = null;
@@ -53,19 +48,11 @@ export function PointerEffects() {
           frame = 0;
           const e = last;
           if (!e || !(e.target instanceof Element)) return;
-          if (!spot || !pull) install();
-          if (!spot || !pull) return;
-
-          const card = e.target.closest<HTMLElement>(".card-glow");
-          if (card) {
-            const r = card.getBoundingClientRect();
-            spot.setProperty("--mx", `${Math.round(e.clientX - r.left)}px`);
-            spot.setProperty("--my", `${Math.round(e.clientY - r.top)}px`);
-          }
-
           const next = still.matches ? null : e.target.closest<HTMLElement>("[data-magnetic]");
           if (next !== magnet) release();
           if (!next) return;
+          if (!pull) install();
+          if (!pull) return;
           magnet = next;
           // The button's own box, without the pull already applied.
           const r = next.getBoundingClientRect();

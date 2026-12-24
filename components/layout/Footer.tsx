@@ -1,10 +1,10 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
+import { EmailText } from "@/components/ui/EmailText";
 import { Icon } from "@/components/ui/Icon";
 import { serviceHref, services } from "@/content/services";
 import { footerCompanyNav, site } from "@/lib/site";
 import { Logo } from "./Logo";
-import { EmailText } from "@/components/ui/EmailText";
 
 /** Cached so the page stays prerendered (Cache Components forbids uncached `new Date()`). */
 async function CopyrightYear() {
@@ -13,33 +13,34 @@ async function CopyrightYear() {
   return <>{new Date().getFullYear()}</>;
 }
 
-// Phones also get a 44px minimum width, so short links ("Work") stay easy to tap.
+// 44px rows so every link is easy to tap.
 const footerLink =
-  "inline-flex min-h-11 items-center text-on-night-muted transition-colors duration-160 hover:text-white max-md:min-w-11 max-md:py-1.5 max-md:leading-6";
+  "inline-flex min-h-11 items-center text-muted transition-colors duration-150 hover:text-ink";
+
+const columnTitle = "text-small font-medium text-ink";
 
 /**
- * Site footer. Phones (below 768px, mobile brief): tighter padding, and the Services and Company
- * lists side by side between the studio block and the contact details, so the footer stays short
- * (under 360px Services takes the wider column, so the service names still fit).
- * From 768px the layout is unchanged.
+ * Site footer on the surface step with a top hairline. Four columns from 1024px (studio and
+ * tagline, Services, Company, Contact), two from 640px, one below. The tagline appears once, in
+ * the studio block; the bottom bar holds the copyright and the privacy notice.
  */
 export function Footer() {
   return (
-    <footer className="relative isolate overflow-hidden border-t border-white/8 bg-night-900 text-white [--focus-gap:var(--color-night-900)]">
-      <div className="container-site grid grid-cols-2 gap-x-6 gap-y-10 py-12 max-[22.5rem]:grid-cols-[3fr_2fr] md:gap-12 md:py-20 xl:grid-cols-[1.25fr_1fr_0.75fr_1.45fr]">
-        <div className="flex flex-col gap-5 max-md:col-span-2">
+    <footer className="border-t border-line bg-surface text-ink [--focus-gap:var(--color-surface)]">
+      <div className="container-site grid gap-x-8 gap-y-12 py-16 sm:grid-cols-2 md:py-20 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)] lg:gap-x-12">
+        <div className="flex flex-col items-start gap-4">
           <Logo />
-          <p className="max-w-sm text-label text-on-night-muted">
+          <p className="max-w-xs text-muted">
             A technology studio for startups, online retailers and growing businesses.
           </p>
-          <p className="text-label font-semibold text-lavender">{site.supportingTagline}</p>
+          <p className="font-medium text-ink">{site.tagline}</p>
         </div>
 
         <nav aria-labelledby="footer-services">
-          <h2 id="footer-services" className="text-label font-semibold text-white">
+          <h2 id="footer-services" className={columnTitle}>
             Services
           </h2>
-          <ul className="mt-3">
+          <ul className="mt-2">
             {services.map((s) => (
               <li key={s.slug}>
                 <Link href={serviceHref(s.slug)} className={footerLink}>
@@ -51,10 +52,10 @@ export function Footer() {
         </nav>
 
         <nav aria-labelledby="footer-company">
-          <h2 id="footer-company" className="text-label font-semibold text-white">
+          <h2 id="footer-company" className={columnTitle}>
             Company
           </h2>
-          <ul className="mt-3">
+          <ul className="mt-2">
             {footerCompanyNav.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className={footerLink}>
@@ -65,32 +66,34 @@ export function Footer() {
           </ul>
         </nav>
 
-        <div className="max-md:col-span-2">
-          <h2 className="text-label font-semibold text-white">Contact</h2>
-          <ul className="mt-3 flex flex-col gap-1">
+        <div>
+          <h2 className={columnTitle}>Contact</h2>
+          <ul className="mt-2">
             <li>
               <a
                 href={`mailto:${site.email}`}
-                className={`${footerLink} gap-2 text-label [overflow-wrap:anywhere] xl:whitespace-nowrap`}
+                className={`${footerLink} gap-2 [overflow-wrap:anywhere]`}
               >
-                <Icon name="mail" className="size-4 shrink-0" />
+                <Icon name="mail" className="size-4.5 shrink-0" />
                 <EmailText email={site.email} />
               </a>
             </li>
-            <li className="inline-flex min-h-11 items-center gap-2 text-on-night-muted">
-              <Icon name="map-pin" className="size-4 shrink-0" />
+            <li className="inline-flex min-h-11 items-center gap-2 text-muted">
+              <Icon name="map-pin" className="size-4.5 shrink-0" />
               Based in {site.location}
             </li>
           </ul>
         </div>
       </div>
 
-      <div className="border-t border-white/10">
-        <div className="container-site flex flex-col gap-2 py-6 text-sm leading-5 text-on-night-muted sm:flex-row sm:justify-between">
-          <p>
+      <div className="border-t border-line">
+        <div className="container-site flex flex-col gap-1 py-4 text-small text-muted sm:flex-row sm:items-center sm:justify-between">
+          <p className="py-3">
             © <CopyrightYear /> {site.name} — {site.fullName}
           </p>
-          <p>{site.tagline}</p>
+          <Link href="/privacy" className={`${footerLink} self-start sm:self-auto`}>
+            Privacy notice
+          </Link>
         </div>
       </div>
     </footer>

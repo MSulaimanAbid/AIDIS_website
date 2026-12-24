@@ -106,15 +106,21 @@ test.describe("keyboard only", () => {
 
 test("animations are disabled for reduced-motion users", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  // `?motion=1` asks for the scroll reveal; reduced motion must still win.
+  await page.goto("/?motion=1");
+  // The first-screen entrance (headline block and the order review excerpt) and any chart bars.
   const durations = await page.$$eval(
-    ".animate-rise, .animate-grow, .animate-fade, .stage-stagger > *, .hero-glow, .hero-node",
+    ".animate-rise, .animate-grow, .animate-fade, .stage-stagger > *",
     (els) => els.map((el) => parseFloat(getComputedStyle(el).animationDuration) || 0),
   );
   expect(durations.length).toBeGreaterThan(0);
-  // The travelling points of light on the hero arc are removed entirely.
-  await expect(page.locator(".hero-packets")).toBeHidden();
   for (const d of durations) expect(d).toBeLessThanOrEqual(0.01);
+  // Nothing waits to be revealed, and nothing moves with the pointer or the scroll.
+  await expect(page.locator("html")).not.toHaveClass(/\breveal-ready\b/);
+  const moved = await page.$$eval("[data-parallax]", (els) =>
+    els.map((el) => getComputedStyle(el).translate).filter((t) => t !== "none" && t !== "0px"),
+  );
+  expect(moved).toEqual([]);
 });
 
 test("touch targets are at least 44px tall on phones", async ({ page }, info) => {
