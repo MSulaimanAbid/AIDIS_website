@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
+import { WindowBar } from "@/components/ui/Window";
 import { cn } from "@/lib/cn";
 
 /**
- * Flat frame for illustrations and sample screens: surface fill, hairline, 16px corners, no window
- * chrome. The caption sits below in DM Mono meta (e.g. "Illustration · fictional data").
+ * Frame for illustrations and sample screens: a dark retro window (title bar, 2px outline, pixel
+ * shadow). The caption sits below in mono meta (e.g. "Illustration · fictional data").
  */
 export function VisualFrame({
   label,
@@ -24,14 +25,11 @@ export function VisualFrame({
 }) {
   return (
     <figure className={cn("text-ink", className)}>
-      <div
-        className={cn(
-          "overflow-hidden rounded-card border border-line bg-surface",
-          !bleed && "p-5",
-          frameClassName,
-        )}
-      >
-        {children}
+      <div className="window flex min-w-0 flex-col on-panel">
+        <WindowBar />
+        <div className={cn("min-w-0 flex-1 overflow-hidden", !bleed && "p-5", frameClassName)}>
+          {children}
+        </div>
       </div>
       {label && <figcaption className="mt-3 font-mono text-meta text-faint">{label}</figcaption>}
     </figure>

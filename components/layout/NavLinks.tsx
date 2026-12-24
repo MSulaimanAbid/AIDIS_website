@@ -15,16 +15,17 @@ type Props = {
 };
 
 /*
- * The current page is marked with aria-current and the marker bar (the site's signature): under
- * the label in the header bar, at the left edge in the phone menu. Colour is never the only cue.
+ * Pixel-capital links (concept video). Hover fills the link lavender like a selected menu item; the
+ * current page carries aria-current and a 3px lavender bar under the label in the header, or a
+ * square marker in the phone menu. Colour is never the only cue.
  */
 const linkClasses = {
   bar:
-    "relative inline-flex min-h-11 items-center px-3 text-[0.9375rem] leading-6 font-medium text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:text-ink " +
-    "before:absolute before:inset-x-3 before:bottom-2 before:h-0.5 before:rounded-full before:bg-lavender before:opacity-0 aria-[current=page]:before:opacity-100 forced-colors:before:bg-[Highlight]",
+    "pixel relative inline-flex min-h-11 items-center px-2.5 text-pixel text-cream transition-colors duration-100 hover:bg-lavender-fill hover:text-lavender-ink lg:px-3.5 " +
+    "before:absolute before:inset-x-2.5 before:bottom-1 before:h-[3px] before:bg-lavender-fill before:opacity-0 aria-[current=page]:before:opacity-100 hover:before:opacity-0 lg:before:inset-x-3.5 forced-colors:before:bg-[Highlight]",
   stack:
-    "relative flex min-h-14 items-center pl-4 font-display text-2xl leading-8 font-medium text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:text-ink " +
-    "before:absolute before:top-1/2 before:left-0 before:h-6 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-lavender before:opacity-0 aria-[current=page]:before:opacity-100 forced-colors:before:bg-[Highlight]",
+    "relative flex min-h-14 items-center gap-4 font-display text-2xl leading-8 tracking-wide text-muted uppercase transition-colors duration-150 hover:text-ink aria-[current=page]:text-ink " +
+    "before:size-3 before:shrink-0 before:border-2 before:border-lavender-fill aria-[current=page]:before:bg-lavender-fill forced-colors:before:border-[Highlight]",
 };
 
 function isCurrent(pathname: string | null, href: string) {
@@ -64,13 +65,12 @@ export function NavList({
   );
 }
 
-// The current-page state is a variant, so it always outranks the secondary button's own border.
-const ctaClasses = () => buttonClasses("secondary", "sm", "aria-[current=page]:border-lavender/60");
+// The cream "Start a project" plate from the concept video; on /contact it shows as current.
+const ctaClasses = () => buttonClasses("cream", "sm", "aria-[current=page]:bg-lavender-fill");
 
 /**
- * The header's contact action, in the secondary style so the page's own primary button is the only
- * purple fill on the first screen. On /contact it shows as the current page. Magnetic on a fine
- * pointer (PointerEffects).
+ * The header's contact action in the cream style, so the page's own lavender button stays the one
+ * primary action on the first screen. Magnetic on a fine pointer (PointerEffects).
  */
 export function HeaderCta({ item }: { item: NavItem }) {
   const current = usePathname() === item.href;

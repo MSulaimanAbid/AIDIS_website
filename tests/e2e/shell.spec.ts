@@ -1,79 +1,40 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-// Projects narrower than the md breakpoint (768px) get the compact header and the menu dialog;
-// from 768px (the tablet project included) the header shows the links inline.
+// Projects narrower than 1024px (phones and the 768px tablet) get the compact header and the menu
+// dialog; from 1024px the header shows the links inline. Some menu checks run on phones only.
 const isPhone = (name: string) => ["mobile", "iphone"].includes(name);
+const isCompact = (name: string) => ["mobile", "iphone", "tablet"].includes(name);
 
 test.describe("site shell", () => {
   test("home has one H1 with the headline and landmark structure", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator("h1")).toHaveText(/^Your Business\.\s*Smarter with AI\.$/);
+    await expect(page.locator("h1")).toHaveText(/^We build\s*intelligent\s*software\.\s*$/);
     await expect(page.getByRole("banner")).toBeVisible();
     await expect(page.getByRole("main")).toBeVisible();
     await expect(page.getByRole("contentinfo")).toContainText("Smart Decisions. Smart Solutions.");
   });
 
-  test("homepage hero: headline, order review excerpt and both actions", async ({ page }) => {
+  test("homepage hero: headline, description, tagline and both actions", async ({ page }) => {
     await page.goto("/");
     const hero = page.locator("section[aria-labelledby='hero-title']");
-    await expect(hero.locator("h1")).toHaveText(/^Your Business\.\s*Smarter with AI\.$/);
+    await expect(hero.locator("h1")).toHaveText(/^We build\s*intelligent\s*software\.\s*$/);
     await expect(hero).toContainText(
       "AIDIS builds AI assistants, internal tools, websites, dashboards and automations for startups, online retailers and growing businesses in Pakistan.",
     );
-    // No label pill above the headline and no capability chip line under it.
-    await expect(hero).not.toContainText("AI & Data Intelligence Studio · Pakistan");
-    await expect(hero.locator("nav")).toHaveCount(0);
-    // The official tagline sits above the headline in the first screen.
-    await expect(
-      hero.getByText("Smart Decisions. Smart Solutions.", { exact: true }),
-    ).toBeVisible();
-    await expect(hero.getByRole("link")).toHaveText([
-      "Discuss a project",
-      "See our work",
-      "Open the demo",
-    ]);
-
-    // The order review excerpt, computed from the demo's fictional sample data. The two orders
-    // that need a person come first; phones (below 640px) show three rows.
-    const excerpt = hero.locator("figure");
-    await expect(excerpt.locator("figcaption")).toHaveText("Order payment review");
-    await expect(excerpt).toContainText("10 matched · 2 to review");
-    const rows = excerpt.locator("li");
-    await expect(rows).toHaveCount(4);
-    const expected = [
-      ["Order 1042", "PKR 4,500", "Short by PKR 500"],
-      ["Order 1043", "PKR 2,000", "No payment record"],
-      ["Order 1040", "PKR 1,000", "Matched"],
-      ["Order 1041", "PKR 1,000", "Matched"],
-    ];
-    for (const [i, texts] of expected.entries()) {
-      for (const text of texts) await expect(rows.nth(i)).toContainText(text);
-    }
-    if (page.viewportSize()!.width < 640) await expect(rows.nth(3)).toBeHidden();
-    else await expect(rows.nth(3)).toBeVisible();
-    await expect(excerpt).toContainText("Prototype · fictional data");
-    await expect(excerpt.getByRole("link", { name: "Open the demo" })).toHaveAttribute(
-      "href",
-      "/services/automation#example",
-    );
-    // Only an excerpt: the live demo stays on /services/automation.
-    await expect(page.locator("#order-review-title")).toHaveCount(0);
-
-    await hero.getByRole("link", { name: "See our work" }).click();
+    await expect(hero).toContainText("Smart Decisions. Smart Solutions.");
+    await expect(hero.getByRole("link")).toHaveText(["Explore our work", "Start a project"]);
+    await hero.getByRole("link", { name: "Explore our work" }).click();
     await expect(page).toHaveURL(/#work$/);
     await expect(page.locator("#work-title")).toBeInViewport();
-    await expect(page.locator("#services").getByRole("link")).toHaveCount(6); // 5 cards + "All services"
-    await hero.getByRole("link", { name: "Discuss a project" }).click();
+    await hero.getByRole("link", { name: "Start a project" }).click();
     await expect(page).toHaveURL(/\/contact$/);
   });
 
-  test("homepage: seven sections, services as cards, featured prototypes, tools", async ({
-    page,
-  }) => {
+  test("homepage: only previews that lead to the dedicated pages", async ({ page }) => {
     await page.goto("/");
-    // Seven sections, in order (client decision, Dec 2026).
+    // Hero and five previews, in order (multi-page correction, 24 Dec 2026).
     const sections = await page.locator("main").evaluate((main) =>
       Array.from(main.querySelectorAll("section"))
         .filter((s) => !s.parentElement?.closest("section"))
@@ -84,67 +45,63 @@ test.describe("site shell", () => {
       "services",
       "work",
       "how-we-work",
-      "stack-title",
       "about-strip-title",
-      "invite-title",
+      "contact",
     ]);
 
-    // Featured prototypes: the three published projects, labelled as fictional-data prototypes,
-    // each opening its live demo and naming the problem it solves.
-    const work = page.locator("#work");
-    await expect(work.locator("li h3")).toHaveText(["ScentHunt", "BookFlow", "Retail analytics"]);
-    await expect(work.locator("li")).toHaveCount(3);
-    for (const slug of ["scenthunt", "bookflow", "retail-analytics"]) {
-      await expect(work.locator(`a[href='/work/${slug}#demo']`)).toHaveCount(1);
-    }
-    await expect(work.getByText("Problem it solves.")).toHaveCount(3);
-    await expect(work.getByText("Interactive prototype · fictional data")).toHaveCount(3);
-
-    // Tools: exactly the company profile's list, nothing more.
-    await expect(page.locator("section[aria-labelledby='stack-title'] dd span")).toHaveText([
-      "Python",
-      "SQL",
-      "FastAPI",
-      "Flask",
-      "Next.js",
-      "Docker",
-      "Power BI",
-    ]);
-    await expect(
-      page.locator("section[aria-labelledby='about-strip-title']").getByRole("link", {
-        name: "More about AIDIS",
-      }),
-    ).toHaveAttribute("href", "/about");
-
+    // Services preview: the five approved services, each opening its own page.
     const services = page.locator("#services");
-    await expect(services.getByRole("heading", { level: 2 })).toHaveText("What AIDIS builds");
-    await expect(services.getByRole("link", { name: "All services" })).toHaveAttribute(
-      "href",
-      "/services",
-    );
-    await expect(services.locator("ul > li h3")).toHaveText([
+    await expect(services.locator("li h3")).toHaveText([
       "AI Development",
       "Custom Software Development",
       "Web Development",
       "Data Analytics",
       "Automation",
     ]);
-    await expect(services.locator("ul > li span[aria-hidden=true]")).toHaveText([
-      "01",
-      "02",
-      "03",
-      "04",
-      "05",
+    for (const slug of ["ai", "software", "web", "analytics", "automation"]) {
+      await expect(services.locator(`a[href='/services/${slug}']`)).toHaveCount(1);
+    }
+    await expect(services.getByRole("link", { name: "All services" })).toHaveAttribute(
+      "href",
+      "/services",
+    );
+
+    // Featured projects: the three prototypes, each opening its page; the library lives on /work.
+    const work = page.locator("#work");
+    await expect(work.locator("li h3")).toHaveText(["ScentHunt", "BookFlow", "Retail analytics"]);
+    for (const slug of ["scenthunt", "bookflow", "retail-analytics"]) {
+      await expect(work.locator(`a[href='/work/${slug}']`)).toHaveCount(1);
+    }
+    await expect(work.getByRole("link", { name: "Open the project library" })).toHaveAttribute(
+      "href",
+      "/work",
+    );
+    await expect(page.getByRole("tablist")).toHaveCount(0);
+
+    // Process preview: the four steps.
+    await expect(page.locator("#how-we-work li h3")).toHaveText([
+      /Discover/,
+      /Plan/,
+      /Develop/,
+      /Deliver/,
     ]);
 
-    const invite = page.locator("section[aria-labelledby='invite-title']");
-    await expect(invite.getByRole("heading", { level: 2 })).toHaveText(
-      "What task takes your team the most time?",
+    // About preview links to About; the contact section is a call to the Contact page, not a form.
+    await expect(
+      page.locator("section[aria-labelledby='about-strip-title']").getByRole("link", {
+        name: "More about AIDIS",
+      }),
+    ).toHaveAttribute("href", "/about");
+    const contact = page.locator("#contact");
+    await expect(contact.getByRole("heading", { level: 2 })).toHaveText(
+      "Let’s build something useful.",
     );
-    await expect(invite.getByRole("link", { name: "Tell us about one task" })).toHaveAttribute(
+    await expect(contact.getByRole("link", { name: "Start a project" })).toHaveAttribute(
       "href",
       "/contact",
     );
+    await expect(page.locator("main form")).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Development tools" })).toHaveCount(0);
   });
 
   test("skip link is the first tab stop and moves focus to main", async ({ page, browserName }) => {
@@ -163,10 +120,10 @@ test.describe("site shell", () => {
     await expect(page.locator("#main")).toBeFocused();
   });
 
-  test("from 768px the header shows the links inline and the contact action", async ({
+  test("from 1024px the header shows the links inline and the contact action", async ({
     page,
   }, info) => {
-    test.skip(isPhone(info.project.name), "768px and wider");
+    test.skip(isCompact(info.project.name), "1024px and wider");
     await page.goto("/");
     const header = page.getByRole("banner");
     await expect(header.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText([
@@ -175,44 +132,44 @@ test.describe("site shell", () => {
       "Services",
       "Work",
     ]);
-    await expect(header.getByRole("link", { name: "Discuss a project" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Start a project" })).toBeVisible();
     await expect(header.getByRole("button", { name: "Open menu" })).toBeHidden();
     await expect(header.getByRole("link", { name: "Home", exact: true })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    // No capsule and no sliding pill behind the links.
-    await expect(page.locator(".nav-glass, .nav-pill")).toHaveCount(0);
-
-    // Compact 64px bar, transparent at the top of the page…
-    const frost = () => header.evaluate((h) => Number(getComputedStyle(h, "::before").opacity));
+    // A solid 64px retro bar that stays in place while the page scrolls.
     expect(Math.round((await header.boundingBox())!.height)).toBe(64);
-    await expect(header).not.toHaveAttribute("data-scrolled");
-    expect(await frost()).toBe(0);
-    // …fixed and frosted once the page scrolls, and from 768px it never hides.
     await page.mouse.wheel(0, 1200);
     await expect(header).toHaveAttribute("data-scrolled", "");
-    await expect.poll(frost).toBe(1);
-    await page.waitForTimeout(400); // longer than the phone header's 300ms slide
+    await page.waitForTimeout(400);
     expect(Math.round((await header.boundingBox())!.y)).toBe(0);
-    await expect(header.getByRole("link", { name: "Discuss a project" })).toBeInViewport();
-  });
+    await expect(header.getByRole("link", { name: "Start a project" })).toBeInViewport();
 
-  test("on /contact the header's contact action shows as the current page", async ({
-    page,
-  }, info) => {
-    test.skip(isPhone(info.project.name), "768px and wider");
-    await page.goto("/contact");
-    const header = page.getByRole("banner");
-    await expect(header.getByRole("link", { name: "Discuss a project" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    for (const name of ["Home", "About", "Services", "Work"]) {
-      await expect(header.getByRole("link", { name, exact: true })).not.toHaveAttribute(
+    // Every link opens its own page and becomes the current one.
+    const nav = header.getByRole("navigation", { name: "Main" });
+    for (const [name, path, title] of [
+      ["About", "/about", "AIDIS"],
+      ["Services", "/services", "Five ways we help your team work smarter"],
+      ["Work", "/work", "Sample workflows and research"],
+      ["Home", "/", /We build/],
+    ] as const) {
+      await nav.getByRole("link", { name, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`${path === "/" ? "/" : path}$`));
+      await expect(page.locator("h1:visible")).toHaveText(title);
+      await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute(
         "aria-current",
+        "page",
       );
     }
+  });
+
+  test("below 1024px the header holds the logo and the menu button", async ({ page }, info) => {
+    test.skip(!isCompact(info.project.name), "below 1024px");
+    await page.goto("/");
+    const header = page.getByRole("banner");
+    await expect(header.getByRole("button", { name: "Open menu" })).toBeVisible();
+    await expect(page.locator("header nav[aria-label='Main']").first()).toBeHidden();
   });
 
   test("mobile menu is an accessible dialog with Escape, Close and focus return", async ({
@@ -288,10 +245,11 @@ test.describe("site shell", () => {
     throw new Error("Could not deliver two taps within 450ms on this machine");
   });
 
-  test("mobile menu lists Contact, locks page scroll and closes on navigation", async ({
+  test("mobile menu has no Contact item, leads to the inquiry page, locks scroll and closes", async ({
     page,
   }, info) => {
     test.skip(!isPhone(info.project.name), "phones only (below 768px)");
+    test.slow(); // waits for hydration, which can take long when every browser runs at once
     await page.goto("/services");
     const header = page.locator("[data-site-header]");
     // Header hides on scroll down (retried until the client effect has hydrated)…
@@ -308,16 +266,17 @@ test.describe("site shell", () => {
     await expect(dialog).toBeVisible();
     const current = dialog.getByRole("link", { name: "Services", exact: true });
     await expect(current).toHaveAttribute("aria-current", "page");
-    // The current row carries the marker bar; the others do not.
+    // The current row's square marker is filled; the others are outlines only.
     const marker = (name: string) =>
       dialog
         .getByRole("link", { name, exact: true })
-        .evaluate((a) => Number(getComputedStyle(a, "::before").opacity));
-    await expect.poll(() => marker("Services")).toBe(1);
-    expect(await marker("Work")).toBe(0);
+        .evaluate((a) => getComputedStyle(a, "::before").backgroundColor);
+    await expect.poll(() => marker("Services")).toBe("rgb(185, 154, 255)");
+    expect(await marker("Work")).toBe("rgba(0, 0, 0, 0)");
     await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
 
-    await dialog.getByRole("link", { name: "Contact", exact: true }).click();
+    await expect(dialog.getByRole("link", { name: "Contact", exact: true })).toHaveCount(0);
+    await dialog.getByRole("link", { name: "Start a project" }).click();
     await expect(page).toHaveURL(/\/contact$/);
     await expect(dialog).toBeHidden();
     await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
@@ -340,7 +299,8 @@ test.describe("site shell", () => {
     await expect(header).toHaveAttribute("data-scrolled", "");
     // It really slides out of view (the attribute only moves it below 768px)…
     const top = async () => Math.round((await header.boundingBox())!.y);
-    await expect.poll(top).toBe(-64);
+    // Fully out of view: the 64px bar and its 2px pixel rule.
+    await expect.poll(top).toBeLessThanOrEqual(-64);
     await page.evaluate(() => window.scrollTo({ top: 700, behavior: "instant" }));
     await expect(header).not.toHaveAttribute("data-hidden");
     // …and back.
@@ -352,7 +312,7 @@ test.describe("site shell", () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto("/");
     await expect(
-      page.getByRole("main").getByRole("link", { name: "Discuss a project" }),
+      page.getByRole("main").getByRole("link", { name: "Start a project" }).first(),
     ).toBeInViewport();
   });
 
@@ -374,7 +334,7 @@ test.describe("site shell", () => {
       "href",
       "/",
     );
-    await expect(main.getByRole("link", { name: "Discuss a project" })).toHaveAttribute(
+    await expect(main.getByRole("link", { name: "Start a project" })).toHaveAttribute(
       "href",
       "/contact",
     );
@@ -391,7 +351,7 @@ test.describe("site shell", () => {
     const text = (await footer.textContent()) ?? "";
     expect(text.split("Smart Decisions. Smart Solutions.").length - 1).toBe(1);
     // The headline belongs to the homepage hero; the footer no longer repeats it as a slogan.
-    expect(text).not.toContain("Smarter with AI");
+    expect(text).not.toContain("We build intelligent software");
 
     await expect(footer.getByRole("navigation", { name: "Services" }).getByRole("link")).toHaveText(
       [

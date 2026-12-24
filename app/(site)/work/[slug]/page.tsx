@@ -8,7 +8,10 @@ import { RetailAnalyticsDemo } from "@/components/demos/RetailAnalyticsDemo";
 import { ScentHuntDemo } from "@/components/demos/ScentHuntDemo";
 import { HeaderActions, PageHeader } from "@/components/sections/PageHeader";
 import { ButtonLink, TextLink } from "@/components/ui/Button";
-import { Eyebrow, Section } from "@/components/ui/Section";
+import { Section, SectionHeading } from "@/components/ui/Section";
+import { Window } from "@/components/ui/Window";
+import { VisualFrame } from "@/components/blocks/VisualFrame";
+import { projectVisuals } from "@/components/visuals/ProjectVisuals";
 import { getPublishedProject, projectStatusLabel, publishedProjects } from "@/content/projects";
 import type { PublishedProject } from "@/content/schema";
 import { getService } from "@/content/services";
@@ -43,22 +46,27 @@ const demos: Record<NonNullable<PublishedProject["demo"]>, () => ReactNode> = {
 };
 
 /**
- * Project page: a text-only first screen, then the live demo (the page's one rich element, up to
- * 1024px wide), then how the prototype works beside a sticky heading, then the closing panel.
+ * Project page (retro redesign): the first screen with the interface preview, then the live demo
+ * (up to 1024px wide), then how it works (problem and solution windows, limitations, what it is
+ * built with, the related service), then the closing panel.
  */
 export default async function ProjectPage({ params }: PageProps<"/work/[slug]">) {
   const project = getPublishedProject((await params).slug);
   if (!project) notFound();
   const service = getService(project.relatedService);
+  const Visual = projectVisuals[project.slug];
 
   /*
    * The "what you can see" note (it points at the demo "below") and the next step (the closing
    * panel says it) are left out here: the demo now sits directly above these facts.
    */
   const facts: Array<{ term: string; detail: ReactNode }> = [
-    { term: "The problem", detail: project.problem },
-    { term: "Approach", detail: project.approach },
     { term: "Limitations", detail: project.limitations },
+    {
+      // True of every prototype on this site: written for it and run in the visitor's browser.
+      term: "Built with",
+      detail: "TypeScript and React. The prototype runs in your browser on fictional sample data.",
+    },
     ...(service
       ? [
           {
@@ -76,6 +84,15 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
         eyebrow={projectStatusLabel[project.status]}
         title={project.title}
         intro={<p>{project.summary}</p>}
+        visual={
+          Visual && (
+            <VisualFrame label="Interface preview · fictional data" bleed>
+              <div className="h-64 sm:h-72">
+                <Visual />
+              </div>
+            </VisualFrame>
+          )
+        }
       >
         <HeaderActions>
           {project.demo && (
@@ -95,26 +112,33 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
         </Section>
       )}
 
-      <Section labelledBy="about-project-title" reveal={false}>
-        <div className="grid gap-8 md:gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-          <div data-reveal="" className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-            <Eyebrow className="-mb-1">About this prototype</Eyebrow>
-            <h2 id="about-project-title" className="text-h2 text-ink">
-              How it works
-            </h2>
-          </div>
-          <div data-reveal="stagger" className="border-b border-line">
-            {facts.map((f) => (
-              <div
-                key={f.term}
-                className="grid gap-2 border-t border-line py-6 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-8"
-              >
-                <h3 className="text-label font-medium text-ink">{f.term}</h3>
-                <p className="text-muted">{f.detail}</p>
-              </div>
-            ))}
-          </div>
+      <Section tone="deep" labelledBy="about-project-title">
+        <SectionHeading
+          id="about-project-title"
+          eyebrow="About this prototype"
+          title="How it works"
+        />
+        <div className="mt-8 grid gap-6 md:mt-10 md:grid-cols-2 lg:mt-12">
+          <Window label="Problem.txt" bodyClassName="p-5 sm:p-6">
+            <h3 className="text-h3 text-ink">The problem</h3>
+            <p className="mt-2 text-muted">{project.problem}</p>
+          </Window>
+          <Window label="Solution.txt" bodyClassName="p-5 sm:p-6">
+            <h3 className="text-h3 text-ink">Solution and functionality</h3>
+            <p className="mt-2 text-muted">{project.approach}</p>
+          </Window>
         </div>
+        <dl className="mt-10 border-b border-line">
+          {facts.map((f) => (
+            <div
+              key={f.term}
+              className="grid gap-2 border-t border-line py-6 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-8"
+            >
+              <dt className="pixel text-pixel text-lavender sm:pt-1">{f.term}</dt>
+              <dd className="text-muted">{f.detail}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
 
       <CtaPanel

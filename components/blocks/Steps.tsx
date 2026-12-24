@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 export type Step = { title: string; text: ReactNode };
 
 /**
- * Numbered steps on hairlines, numbered 01, 02, 03 in DM Mono. `row` lays them side by side from
+ * Numbered steps on hairlines, numbered 01, 02, 03 in pixel squares (concept video timeline). `row` lays them side by side from
  * 768px (the top hairlines join into one line); `column` keeps them stacked, for narrow columns.
  * They rise in one after another as they scroll into view.
  */
@@ -36,7 +36,7 @@ export function Steps({
             !row && "last:border-b",
           )}
         >
-          <span className="pt-0.5 font-mono text-meta text-faint md:pt-1">
+          <span className="inline-flex size-9 items-center justify-center border-2 border-outline bg-lavender-fill pixel text-pixel text-lavender-ink shadow-px-sm">
             <span className="sr-only">Step </span>
             {String(i + 1).padStart(2, "0")}
           </span>

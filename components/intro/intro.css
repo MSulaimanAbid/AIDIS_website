@@ -1,206 +1,146 @@
 /*
- * Homepage opening animation (IntroOverlay.tsx). Moved out of app/globals.css in the Dec 2026
- * redesign, when the intro stopped being mounted; kept with the component as a backup.
+ * Opening animation (IntroOverlay.tsx), second concept video. Shown only while <html> has `intro`
+ * (set by the head script in intro-boot.ts). The loading bar is pure CSS, so it fills from the
+ * first paint even before the page's scripts have started; the logo's flight to the header needs
+ * the script. If the script never runs, the overlay hides itself after 6s.
  */
 .intro-overlay {
   display: none;
 }
 html.intro .intro-overlay,
-.intro-overlay[data-state="leaving"],
+.intro-overlay[data-state="flying"],
 .intro-overlay[data-state="fading"] {
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: block;
+  display: grid;
+  place-items: center;
   overflow: hidden;
-  background: var(--color-night);
-  color: #ffffff;
+  color: var(--color-cream);
 }
 html.intro {
-  background: var(--color-night);
   overflow: hidden;
 }
 html.intro .intro-overlay {
-  animation: intro-failsafe 400ms ease 6s forwards;
+  animation: intro-failsafe 1ms 6s forwards;
 }
-.intro-overlay[data-state="fading"] {
-  pointer-events: none;
+/* The header logo waits under the overlay until the flying logo lands on it. */
+html.intro [data-intro-target] {
   opacity: 0;
-  transition: opacity 350ms var(--ease-out-soft);
+  animation: intro-failsafe-target 1ms 6s forwards;
 }
 @keyframes intro-failsafe {
   to {
-    opacity: 0;
     visibility: hidden;
     pointer-events: none;
   }
 }
-
-/* Faint, slow shapes in brand purple: depth, not glow. */
-.intro-blobs {
-  position: absolute;
-  inset: -15%;
-  filter: blur(70px);
-}
-.intro-blobs span {
-  position: absolute;
-  border-radius: 9999px;
-  animation: intro-drift 10s ease-in-out infinite alternate;
-}
-.intro-blobs span:nth-child(1) {
-  left: 4%;
-  top: 6%;
-  width: 34vmax;
-  height: 34vmax;
-  background: rgb(107 53 168 / 0.3);
-}
-.intro-blobs span:nth-child(2) {
-  right: 2%;
-  top: 34%;
-  width: 28vmax;
-  height: 28vmax;
-  background: rgb(87 40 140 / 0.32);
-  animation-duration: 13s;
-  animation-delay: -4s;
-}
-.intro-blobs span:nth-child(3) {
-  left: 36%;
-  bottom: -4%;
-  width: 22vmax;
-  height: 22vmax;
-  background: rgb(220 203 250 / 0.07);
-  animation-duration: 12s;
-  animation-delay: -7s;
-}
-@keyframes intro-drift {
+@keyframes intro-failsafe-target {
   to {
-    transform: translate3d(5vmax, -3vmax, 0) scale(1.1);
+    opacity: 1;
   }
 }
 
-/*
- * Outline of the header's nav capsule (position and size copied from the real one by the script),
- * drawn outward from its centre while the count runs. It sits exactly where the glass capsule
- * appears when the overlay fades, so the hand-over is seamless.
- */
-.intro-header {
-  position: absolute;
-  display: none;
-  border: 1px solid var(--color-line);
-  border-radius: 9999px;
-}
-.intro-header[data-on] {
-  display: block;
-  animation: intro-line 800ms var(--ease-out-soft) 150ms both;
-}
-@keyframes intro-line {
-  from {
-    clip-path: inset(0 50% 0 50% round 9999px);
-    opacity: 0;
-  }
-}
-
-/* Square box like the header logo's, so the flight only translates and scales. */
-.intro-mark {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: clamp(5.5rem, 12vmin, 8rem);
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  animation: intro-mark-in 600ms var(--ease-out-soft) both;
-  will-change: transform;
-}
-@keyframes intro-mark-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.94);
-  }
-}
-
-/* Counter and caption sit on the content column's edges, like the page itself. */
-.intro-footer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: clamp(1.25rem, 4vh, 2.5rem);
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.5rem;
-}
-.intro-count {
-  font-size: clamp(4.5rem, 13vw, 9.5rem);
-  line-height: 0.8;
-  font-weight: 200;
-  letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
-  color: #dccbfa;
-  margin-left: -0.06em;
-}
-.intro-caption {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.125rem;
-  padding-bottom: 0.25rem;
-  text-align: right;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-.intro-track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: rgb(220 203 250 / 0.12);
-}
-.intro-bar {
+/* The dark screen sits on its own layer so it can fade while the logo keeps flying above it. */
+.intro-screen {
   position: absolute;
   inset: 0;
-  transform: scaleX(0);
-  transform-origin: left;
-  background: var(--color-lavender);
+  background-color: var(--color-night);
+  transition: opacity 420ms var(--ease-out-soft);
 }
-.intro-count,
-.intro-caption,
-.intro-track,
-.intro-blobs {
-  transition:
-    opacity 300ms ease,
-    transform 450ms var(--ease-out-soft);
+.intro-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side, rgb(107 53 168 / 0.22), transparent 70%) center / 70vmin
+    70vmin no-repeat;
 }
-.intro-overlay:is([data-state="leaving"], [data-state="fading"])
-  :is(.intro-count, .intro-caption, .intro-track) {
+.intro-overlay[data-state="fading"] .intro-screen {
   opacity: 0;
-  transform: translateY(12px);
 }
-.intro-overlay[data-state="fading"] .intro-blobs {
+.intro-overlay[data-state="fading"] {
+  pointer-events: none;
+}
+
+.intro-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+.intro-mark {
+  position: relative;
+  display: block;
+  width: 5.5rem;
+  height: 5.5rem;
+  transform-origin: 0 0;
+  filter: drop-shadow(4px 4px 0 var(--color-rule));
+}
+@media (width >= 48rem) {
+  .intro-mark {
+    width: 7rem;
+    height: 7rem;
+  }
+}
+
+/* Name, descriptor, bar and caption: they step away before the logo flies. */
+.intro-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  transition: opacity 180ms steps(3);
+}
+.intro-overlay:is([data-state="flying"], [data-state="fading"]) .intro-meta {
   opacity: 0;
 }
 
-/* Page entrance after the intro: wordmark beside the landed mark, then nav, then the action. */
-html.intro-reveal [data-intro-wordmark] {
-  animation: intro-slide 600ms var(--ease-out-soft) both;
+/* Pixel loading bar: 20 segments filled 0→100% in 1.2s, in steps. */
+@property --intro-pct {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
 }
-html.intro-reveal [data-intro-reveal] {
-  animation: rise 600ms var(--ease-out-soft) both;
+.intro-bar {
+  position: relative;
+  width: min(16rem, 70vw);
+  height: 1.25rem;
+  padding: 3px;
+  border: 2px solid var(--color-lavender);
+  box-shadow: 3px 3px 0 0 var(--color-rule);
 }
-html.intro-reveal [data-intro-reveal="1"] {
-  animation-delay: 90ms;
+.intro-bar-fill {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-lavender) 0 calc(5% - 2px),
+    transparent calc(5% - 2px) 5%
+  );
+  clip-path: inset(0 calc(100% - var(--intro-pct) * 1%) 0 0);
+  animation: intro-load 1200ms steps(20, jump-end) 150ms forwards;
 }
-html.intro-reveal [data-intro-reveal="2"] {
-  animation-delay: 180ms;
+.intro-pct {
+  animation: intro-load 1200ms steps(20, jump-end) 150ms forwards;
+  counter-reset: pct var(--intro-pct);
 }
-@keyframes intro-slide {
-  from {
-    opacity: 0;
-    clip-path: inset(0 100% 0 0);
-    transform: translateX(-6px);
+.intro-pct::after {
+  content: counter(pct) "%";
+}
+@keyframes intro-load {
+  to {
+    --intro-pct: 100;
   }
+}
+
+.intro-skip {
+  position: absolute;
+  right: 1.25rem;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+.intro-overlay:is([data-state="flying"], [data-state="fading"]) .intro-skip {
+  opacity: 0;
+  pointer-events: none;
 }

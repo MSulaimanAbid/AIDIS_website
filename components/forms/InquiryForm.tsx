@@ -10,6 +10,7 @@ import {
   type InquiryFormValues,
 } from "@/app/(site)/contact/actions";
 import { Alert } from "@/components/ui/Alert";
+import { Window } from "@/components/ui/Window";
 import { Button } from "@/components/ui/Button";
 import { EmailText } from "@/components/ui/EmailText";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
@@ -199,23 +200,26 @@ export function InquiryForm({
   if (status === "success") {
     return (
       <div ref={feedbackRef} tabIndex={-1} className="focus:outline-none">
-        {/* Drawn only here, after the server has returned a reference (globals.css .success-mark). */}
-        <svg viewBox="0 0 48 48" aria-hidden="true" className="success-mark mb-6 size-12">
-          <circle cx="24" cy="24" r="21" pathLength={1} />
-          <path d="M15 24.5l6 6 12-13" pathLength={1} />
-        </svg>
-        <Alert
-          tone="success"
-          role="status"
-          title="Thank you — we received your project brief"
-          className="animate-rise [animation-delay:250ms]"
-        >
-          <p>
-            Your reference is <strong className="font-mono font-normal">{reference}</strong>. We
-            will reply to <strong className="font-medium">{values.email.trim()}</strong>.
-          </p>
-          <p className="mt-2">Please keep the reference if you contact us about this brief.</p>
-        </Alert>
+        {/* The reply arrives as a small "Message" window popping up (concept video). */}
+        <Window label="Message" className="popup-in shadow-px-lg" bodyClassName="p-5 sm:p-6">
+          {/* Drawn only here, after the server has returned a reference (globals.css .success-mark). */}
+          <svg viewBox="0 0 48 48" aria-hidden="true" className="success-mark mb-5 size-12">
+            <rect x="3" y="3" width="42" height="42" pathLength={1} />
+            <path d="M14 24.5l7 7 13-14" pathLength={1} />
+          </svg>
+          <Alert
+            tone="success"
+            role="status"
+            title="Thank you — we received your project brief"
+            className="animate-rise [animation-delay:250ms]"
+          >
+            <p>
+              Your reference is <strong className="font-mono font-normal">{reference}</strong>. We
+              will reply to <strong className="font-medium">{values.email.trim()}</strong>.
+            </p>
+            <p className="mt-2">Please keep the reference if you contact us about this brief.</p>
+          </Alert>
+        </Window>
         <Button
           variant="secondary"
           className="mt-6"

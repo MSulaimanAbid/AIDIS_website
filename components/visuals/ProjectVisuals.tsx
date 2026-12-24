@@ -46,14 +46,19 @@ export function Chip({ tone, children }: { tone: "ok" | "warn" | "brand"; childr
 function Row({
   marked = false,
   muted = false,
+  index = 0,
   children,
 }: {
   marked?: boolean;
   muted?: boolean;
+  /** Position in the list, for the featured-card hover stagger (globals.css). */
+  index?: number;
   children: ReactNode;
 }) {
   return (
     <div
+      data-card-row
+      style={{ "--i": index } as CSSProperties}
       className={cn(
         "flex items-center justify-between gap-3 border-b border-line py-3 pl-4",
         marked && "marker-y",
@@ -80,7 +85,7 @@ export function BookFlowVisual() {
     <Canvas>
       <div className="border-t border-line">
         {rows.map(({ order, chip, muted, marked }, i) => (
-          <Row key={i} muted={muted} marked={marked}>
+          <Row key={i} index={i} muted={muted} marked={marked}>
             {/* Narrow canvas: the title alone, wrapping if it must, so the tag keeps its full label. */}
             <span className="min-w-0">
               <span
@@ -120,6 +125,8 @@ export function ScentHuntVisual() {
         {top.map((r, i) => (
           <div
             key={r.blend.name}
+            data-card-row
+            style={{ "--i": i } as CSSProperties}
             className="border-b border-line py-2.5 last:border-b-0 @min-[19rem]:py-3"
           >
             <span className="flex items-baseline justify-between gap-3">

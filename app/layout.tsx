@@ -1,23 +1,35 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Mono, DM_Sans, Inter } from "next/font/google";
+import { Archivo_Black, Silkscreen, Space_Grotesk, Space_Mono } from "next/font/google";
+import { INTRO_BOOT_SCRIPT } from "@/components/intro/intro-boot";
 import { REVEAL_BOOT_SCRIPT } from "@/components/motion/RevealObserver";
 import { siteOrigin } from "@/lib/metadata";
 import { site } from "@/lib/site";
 import "./globals.css";
 
-// Inter matches the company profile typography; next/font self-hosts it at build time.
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
-// Headings: DM Sans 500.
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
+// Reading text: Space Grotesk; next/font self-hosts every face at build time.
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
-  weight: ["500"],
+  weight: ["400", "500", "700"],
   display: "swap",
 });
-// Meta, figures, order IDs and step numbers: DM Mono 400, one weight. Not preloaded, as it is
-// never the largest text on a screen.
-const dmMono = DM_Mono({
-  variable: "--font-dm-mono",
+// Page and section headings: Archivo Black, heavy and uppercase (the concept video).
+const archivoBlack = Archivo_Black({
+  variable: "--font-archivo-black",
+  subsets: ["latin"],
+  weight: ["400"],
+  display: "swap",
+});
+// Pixel labels, buttons and navigation.
+const silkscreen = Silkscreen({
+  variable: "--font-silkscreen",
+  subsets: ["latin"],
+  weight: ["400"],
+  display: "swap",
+});
+// Figures, order IDs and code lines. Never the largest text, so not preloaded.
+const spaceMono = Space_Mono({
+  variable: "--font-space-mono",
   subsets: ["latin"],
   weight: ["400"],
   display: "swap",
@@ -34,23 +46,22 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#08060d",
+  themeColor: "#16002f",
 };
 
-/**
- * Root shell only. Public chrome lives in app/(site)/layout.tsx, staff chrome in app/admin.
- * The homepage opening animation (components/intro) is no longer mounted (Dec 2026 redesign).
- */
+/** Root shell only. Public chrome lives in app/(site)/layout.tsx, staff chrome in app/admin. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // suppressHydrationWarning: the reveal boot script adds a class to <html> before hydration.
+    // suppressHydrationWarning: the boot scripts add classes to <html> before hydration.
     <html
       lang="en"
-      className={`${inter.variable} ${dmSans.variable} ${dmMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${archivoBlack.variable} ${silkscreen.variable} ${spaceMono.variable} h-full antialiased`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <head>
+        {/* Decides before first paint whether the opening animation plays (homepage, once per tab). */}
+        <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
         {/* Enables scroll reveal before first paint (skipped for reduced motion). */}
         <script dangerouslySetInnerHTML={{ __html: REVEAL_BOOT_SCRIPT }} />
       </head>

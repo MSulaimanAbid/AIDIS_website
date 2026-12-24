@@ -9,15 +9,15 @@ import { primaryAction, primaryNav, site, type NavItem } from "@/lib/site";
 import { Logo } from "./Logo";
 import { NavLinks, NavList } from "./NavLinks";
 
-/** The phone menu adds Contact to the header nav items (mobile brief). */
-const menuItems: readonly NavItem[] = [...primaryNav, { href: "/contact", label: "Contact" }];
+/** The same four items as the header bar; the inquiry page is the menu's "Start a project" action. */
+const menuItems: readonly NavItem[] = primaryNav;
 
 /** Length of the closing animation (globals.css `#mobile-menu[data-closing]`). */
 const CLOSE_MS = 300;
 
-// Icon-only, 44×44: the accessible name comes from aria-label.
+// Icon-only, 44×44 cream pixel square (concept video): the accessible name comes from aria-label.
 const buttonClass =
-  "inline-flex size-11 items-center justify-center rounded-control border border-line-strong bg-raised text-ink transition-colors duration-150 hover:bg-overlay active:bg-overlay";
+  "btn-px inline-flex size-11 items-center justify-center border-2 border-outline bg-cream text-cream-ink hover:bg-white";
 
 /**
  * Three lines that turn into an X (globals.css `.menu-icon`) when an ancestor carries
@@ -36,7 +36,7 @@ function MenuIcon() {
 /**
  * Mobile menu as a modal dialog (roadmap §6): native <dialog>.showModal() gives a focus trap,
  * an inert page behind it and Escape support; the page does not scroll while it is open
- * (globals.css). Shown below 768px. It is a full-screen flat sheet that slides in from the right over a dimmed page; links
+ * (globals.css). Shown below 1024px. It is a full-screen flat sheet that slides in from the right over a dimmed page; links
  * and the contact action follow one after another. Closing — Close, Escape or any link — plays the
  * exit first (links fade, panel slides back, backdrop clears) and only then closes the dialog, so it
  * never vanishes mid-animation; focus then returns to the Menu button. A link navigates only once
@@ -191,7 +191,7 @@ export function MobileMenu() {
 
           <div
             data-menu-foot
-            className="mt-auto flex flex-col gap-1 border-t border-line pt-6 text-small text-muted"
+            className="mt-auto flex flex-col gap-1 border-t-2 border-rule pt-6 text-small text-muted"
           >
             <a
               href={`mailto:${site.email}`}
@@ -202,7 +202,7 @@ export function MobileMenu() {
                 <EmailText email={site.email} />
               </span>
             </a>
-            <p>{site.tagline}</p>
+            <p className="pixel text-pixel text-lavender">{site.tagline}</p>
           </div>
         </div>
       </dialog>

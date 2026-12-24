@@ -2,16 +2,16 @@ import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmailText } from "@/components/ui/EmailText";
 import { Eyebrow, Section } from "@/components/ui/Section";
+import { Window } from "@/components/ui/Window";
 import { cn } from "@/lib/cn";
 import { site } from "@/lib/site";
 
 /**
  * Closing call to action. Each page passes its own title, text and action, and one of three
  * treatments, so the pages do not all end the same way:
- *   - `band`: a full-width band in the brand deep purple (homepage);
- *   - `panel`: a flat deep-purple panel inside the content column (Work, projects, About);
- *   - `row`: a quiet row on a top hairline (Services, service pages, Contact-adjacent pages).
- * The deep purple appears once per page, so a page that already uses it picks `row`.
+ *   - `band`: a full-width deep-purple band on the screen grid;
+ *   - `panel`: a cream retro window inside the content column (Work, projects, About);
+ *   - `row`: a quiet row under a pixel rule (Services, service pages).
  */
 export function CtaPanel({
   id = "cta-title",
@@ -68,7 +68,7 @@ export function CtaPanel({
 
   if (variant === "band") {
     return (
-      <section aria-labelledby={id} className="on-deep">
+      <section aria-labelledby={id} className="screen-grid border-y-2 border-rule on-deep">
         <div className="container-site py-16 md:py-20 lg:py-24" data-reveal="">
           {body}
         </div>
@@ -79,9 +79,11 @@ export function CtaPanel({
   return (
     <Section labelledBy={id}>
       {row ? (
-        <div className="border-t border-line pt-10 md:pt-12">{body}</div>
+        <div className="border-t-2 border-rule pt-10 md:pt-12">{body}</div>
       ) : (
-        <div className="rounded-panel on-deep p-6 sm:p-8 md:p-12 lg:p-16">{body}</div>
+        <Window label="Next_step.exe" className="shadow-px-lg" bodyClassName="p-6 sm:p-8 md:p-12">
+          {body}
+        </Window>
       )}
     </Section>
   );

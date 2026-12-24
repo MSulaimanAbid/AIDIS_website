@@ -19,6 +19,8 @@ const routes = [
   "/privacy",
 ];
 
+/** Phone projects: below 640px, where the card rail hides its arrow buttons. */
+const isCompactProject = (name: string) => name === "mobile" || name === "iphone";
 const desktopOnly = (name: string) => test.skip(name !== "desktop", "behaviour, not layout");
 
 async function axe(page: Page) {
@@ -85,15 +87,15 @@ test.describe("public routes", () => {
 });
 
 /*
- * The five service names link to their pages from the homepage's "What AIDIS builds" rows and
- * from the services index in the /services first screen.
+ * The five services link to their pages from the homepage's "What we do" cards (by name) and from
+ * the /services listing ("Learn more about …").
  */
 test.describe("service links", () => {
   const lists = [
-    ["/", "#services"],
-    ["/services", "nav[aria-label='Choose a service']"],
+    ["/", "#services", ""],
+    ["/services", "#catalog", "Learn more about "],
   ] as const;
-  for (const [start, list] of lists) {
+  for (const [start, list, prefix] of lists) {
     test(`on ${start}, each service name links to its own service page`, async ({ page }) => {
       test.setTimeout(60_000); // five page journeys in one test
       const pages: [string, string][] = [
@@ -105,7 +107,7 @@ test.describe("service links", () => {
       ];
       for (const [name, path] of pages) {
         await page.goto(start);
-        const link = page.locator(list).getByRole("link", { name, exact: true });
+        const link = page.locator(list).getByRole("link", { name: prefix + name, exact: true });
         await expect(link).toHaveAttribute("href", path);
         await link.click();
         // Client navigation can take several seconds when every browser runs at once.
@@ -143,7 +145,7 @@ test.describe("page structure", () => {
     ["retail-analytics", "Retail analytics", "Data Analytics", "analytics", "retail-demo-title"],
   ] as const;
   for (const [slug, title, service, serviceSlug, demoTitle] of projectPages) {
-    test(`/work/${slug}: a text-only first screen, then the live demo, then how it works`, async ({
+    test(`/work/${slug}: an interface preview, then the live demo, then how it works`, async ({
       page,
     }) => {
       await page.goto(`/work/${slug}`);
@@ -158,8 +160,10 @@ test.describe("page structure", () => {
       await expect(crumb.locator("[aria-current=page]")).toHaveText(title);
       await expect(crumb).not.toContainText(service);
       await expect(hero).toContainText("Interactive prototype · fictional data");
-      // The illustration left the first screen: the demo is the page's one rich element.
-      await expect(hero.locator("figure, [data-parallax]")).toHaveCount(0);
+      // The first screen shows the interface preview, labelled as fictional data.
+      await expect(hero.locator("figure figcaption")).toHaveText(
+        "Interface preview · fictional data",
+      );
 
       // Main's top-level sections, in order.
       const sections = await page.locator("main").evaluate((main) =>
@@ -170,11 +174,20 @@ test.describe("page structure", () => {
       expect(sections).toEqual(["page-title", "demo", "about-project-title", "project-cta-title"]);
       await expect(page.locator(`#demo section[aria-labelledby='${demoTitle}']`)).toHaveCount(1);
       await expect(page.locator("#about-project-title")).toHaveText("How it works");
-      await expect(
-        page
-          .locator("section[aria-labelledby='about-project-title']")
-          .getByRole("link", { name: service, exact: true }),
-      ).toHaveAttribute("href", `/services/${serviceSlug}`);
+      const about = page.locator("section[aria-labelledby='about-project-title']");
+      await expect(about.getByRole("heading", { level: 3 })).toHaveText([
+        "The problem",
+        "Solution and functionality",
+      ]);
+      await expect(about.locator("dt")).toHaveText([
+        "Limitations",
+        "Built with",
+        "Related service",
+      ]);
+      await expect(about.getByRole("link", { name: service, exact: true })).toHaveAttribute(
+        "href",
+        `/services/${serviceSlug}`,
+      );
 
       // "Try the prototype" jumps straight to it.
       await hero.getByRole("link", { name: "Try the prototype" }).click();
@@ -182,6 +195,281 @@ test.describe("page structure", () => {
       await expect(page.locator(`#${demoTitle}`)).toBeInViewport();
     });
   }
+});
+
+/*
+ * Multi-page correction (24 Dec 2026): every dedicated page carries its full content, and the
+ * homepage only previews it.
+ */
+test.describe("dedicated pages", () => {
+  const topSections = (page: import("@playwright/test").Page) =>
+    page.locator("main").evaluate((main) =>
+      Array.from(main.querySelectorAll("section"))
+        .filter((s) => !s.parentElement?.closest("section"))
+        .map((s) => s.id || s.getAttribute("aria-labelledby")),
+    );
+
+  test("/services: hero, the full catalogue, the paid pilot and a call to action", async ({
+    page,
+  }) => {
+    await page.goto("/services");
+    expect(await topSections(page)).toEqual([
+      "page-title",
+      "catalog",
+      "how-we-work",
+      "services-cta-title",
+    ]);
+    // A focused first screen: no service listing inside the hero.
+    await expect(
+      page.locator("section[aria-labelledby='page-title'] a[href^='/services/']"),
+    ).toHaveCount(0);
+    const catalog = page.locator("section[aria-labelledby='catalog-title'] > div > ol > li");
+    await expect(catalog).toHaveCount(5);
+    for (const [i, slug] of ["ai", "software", "web", "analytics", "automation"].entries()) {
+      const item = catalog.nth(i);
+      await expect(item.getByText("Problem it solves.")).toBeVisible();
+      await expect(item.getByText("What we build")).toBeVisible();
+      await expect(item.locator(`a[href='/services/${slug}']`)).toHaveCount(1);
+    }
+    // Each listing opens its own detail page.
+    await catalog.nth(3).getByRole("link", { name: "Learn more about Data Analytics" }).click();
+    await expect(page).toHaveURL(/\/services\/analytics$/, { timeout: 15_000 });
+    await expect(page.locator("h1:visible")).toHaveText("Data Analytics", { timeout: 15_000 });
+    await page.goBack();
+    await expect(
+      page.locator("section[aria-labelledby='services-cta-title'] a[href='/contact']"),
+    ).toHaveCount(1);
+  });
+
+  test("/services catalogue alternates image and text sides; phones stack image first", async ({
+    page,
+  }, info) => {
+    await page.goto("/services");
+    const rows = page.locator("#catalog > div > ol > li");
+    await expect(rows).toHaveCount(5);
+    const stacked = info.project.name === "mobile" || info.project.name === "iphone";
+    for (let i = 0; i < 5; i++) {
+      const row = rows.nth(i);
+      const image = (await row.locator(".window").boundingBox())!;
+      const text = (await row.locator("h3").boundingBox())!;
+      if (stacked) {
+        expect(image.y + image.height, `row ${i + 1}: image above text`).toBeLessThanOrEqual(
+          text.y,
+        );
+      } else if (i % 2 === 0) {
+        expect(image.x, `row ${i + 1}: image right`).toBeGreaterThan(text.x + text.width - 1);
+      } else {
+        expect(image.x + image.width, `row ${i + 1}: image left`).toBeLessThanOrEqual(text.x + 1);
+      }
+    }
+    // Same image size on every row.
+    const sizes = await rows
+      .locator(".window")
+      .evaluateAll((els) =>
+        els.map(
+          (e) =>
+            `${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`,
+        ),
+      );
+    if (!stacked) expect(new Set(sizes.map((s, i) => `${i % 2}:${s}`)).size).toBeLessThanOrEqual(2);
+  });
+
+  test("/services previews: shadow on the outer side, and hover animates them", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "desktop", "mouse hover, Chromium");
+    await page.goto("/services");
+    const previews = page.locator("#catalog .preview-hover");
+    await expect(previews).toHaveCount(5);
+    // Image right: shadow to the right. Image left (2nd, 4th): mirrored to the left.
+    await expect(previews.nth(0)).toHaveCSS("box-shadow", /6px 6px 0px 0px$/);
+    await expect(previews.nth(1)).toHaveCSS("box-shadow", /-6px 6px 0px 0px$/);
+    await expect(previews.nth(3)).toHaveCSS("box-shadow", /-6px 6px 0px 0px$/);
+
+    const right = previews.nth(0);
+    await right.scrollIntoViewIfNeeded();
+    await right.hover();
+    await expect(right).toHaveCSS("translate", "-4px -4px");
+    await expect(right.locator("[data-grow]").first()).toHaveCSS("animation-name", "card-bar-x");
+
+    const left = previews.nth(3); // Data Analytics: bars
+    await left.scrollIntoViewIfNeeded();
+    await left.hover();
+    await expect(left).toHaveCSS("translate", "4px -4px");
+    await expect(left).toHaveCSS("box-shadow", /-10px 10px 0px 0px$/);
+    await expect(left.locator("[data-grow='y']").first()).toHaveCSS("animation-name", "card-bar-y");
+  });
+
+  test("service pages: problem, approach, what we build, example, deliverables", async ({
+    page,
+  }) => {
+    for (const [slug, name] of [
+      ["ai", "an AI project"],
+      ["web", "a website"],
+    ] as const) {
+      await page.goto(`/services/${slug}`);
+      expect(await topSections(page)).toEqual([
+        "page-title",
+        "problem-title",
+        "approach-title",
+        "build-title",
+        "example",
+        "deliverables-title",
+        "pilot-cta-title",
+      ]);
+      await expect(page.locator("#approach-title")).toHaveText(`How we work on ${name}`);
+      await expect(page.locator("section[aria-labelledby='build-title'] li h3")).toHaveCount(4);
+    }
+    // The AI page names its project example; Web Development has none to name.
+    await page.goto("/services/ai");
+    await expect(
+      page.locator("#example").getByRole("link", { name: "Read about ScentHunt" }),
+    ).toHaveAttribute("href", "/work/scenthunt");
+  });
+
+  test("/work: the project library with all six projects", async ({ page }, info) => {
+    await page.goto("/work");
+    expect(await topSections(page)).toEqual([
+      "page-title",
+      "library",
+      "in-progress",
+      "work-cta-title",
+    ]);
+    const wide = page.viewportSize()!.width >= 1024;
+    if (wide) {
+      // The retro desktop: six projects in the PROJECTS window; choosing one opens its window.
+      const tabs = page.getByRole("tab");
+      await expect(tabs).toHaveText([
+        /ScentHunt/,
+        /BookFlow/,
+        /Retail analytics/,
+        /Job Skill Gap Analyzer/,
+        /SENTINEL/,
+        /AIOps Monitoring/,
+      ]);
+      await tabs.nth(1).click();
+      await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("tabpanel")).toContainText("BookFlow");
+      // One project at a time: opening another closes the previous window.
+      const windows = page.locator("#library .grid > div:last-child > .window");
+      await expect(windows).toHaveCount(1);
+      await tabs.nth(2).click();
+      await expect(windows).toHaveCount(1);
+      await expect(page.getByRole("tabpanel")).toContainText("Retail analytics");
+      await expect(page.getByRole("tabpanel")).not.toContainText("BookFlow");
+      await tabs.nth(1).click();
+      await expect(
+        page.getByRole("tabpanel").getByRole("link", { name: "Read about BookFlow" }),
+      ).toHaveAttribute("href", "/work/bookflow");
+      await tabs.nth(4).click();
+      await expect(page.getByRole("tabpanel")).toContainText("listed by name only");
+      await page.keyboard.press("ArrowDown");
+      await expect(tabs.nth(5)).toBeFocused();
+      await expect(tabs.nth(5)).toHaveAttribute("aria-selected", "true");
+    } else {
+      await expect(page.locator("#library li h3")).toHaveText([
+        "ScentHunt",
+        "BookFlow",
+        "Retail analytics",
+      ]);
+    }
+    info.annotations.push({ type: "layout", description: wide ? "desktop library" : "stacked" });
+    // The three projects without approved details: labelled cards, no pages.
+    const progress = page.locator("#in-progress li");
+    await expect(progress.locator("h3")).toHaveText([
+      "Job Skill Gap Analyzer",
+      "SENTINEL",
+      "AIOps Monitoring & Incident Intelligence",
+    ]);
+    await expect(progress.locator("a")).toHaveCount(0);
+  });
+
+  test("/about: capabilities row, audiences, approach, technology (no process, no facts)", async ({
+    page,
+  }) => {
+    await page.goto("/about");
+    expect(await topSections(page)).toEqual([
+      "page-title",
+      "capabilities-title",
+      "who-title",
+      "approach-title",
+      "stack-title",
+      "about-cta-title",
+    ]);
+    await expect(
+      page.locator("section[aria-labelledby='capabilities-title'] article h3"),
+    ).toHaveText([
+      "AI Development",
+      "Custom Software Development",
+      "Web Development",
+      "Data Analytics",
+      "Automation",
+    ]);
+    await expect(page.getByRole("list", { name: "Development tools" }).locator("li")).toHaveText([
+      "Python",
+      "FastAPI",
+      "Flask",
+      "SQL",
+      "Docker",
+      "Next.js",
+      "Power BI",
+    ]);
+    // The timeline lives on the homepage only.
+    await expect(page.locator(".timeline")).toHaveCount(0);
+    await expect(page.getByText("What the studio builds")).toHaveCount(0);
+
+    // The capability cards sit side by side in one horizontal row that scrolls and snaps.
+    const rail = page.getByRole("list", { name: "AIDIS services" });
+    await expect(rail).toHaveCSS("scroll-snap-type", /x mandatory/);
+    const boxes = await rail
+      .locator(":scope > li")
+      .evaluateAll((els) =>
+        els
+          .map((e) => e.getBoundingClientRect())
+          .map((r) => ({ top: Math.round(r.top), w: Math.round(r.width), x: r.x })),
+      );
+    expect(boxes).toHaveLength(5);
+    expect(new Set(boxes.map((b) => b.top)).size).toBe(1);
+    expect(new Set(boxes.map((b) => b.w)).size).toBe(1);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].x).toBeGreaterThan(boxes[i - 1].x);
+    const { scrollWidth, clientWidth } = await rail.evaluate((e) => ({
+      scrollWidth: e.scrollWidth,
+      clientWidth: e.clientWidth,
+    }));
+    expect(scrollWidth).toBeGreaterThan(clientWidth);
+    // The next card peeks in: the second card starts inside the visible row.
+    expect(boxes[1].x).toBeLessThan((await rail.boundingBox())!.x + clientWidth);
+    if (!isCompactProject(test.info().project.name)) {
+      const next = page.getByRole("button", { name: "Show next cards" });
+      await expect(page.getByRole("button", { name: "Show previous cards" })).toBeDisabled();
+      await next.click();
+      await expect.poll(() => rail.evaluate((e) => e.scrollLeft)).toBeGreaterThan(100);
+    }
+    // The retro scrollbar replaces the native one and really drives the row.
+    await expect(rail).toHaveAttribute("data-enhanced", "");
+    const bar = page.getByRole("scrollbar", { name: "Scroll AIDIS services" });
+    await expect(bar).toBeVisible();
+    await rail.evaluate((e) => e.scrollTo({ left: 0, behavior: "instant" }));
+    await expect(bar).toHaveAttribute("aria-valuenow", "0");
+    const thumb = bar.locator(".rail-bar-thumb");
+    await bar.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300); // let the phone header settle after the page scroll
+    const t = (await thumb.boundingBox())!;
+    const track = (await bar.boundingBox())!;
+    await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(track.x + track.width, t.y + t.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(() => bar.getAttribute("aria-valuenow")).toBe("100");
+    await expect
+      .poll(() => rail.evaluate((e) => Math.round(e.scrollWidth - e.clientWidth - e.scrollLeft)))
+      .toBeLessThanOrEqual(4);
+    // The thumb follows when the row itself is scrolled (touch, trackpad, wheel or keys).
+    await rail.evaluate((e) => e.scrollTo({ left: 0, behavior: "instant" }));
+    await expect
+      .poll(async () => Math.round((await thumb.boundingBox())!.x - track.x))
+      .toBeLessThanOrEqual(3);
+  });
 });
 
 test.describe("order review demo (roadmap §8.2)", () => {
@@ -357,5 +645,71 @@ test.describe("contact form without JavaScript", () => {
       .fill("TEST: our website needs a clearer booking page for customers.");
     await page.getByRole("button", { name: "Send project brief" }).click();
     await expect(page.getByText("Thank you — we received your project brief")).toBeVisible();
+  });
+});
+
+/* Browser-tab icon (24 Dec 2026): the AIDIS mark alone on a transparent background. */
+test.describe("favicon", () => {
+  test("serves the mark-only icons and no longer the full-logo PNG", async ({
+    page,
+    request,
+  }, info) => {
+    test.skip(info.project.name !== "desktop", "markup and files, once");
+    await page.goto("/");
+    const icons = await page
+      .locator("link[rel='icon'], link[rel='apple-touch-icon']")
+      .evaluateAll((ls) =>
+        ls.map(
+          (l) => `${l.getAttribute("rel")} ${l.getAttribute("type")} ${l.getAttribute("sizes")}`,
+        ),
+      );
+    expect(icons).toEqual([
+      "icon image/x-icon 48x48",
+      "icon image/svg+xml any",
+      "icon image/png 16x16",
+      "icon image/png 32x32",
+      "icon image/png 48x48",
+      "apple-touch-icon image/png 180x180",
+    ]);
+    const svg = await (await request.get("/icon.svg")).text();
+    expect(svg).toContain('viewBox="0 0 1001 1001"');
+    expect(svg).not.toMatch(/<rect|<image/); // a real vector, with no background box
+    expect((await request.get("/favicon.ico")).status()).toBe(200);
+    expect((await request.get("/icon.png")).status()).toBe(404);
+  });
+});
+
+/*
+ * First screens (24 Dec 2026): the whole hero fits the viewport. On phones the hero pictures are
+ * hidden, so the heading, introduction and actions fit on their own.
+ */
+test.describe("first screen fits", () => {
+  const firstScreens = [
+    "/",
+    "/about",
+    "/services",
+    "/services/ai",
+    "/services/web",
+    "/services/analytics",
+    "/work",
+    "/work/retail-analytics",
+    "/contact",
+  ];
+  test("every page's hero fits without scrolling", async ({ page }) => {
+    test.setTimeout(90_000);
+    const { width, height } = page.viewportSize()!;
+    for (const route of firstScreens) {
+      await page.goto(route);
+      const m = await page.evaluate(() => {
+        const s = document.querySelector("main section")!;
+        let all = 0;
+        for (const el of s.querySelectorAll("*")) {
+          const r = el.getBoundingClientRect();
+          if (r.width && r.height) all = Math.max(all, r.bottom);
+        }
+        return { all };
+      });
+      expect(m.all, `${route} at ${width}×${height}`).toBeLessThanOrEqual(height);
+    }
   });
 });

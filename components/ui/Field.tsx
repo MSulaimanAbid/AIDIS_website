@@ -6,8 +6,8 @@ import { Icon } from "./Icon";
  * Form fields with visible labels, optional hint and error, wired with aria-describedby and
  * aria-invalid. Ids derive from `name` unless `id` is given. Usable from server or client code.
  *
- * Controls: 48px tall, raised fill, a 3:1 control border (#76708a) that lightens on hover and
- * turns lavender on focus, the site's lavender focus ring (its inner gap follows the surrounding `--focus-gap`), and a danger
+ * Controls (concept video): 48px tall, a near-white fill and a 2px dark border inside the cream
+ * form window, pixel-capital labels; the border turns purple on focus, plus the site's focus ring (its inner gap follows the surrounding `--focus-gap`), and a danger
  * border with an icon and message when invalid. Required is the default, so only optional
  * fields are marked, quietly.
  */
@@ -23,7 +23,7 @@ type FieldBaseProps = {
 };
 
 const controlClasses =
-  "block min-h-12 w-full rounded-control border border-control bg-raised px-4 py-3 text-body text-ink placeholder:text-faint " +
+  "block min-h-12 w-full rounded-control border-2 border-control bg-raised px-4 py-3 text-body text-ink placeholder:text-faint " +
   "transition-colors duration-150 hover:border-faint focus:border-lavender focus:hover:border-lavender " +
   "aria-invalid:border-danger-fg aria-invalid:hover:border-danger-fg aria-invalid:focus:border-danger-fg " +
   "disabled:cursor-not-allowed disabled:border-line-strong disabled:bg-surface disabled:text-muted";
@@ -55,12 +55,12 @@ function FieldShell({
 }) {
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <label htmlFor={fieldId} className="text-small font-medium text-ink">
+      <label htmlFor={fieldId} className="pixel text-pixel text-ink">
         {label}
         {optional && (
           <>
             {" "}
-            <span className="font-normal text-muted">(optional)</span>
+            <span className="text-muted">(optional)</span>
           </>
         )}
       </label>

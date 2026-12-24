@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { exceptionsFirst, reconcile, sampleOrders, samplePayments } from "@/lib/demos/order-review";
 import type { ReviewRow } from "@/lib/demos/order-review";
@@ -46,6 +46,8 @@ export function AutomationVisual() {
           return (
             <div
               key={`${r.orderId}-${i}`}
+              data-card-row
+              style={{ "--i": i } as CSSProperties}
               className={cn(
                 "flex items-center justify-between gap-3 border-b border-line py-3 pl-4",
                 i === 0 && !matched && "marker-y",
@@ -83,7 +85,12 @@ export function WebVisual() {
           <p className="mt-1 font-medium text-ink">Your order</p>
           <ol className="mt-4 flex flex-col gap-3">
             {trackingSteps.map((step, i) => (
-              <li key={step} className="flex items-center gap-3">
+              <li
+                key={step}
+                data-card-row
+                style={{ "--i": i } as CSSProperties}
+                className="flex items-center gap-3"
+              >
                 <span
                   className={cn(
                     "size-4 shrink-0 rounded-full",

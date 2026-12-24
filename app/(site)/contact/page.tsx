@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import { InquiryFormWithParams } from "@/components/forms/InquiryFormWithParams";
 import { Stage } from "@/components/layout/Stage";
-import { TextLink, textLinkClasses } from "@/components/ui/Button";
+import { textLinkClasses } from "@/components/ui/Button";
+import { PrivacyNote } from "@/components/forms/PrivacyNote";
+import { Window } from "@/components/ui/Window";
 import { EmailText } from "@/components/ui/EmailText";
 import { Icon } from "@/components/ui/Icon";
 import { Section } from "@/components/ui/Section";
@@ -34,8 +36,8 @@ const nextSteps = [
 ] as const;
 
 /**
- * "What happens next": DM Mono 01–03 on hairlines, the same language as the site's numbered steps,
- * at a size that fits the column beside the form (from 1024px) or below it (smaller screens).
+ * "What happens next": pixel squares 01–03 on hairlines, the same language as the site's numbered
+ * steps: in the first screen beside the introduction from 1024px, after the form below that.
  */
 function NextSteps({ id }: { id: string }) {
   return (
@@ -49,7 +51,7 @@ function NextSteps({ id }: { id: string }) {
             key={step.title}
             className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 border-t border-line py-4"
           >
-            <span className="pt-0.5 font-mono text-meta text-faint">
+            <span className="inline-flex size-9 items-center justify-center border-2 border-outline bg-lavender-fill pixel text-pixel text-lavender-ink shadow-px-sm">
               <span className="sr-only">Step </span>
               {String(i + 1).padStart(2, "0")}
             </span>
@@ -64,7 +66,7 @@ function NextSteps({ id }: { id: string }) {
   );
 }
 
-/** Email and location, beside the form (or below it on smaller screens). */
+/** Email and location, in the first screen under the introduction. */
 function ContactDetails() {
   return (
     <ul className="flex w-full flex-col gap-1 text-body">
@@ -72,7 +74,10 @@ function ContactDetails() {
         <Icon name="mail" className="size-4.5 shrink-0 text-muted" />
         <a
           href={`mailto:${site.email}`}
-          className={cn(textLinkClasses(true), "min-w-0 [overflow-wrap:anywhere]")}
+          className={cn(
+            textLinkClasses(),
+            "inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere]",
+          )}
         >
           <EmailText email={site.email} />
         </a>
@@ -85,74 +90,56 @@ function ContactDetails() {
   );
 }
 
-/**
- * Referenced by the form (aria-describedby); sits beside the send button. The "don't send
- * passwords…" advice lives in the message field's own hint, so it isn't repeated here.
- */
-function PrivacyNote() {
-  return (
-    <p id="form-privacy-note" className="text-small text-muted">
-      We use your details only to reply about your project. Read our{" "}
-      <TextLink href="/privacy">privacy information</TextLink>.
-    </p>
-  );
-}
-
-/**
- * The brief form on a flat card: the right-hand column of the first screen from 1024px. The focus
- * ring's inner gap takes the card's surface colour.
- */
+/** The brief form in a cream retro window, in its own section under the first screen. */
 function BriefCard() {
   return (
-    <div className="rounded-card border border-line bg-surface p-5 [--focus-gap:var(--color-surface)] sm:p-6">
+    <Window label="New_project.exe" className="shadow-px-lg" bodyClassName="p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-h3 text-ink">Project brief</h2>
+        <h2 id="brief-title" className="text-h3 text-ink">
+          Project brief
+        </h2>
         <p className="text-small text-muted">All fields are required unless marked optional.</p>
       </div>
       <div className="mt-6">
         <InquiryFormWithParams submitNote={<PrivacyNote />} />
       </div>
-    </div>
+    </Window>
   );
 }
 
 /*
- * First screen: the headline, introduction, next steps and contact details on the left and the
- * form on the right (5/7 from 1024px). Below 1024px the form follows the introduction and the
- * steps and details follow the form.
+ * First screen (kept to one screen, 24 Dec 2026): the headline, introduction and contact details,
+ * with "What happens next" beside them from 1024px. The brief form follows directly in its own
+ * section, so it starts on the first screen on phones and right below the fold on desktop. Below
+ * 1024px the steps follow the form.
  */
 export default function ContactPage() {
   return (
     <PageTransition>
-      <Stage labelledBy="page-title">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 md:gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start xl:gap-16">
-          <div className="min-w-0">
-            <div className="stage-stagger flex flex-col items-start gap-6">
-              <h1 id="page-title" className="text-h1 text-ink">
-                Tell us about one task you’d like to improve
-              </h1>
-              <p className="measure text-lead text-muted">
-                Send a brief description and one example of the result you need.
-              </p>
-            </div>
-            {/* The entrance sits on a wrapper that is never display:none, so it does not replay
-                when the steps appear at 1024px. */}
-            <div className="animate-rise [animation-delay:180ms]">
-              <div className="hidden flex-col gap-6 pt-10 lg:flex">
-                <NextSteps id="next-steps-title" />
-                <ContactDetails />
-              </div>
-            </div>
+      <Stage labelledBy="page-title" tone="deep">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-center xl:gap-16">
+          <div className="stage-stagger flex min-w-0 flex-col items-start gap-5 md:gap-6">
+            <h1 id="page-title" className="text-h1 text-ink">
+              Tell us about one task you’d like to improve
+            </h1>
+            <p className="measure text-lead text-muted">
+              Send a brief description and one example of the result you need.
+            </p>
+            <ContactDetails />
           </div>
-          <div className="min-w-0 animate-rise [animation-delay:120ms]">
-            <BriefCard />
+          <div className="hidden min-w-0 animate-rise [animation-delay:120ms] lg:block">
+            <NextSteps id="next-steps-title" />
           </div>
         </div>
       </Stage>
+      <Section id="brief" labelledBy="brief-title" className="scroll-mt-16">
+        <div className="mx-auto max-w-3xl">
+          <BriefCard />
+        </div>
+      </Section>
       <Section className="lg:hidden">
         <div className="flex max-w-xl flex-col gap-6">
           <NextSteps id="next-steps-title-mobile" />
-          <ContactDetails />
         </div>
       </Section>
     </PageTransition>

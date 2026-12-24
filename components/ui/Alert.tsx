@@ -43,7 +43,7 @@ export function Alert({
       role={role}
       id={id}
       tabIndex={tabIndex}
-      className={cn("flex gap-3 rounded-control border p-4", t.classes, className)}
+      className={cn("flex gap-3 border-2 p-4", t.classes, className)}
     >
       <Icon name={t.icon} className={cn("mt-0.5 size-4.5 shrink-0", t.iconClass)} />
       <div className="min-w-0 text-label">

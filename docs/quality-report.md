@@ -212,6 +212,54 @@ Test-environment limits (unchanged): Playwright's WebKit is the Safari engine on
 on an iPhone or Mac; headless browsers here draw in software, so frame rates from them are not
 meaningful. A check on a real iPhone and Android phone is still recommended before launch.
 
+## Retro multi-page redesign check (24 December 2026)
+
+Whole public frontend restyled to the first concept video (deep purple and near-black bands, cream
+retro windows, pixel labels and buttons); the opening animation follows the second video. Corrected
+the same day to a multi-page site: the homepage only previews, each page carries its full content.
+
+| Check                                  | Result                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| Lint, types, formatting                | Pass                                                                     |
+| Unit                                   | 44 passed                                                                |
+| Browser + accessibility (six projects) | 319 passed, 239 skipped by design, 0 failed                              |
+| Viewport sweep (16 routes × 10 widths) | 320–1920 px: no horizontal overflow, no broken images, no console errors |
+| axe WCAG A/AA (12 routes, dev server)  | No violations                                                            |
+
+Fixed during the check: the `--color-pixel` token made every `text-pixel` label #6b35a8 (Tailwind
+reads `text-pixel` as a colour too), failing contrast on the nav, buttons and section tags; renamed
+to `--color-rule` (`border-rule`). Also fixed phone overflow in the Services catalogue and the
+analytics excerpt table, and a cropped project preview on phones.
+
+The opening animation (homepage only, once per tab, never with reduced motion) is covered by
+tests/e2e/intro.spec.ts, including a check that the logo lands within 1 px of the header logo.
+
+## UI/UX refinement check (24 December 2026)
+
+Changes: decorative section numbers removed from the homepage; the "From first call to launch"
+timeline now replays every time it scrolls back into view (Intersection Observer, reset only once
+fully out of view, instant with reduced motion); featured project cards animate their bars and
+rows on hover, keyboard focus and, on touch screens, when scrolled into view; About lost "What
+the studio builds" and its duplicate process timeline, and its five capability cards now sit in
+one horizontal scroll-snap row; the Services hero is separate from a listing styled like the Work
+page's project windows; Contact left the main navigation (the page, form and backend are
+unchanged and reached through "Start a project"); section spacing went from 64/80/96px to
+72/96/112px, and same-colour neighbours keep half a gap instead of none; colour tokens match the
+brand values (#08060D, #16002F, #F5EEDC); the browser-tab icon is now the traced AIDIS mark only
+(`app/icon.svg`, `favicon.ico`, 16/32/48px PNGs), lavender with a deep-purple rim so it reads on
+light and dark tabs. The previous full-logo icons are kept in `docs/brand/`.
+
+Follow-ups the same day: the About row has a working retro scrollbar (drag the thumb, click the
+track, ◂ ▸ end buttons; the native bar returns without JavaScript); the Services catalogue
+alternates image and text (image right on the 1st, 3rd and 5th, left on the 2nd and 4th; image
+first on phones), with each preview's pixel shadow on its outer side and the featured-card hover
+motion; the Work library shows one project window at a time.
+
+Checked: tsc, eslint, vitest, production build, the Playwright suite in six browser setups, and a
+sweep of 15 routes at 320×640, 360×740, 375×812, 390×844, 414×896, 430×932, 768×1024,
+1280×800, 1440×900 and 1920×1080 (no horizontal overflow, broken images or console errors; axe
+clean at 390 and 1440px).
+
 ## Open items that need a decision
 
 1. ~~Identity provider with MFA~~ — Clerk (done). Production instance still to be created on the

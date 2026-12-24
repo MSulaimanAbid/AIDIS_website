@@ -36,7 +36,8 @@ const paths = {
 export type IconName = keyof typeof paths;
 
 /**
- * Decorative stroke icon: one set, 1.5 stroke, 18px by default, in the colour of its text role.
+ * Decorative stroke icon: one set, a 2px square-capped stroke (pixel feel), 18px by default, in the
+ * colour of its text role.
  * Always paired with visible text, so hidden from assistive tech.
  */
 export function Icon({
@@ -51,9 +52,9 @@ export function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      strokeWidth={2}
+      strokeLinecap="square"
+      strokeLinejoin="miter"
       aria-hidden="true"
       focusable="false"
       className={sized ? className : `size-4.5 ${className}`.trim()}

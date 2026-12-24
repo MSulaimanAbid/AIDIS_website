@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { pageMetadata } from "@/lib/metadata";
 import { CtaPanel } from "@/components/blocks/CtaPanel";
 import { PilotProcess } from "@/components/sections/HomeSections";
 import { HeaderActions, PageHeader } from "@/components/sections/PageHeader";
 import { ButtonLink, TextLink } from "@/components/ui/Button";
-import { stretchedLinkClasses } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { Section, SectionHeading } from "@/components/ui/Section";
+import { Window } from "@/components/ui/Window";
+import { serviceVisuals } from "@/components/visuals/ServiceVisuals";
+import { serviceIcons } from "@/components/blocks/service-icons";
 import { getPublishedProject, projectHref } from "@/content/projects";
 import { serviceHref, services } from "@/content/services";
+import { CardTouchMotion } from "@/components/motion/CardTouchMotion";
 import { PageTransition } from "@/components/motion/PageTransition";
+import { cn } from "@/lib/cn";
+import { primaryAction } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   title: "Services",
@@ -36,163 +40,142 @@ function prototypeFor(s: Service): { label: string; href: string } | null {
   return project ? { label: project.title, href: `${projectHref(project.slug)}#demo` } : null;
 }
 
-/** Underlined ink link: a column of lavender links would outweigh the page's one accent. */
-const quietLink =
-  "font-medium text-ink underline decoration-line-strong decoration-1 underline-offset-4 transition-colors duration-150 hover:text-lavender hover:decoration-lavender/40";
-
-function TryIt({ s, className }: { s: Service; className: string }) {
+/** "Try ScentHunt": the prototype for a service, or a note that there is none yet. */
+function TryIt({ s }: { s: Service }) {
   const prototype = prototypeFor(s);
-  if (!prototype) {
-    return (
-      <span className={`${className} text-faint`}>
-        <span aria-hidden="true">—</span>
-        <span className="sr-only">No prototype</span>
-      </span>
-    );
-  }
+  if (!prototype) return <p className="pixel text-pixel text-faint">No prototype yet</p>;
   return (
-    <Link href={prototype.href} className={`${quietLink} ${className}`}>
-      {prototype.label}
-    </Link>
+    <TextLink href={prototype.href} standalone>
+      Try {prototype.label}
+    </TextLink>
   );
 }
 
 /**
- * First-screen index of the five services: DM Mono number, name and the company profile's
- * one-sentence summary on hairlines. The whole row is the link; hover turns the name lavender.
+ * The service catalogue: one wide row per service, the preview (the service page's fictional-data
+ * illustration in a retro window) on one side and the description on the other, alternating:
+ * first service text left and image right, the second the other way round, and so on. Rows are
+ * joined by pixel rules so the five read as one catalogue. From 768px the two sides sit next to
+ * each other (wider text column from 1024px); on phones the image comes first, then the text.
  */
-function ServiceIndex() {
+function ServiceCatalog() {
   return (
-    <nav aria-label="Choose a service">
-      <ol className="border-b border-line">
-        {services.map((s, i) => (
-          <li key={s.slug} className="group relative border-t border-line">
-            <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 py-4">
-              <span aria-hidden="true" className="font-mono text-meta text-faint">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <Link
-                href={serviceHref(s.slug)}
-                className={`${stretchedLinkClasses} font-medium text-ink transition-colors duration-150 group-hover:text-lavender`}
+    <Section id="catalog" labelledBy="catalog-title" tone="night" className="scroll-mt-16">
+      <SectionHeading
+        id="catalog-title"
+        eyebrow="Service catalogue"
+        title="What each service covers"
+        intro="The problem it answers, what we build and where to see it working."
+      />
+      <ol className={`${afterHeading} border-b-2 border-rule`}>
+        {services.map((s, i) => {
+          const Visual = serviceVisuals[s.slug];
+          // Even rows (1st, 3rd, 5th): text left, image right. Odd rows: image left, text right.
+          const imageRight = i % 2 === 0;
+          return (
+            <li
+              key={s.slug}
+              id={`service-${s.slug}`}
+              data-side={imageRight ? "image-right" : "image-left"}
+              className="scroll-mt-24 border-t-2 border-rule py-12 md:py-16 lg:py-20"
+            >
+              <article
+                aria-labelledby={`title-${s.slug}`}
+                className={cn(
+                  "grid grid-cols-[minmax(0,1fr)] items-center gap-8 md:gap-10 lg:gap-16",
+                  imageRight
+                    ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
+                    : "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
+                )}
               >
-                {s.title}
-              </Link>
-              <span className="row-span-2 flex h-6 items-center self-start">
-                <Icon
-                  name="arrow-right"
-                  className="size-4.5 text-muted transition-colors duration-150 group-hover:text-lavender"
-                />
-              </span>
-              <p className="col-start-2 text-small text-muted">{s.summary}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
-
-/**
- * The five services side by side: the typical problem, what we build and the prototype to try.
- * A table from 1024px; below that, one block per service with a small label above each value.
- */
-function CompareServices() {
-  return (
-    <Section labelledBy="compare-title">
-      <SectionHeading id="compare-title" title="Compare services" />
-
-      <table
-        className={`${afterHeading} hidden w-full table-fixed border-collapse text-left lg:table`}
-      >
-        <caption className="sr-only">
-          For each service: the typical problem, what we build and a prototype to try
-        </caption>
-        <colgroup>
-          <col className="w-[18%]" />
-          <col className="w-[30%]" />
-          <col className="w-[30%]" />
-          <col className="w-[22%]" />
-        </colgroup>
-        <thead>
-          <tr className="border-b border-line text-small text-faint">
-            <th scope="col" className="pr-8 pb-4 font-normal">
-              Service
-            </th>
-            <th scope="col" className="pr-8 pb-4 font-normal">
-              Typical problem
-            </th>
-            <th scope="col" className="pr-8 pb-4 font-normal">
-              What we build
-            </th>
-            <th scope="col" className="pb-4 font-normal">
-              Try it
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {services.map((s) => (
-            <tr key={s.slug} className="border-b border-line align-top">
-              {/* 12px cell padding plus a 12px link padding: 48px targets, first lines aligned. */}
-              <th scope="row" className="py-3 pr-8 font-normal">
-                <Link
-                  href={serviceHref(s.slug)}
-                  className="inline-block py-3 font-medium text-ink transition-colors duration-150 hover:text-lavender"
+                {/* The image comes first in the source, so phones show it above the text. */}
+                <div
+                  data-reveal=""
+                  className={cn("md:row-start-1", imageRight ? "md:col-start-2" : "md:col-start-1")}
                 >
-                  {s.title}
-                </Link>
-              </th>
-              <td className="py-6 pr-8 text-muted">{s.openingQuestion}</td>
-              <td className="py-6 pr-8">
-                <ul className="flex flex-col gap-1 text-muted">
-                  {s.provides.map((p) => (
-                    <li key={p.title}>{p.title}</li>
-                  ))}
-                </ul>
-              </td>
-              <td className="py-3">
-                <TryIt s={s} className="inline-block py-3" />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <ol className={`${afterHeading} border-b border-line lg:hidden`}>
-        {services.map((s) => (
-          <li key={s.slug} className="border-t border-line py-6">
-            <h3 className="text-h3 text-ink">
-              <Link
-                href={serviceHref(s.slug)}
-                className="inline-flex min-h-11 items-center transition-colors duration-150 hover:text-lavender"
-              >
-                {s.title}
-              </Link>
-            </h3>
-            <dl className="mt-2 grid gap-x-8 gap-y-5 md:grid-cols-2">
-              <div className="md:col-span-2">
-                <dt className="text-small text-faint">Typical problem</dt>
-                <dd className="mt-1 measure text-muted">{s.openingQuestion}</dd>
-              </div>
-              <div>
-                <dt className="text-small text-faint">What we build</dt>
-                <dd className="mt-1">
-                  <ul className="flex flex-col gap-1 text-muted">
-                    {s.provides.map((p) => (
-                      <li key={p.title}>{p.title}</li>
-                    ))}
-                  </ul>
-                </dd>
-              </div>
-              <div>
-                <dt className="text-small text-faint">Try it</dt>
-                <dd className="mt-1">
-                  <TryIt s={s} className="inline-flex min-h-11 items-center" />
-                </dd>
-              </div>
-            </dl>
-          </li>
-        ))}
+                  <Window
+                    tone="dark"
+                    label={`${s.slug}.preview`}
+                    // The pixel shadow falls on the outer side: right when the image is on the
+                    // right, mirrored to the left when it is on the left (from 768px). Hover,
+                    // focus or (touch) scrolling into view animates the preview (globals.css).
+                    className={cn("preview-hover", !imageRight && "preview-mirror")}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="relative aspect-[4/3] overflow-hidden bg-night"
+                    >
+                      <div className="card-visual absolute inset-0">
+                        <Visual />
+                      </div>
+                    </div>
+                  </Window>
+                </div>
+                <div
+                  data-reveal=""
+                  className={cn(
+                    "flex min-w-0 flex-col items-start gap-5 md:row-start-1",
+                    imageRight ? "md:col-start-1" : "md:col-start-2",
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex size-9 shrink-0 items-center justify-center border-2 border-outline bg-titlebar text-cream"
+                    >
+                      <Icon name={serviceIcons[s.slug]} className="size-4.5" />
+                    </span>
+                    <p className="pixel text-pixel text-lavender">Service</p>
+                  </div>
+                  <h3 id={`title-${s.slug}`} className="text-h3 text-ink sm:text-h2">
+                    {s.title}
+                  </h3>
+                  <p className="measure text-muted md:text-lead">{s.summary}</p>
+                  <div className="flex measure flex-col gap-3 text-small">
+                    <p className="text-ink">
+                      <span className="font-bold">Problem it solves. </span>
+                      {s.openingQuestion}
+                    </p>
+                    <ul className="flex flex-col gap-2 text-muted">
+                      {s.problems.map((p) => (
+                        <li key={p.title} className="flex gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-2 size-1.5 shrink-0 bg-lavender-fill"
+                          />
+                          <span>
+                            <span className="text-ink">{p.title}.</span> {p.text}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="w-full max-w-[36rem] border-t-2 border-dashed border-line-strong pt-5">
+                    <p className="pixel text-pixel text-faint">What we build</p>
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {s.provides.map((p) => (
+                        <li
+                          key={p.title}
+                          className="border-2 border-outline bg-raised px-2.5 py-1 text-small text-ink"
+                        >
+                          {p.title}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2">
+                    <ButtonLink href={serviceHref(s.slug)} variant="cream" arrow>
+                      Learn more<span className="sr-only"> about {s.title}</span>
+                    </ButtonLink>
+                    <TryIt s={s} />
+                  </div>
+                </div>
+              </article>
+            </li>
+          );
+        })}
       </ol>
+      <CardTouchMotion selector=".preview-hover" />
     </Section>
   );
 }
@@ -200,24 +183,23 @@ function CompareServices() {
 export default function ServicesPage() {
   return (
     <PageTransition>
-      {/* Text and actions left; the numbered index of the five services right (below on phones). */}
+      {/* A focused first screen: the heading, one line and the two actions. The listing follows. */}
       <PageHeader
-        alignTop
+        eyebrow="Services"
         title="Five ways we help your team work smarter"
         intro={<p>Each service starts with one workflow your team already runs.</p>}
-        visual={<ServiceIndex />}
       >
         <HeaderActions>
-          <ButtonLink href="/contact" variant="primary" size="lg">
-            Describe your task
+          <ButtonLink href={primaryAction.href} variant="primary" size="lg">
+            {primaryAction.label}
           </ButtonLink>
-          <TextLink href="#how-we-work" standalone>
-            How a pilot works
+          <TextLink href="#catalog" standalone>
+            Browse the services
           </TextLink>
         </HeaderActions>
       </PageHeader>
 
-      <CompareServices />
+      <ServiceCatalog />
 
       <PilotProcess />
 
@@ -226,7 +208,7 @@ export default function ServicesPage() {
         variant="row"
         title="Not sure which service fits?"
         text={<p>Describe the task and one example of the result you need.</p>}
-        action={{ href: "/contact", label: "Describe your task" }}
+        action={{ href: primaryAction.href, label: "Describe your task" }}
       />
     </PageTransition>
   );

@@ -8,8 +8,8 @@ export const site = {
   location: "Pakistan",
   /** The official brand tagline (company profile). */
   tagline: "Smart Decisions. Smart Solutions.",
-  /** The homepage headline. */
-  headline: "Your Business. Smarter with AI.",
+  /** The homepage headline (concept video, client decision 24 Dec 2026). */
+  headline: "We build intelligent software.",
   summary:
     "AIDIS is a technology studio based in Pakistan. We work with startups, online retailers and growing businesses to simplify daily operations, make sense of their data and build software around the way their teams work.",
   email: "aidataintelligencestudio@gmail.com",
@@ -18,7 +18,10 @@ export const site = {
 
 export type NavItem = { href: string; label: string };
 
-/** Primary navigation, centred in the header (Dec 2026 brief: Home / About / Services / Work). */
+/**
+ * Primary navigation, centred in the header: Home / About / Services / Work. Contact left the bar
+ * on 24 Dec 2026; the inquiry page is reached through the "Start a project" action (and the footer).
+ */
 export const primaryNav: readonly NavItem[] = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
@@ -27,7 +30,7 @@ export const primaryNav: readonly NavItem[] = [
 ];
 
 /** The single primary action used across the site. */
-export const primaryAction: NavItem = { href: "/contact", label: "Discuss a project" };
+export const primaryAction: NavItem = { href: "/contact", label: "Start a project" };
 
 /** Footer company links; Privacy sits in the footer's bottom bar. */
 export const footerCompanyNav: readonly NavItem[] = [

@@ -21,6 +21,7 @@ import {
 import { formatNumber, formatPercent, formatPKR } from "@/lib/format";
 import { projectHref } from "@/content/projects";
 import type { ServiceSlug } from "@/content/services";
+import { WindowBar } from "@/components/ui/Window";
 
 /*
  * Each service page's moment: the result state of its prototype, computed at build time from the
@@ -42,7 +43,8 @@ function Excerpt({
   children: ReactNode;
 }) {
   return (
-    <figure className="@container rounded-card border border-line bg-surface">
+    <figure className="window @container on-panel">
+      <WindowBar label={`${project}.exe`} />
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-4">
         <figcaption className="text-label font-medium text-ink">{title}</figcaption>
         <p className="font-mono text-meta text-muted">{meta}</p>
@@ -50,7 +52,7 @@ function Excerpt({
       {children}
       <div className="flex flex-wrap items-center justify-between gap-x-4 px-5 py-1">
         <p className="py-3 font-mono text-meta text-faint">Prototype · fictional data</p>
-        <TextLink href={`${projectHref(project)}#demo`} standalone className="text-small">
+        <TextLink href={`${projectHref(project)}#demo`} standalone>
           Open the full demo
         </TextLink>
       </div>
@@ -209,7 +211,7 @@ export function RetailExcerpt() {
             <th scope="col" className={cn(head, "pr-5 text-right @xs:pr-3")}>
               Returned value
             </th>
-            <th scope="col" className={cn(head, "hidden pr-5 text-right @xs:table-cell")}>
+            <th scope="col" className={cn(head, "hidden pr-5 text-right @sm:table-cell")}>
               Return rate
             </th>
           </tr>
@@ -230,7 +232,7 @@ export function RetailExcerpt() {
                 </th>
                 <td className={cell}>{formatNumber(r.deliveredSales)}</td>
                 <td className={cn(cell, "pr-5 @xs:pr-3")}>{formatNumber(r.returnedValue)}</td>
-                <td className={cn(cell, "hidden pr-5 @xs:table-cell")}>
+                <td className={cn(cell, "hidden pr-5 @sm:table-cell")}>
                   {formatPercent(r.returnRate)}
                 </td>
               </tr>

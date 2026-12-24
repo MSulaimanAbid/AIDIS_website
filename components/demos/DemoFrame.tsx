@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from "react";
+import { WindowBar } from "@/components/ui/Window";
 import { cn } from "@/lib/cn";
 
 /**
@@ -26,8 +27,7 @@ export const selectClasses =
   "block min-h-11 w-full appearance-none rounded-control border border-control bg-raised pr-10 pl-4 text-label text-ink transition-colors duration-150 hover:bg-overlay";
 
 /**
- * Shared shell for every interactive demo: a flat surface with a hairline and 16px corners. The
- * header row carries the title and the "Sample data" note in DM Mono, which stays visible in every
+ * Shared shell for every interactive demo: a dark retro window with a title bar. The header row carries the title and the "Sample data" note in DM Mono, which stays visible in every
  * state (roadmap §5.3); the footer states that nothing leaves the browser.
  */
 export function DemoFrame({
@@ -56,8 +56,9 @@ export function DemoFrame({
     <section
       data-demo={demo}
       aria-labelledby={titleId}
-      className={cn("rounded-card border border-line bg-surface text-ink", className)}
+      className={cn("window on-panel text-ink", className)}
     >
+      <WindowBar label={`${demo}.exe`} />
       <div className="border-b border-line p-5 md:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
           <H

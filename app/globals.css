@@ -1,46 +1,59 @@
 @import "tailwindcss";
 
 /*
- * AIDIS design tokens (unslop redesign, 22 December 2026).
+ * AIDIS design tokens — retro software redesign (24 December 2026).
  *
- * Direction: exact, plain-spoken, practical. The world is the back office of a growing online shop
- * at the end of the day (order lists, courier settlements, PKR amounts) in the brand's purple-black.
- * The chrome stays quiet: one neutral ramp, three text roles, one purple fill for the primary action
- * and lavender for links, focus and the marker bar. Depth comes from surface steps and hairlines,
- * not from glows or shadows.
+ * Master reference: the "AIDIS Retro Website Concept" video. Near-black and deep purple pages,
+ * cream "software windows" with purple title bars, square corners, solid pixel offset shadows,
+ * heavy uppercase headings with a purple drop shadow and small pixel-font labels.
  *
- * Signature: a 2px lavender marker bar on the one item that needs attention (current nav item,
- * flagged order row, active step). Nowhere else.
+ * Token names are kept from the previous system so existing markup resolves; their values change.
+ * Inside a cream window (`.on-cream`) the text, line and control tokens are redefined, so every
+ * utility inside it (text-ink, border-line, text-lavender…) turns dark on cream automatically.
  *
- * Contrast (WCAG 2.x) on night / surface / raised / overlay / deep:
- *   ink 18.0 / 17.4 / 16.0 / 14.2 / 17.5 · muted 9.8 / 9.5 / 8.7 / 7.7 / 9.5
- *   faint 5.9 / 5.8 / 5.3 / 4.7 / 5.8 (meta only) · lavender 8.8 / 8.5 / 7.8 / 6.9 / 8.5
- *   white on primary 7.8 · control (input borders) on surface 4.1 (≥3:1 for UI components).
+ * Contrast (WCAG 2.x), on night #08060d / deep #16002f / panel #170332:
+ *   ink #f3ecdc 17.5 / 16.6 / 16.2 · muted #c9bfdc 11.6 / 11.0 / 10.8 · faint #9d92b4 6.6 / 6.3 / 6.1
+ *   lavender #b99aff 8.6 / 8.1 / 7.9 · ink-on-lavender #12002c 8.0
+ * On cream #f5eedc: cream-ink #1a0f2b 15.6 · muted #4b3d63 8.9 · faint #66597c 5.6 · link #5b2b91 8.2
  */
 @theme {
-  /* Neutral ramp, tinted toward the brand purple. */
+  /* Page surfaces. */
   --color-night: #08060d;
-  --color-surface: #10091b;
-  --color-raised: #1a1524;
-  --color-overlay: #25202f;
-  /* Brand deep purple: one closing band or panel per page. */
   --color-deep: #16002f;
+  --color-panel: #170332;
+  --color-surface: #170332;
+  --color-raised: #221042;
+  --color-overlay: #2d1756;
 
-  /* Text roles: primary, secondary, meta. */
-  --color-ink: #f4f1f8;
-  --color-muted: #b9b2c5;
-  --color-faint: #8e8999;
+  /* The cream of the software windows, its shade (keycap sides, pressed states) and its ink. */
+  --color-cream: #f5eedc;
+  --color-cream-shade: #c9bda3;
+  --color-cream-ink: #1a0f2b;
+  /* Window title bars and the pixel shadow. */
+  --color-titlebar: #7442ad;
+  --color-rule: #6b35a8;
+  /* Window and control outlines on any surface. */
+  --color-outline: #0b0614;
 
-  /* The accent: purple fills the primary action, lavender marks links, focus and the marker bar. */
+  /* Text roles on dark surfaces. */
+  --color-ink: #f3ecdc;
+  --color-muted: #c9bfdc;
+  --color-faint: #9d92b4;
+
+  /* The accent: purple fills, lavender for links, highlights, focus and the primary button. */
   --color-primary: #6b35a8;
-  --color-primary-hover: #7640b7;
+  --color-primary-hover: #7a43bb;
   --color-primary-press: #5b2b91;
   --color-lavender: #b99aff;
+  --color-lavender-hover: #cbb4ff;
+  --color-lavender-ink: #12002c;
+  /* Fills that keep their colour inside cream windows (buttons, highlights, step squares). */
+  --color-lavender-fill: #b99aff;
+  --color-lavender-fill-hover: #cbb4ff;
 
-  /* Hairlines from the text colour; input borders keep 3:1 against their surface. */
-  --color-line: rgb(244 241 248 / 0.08);
-  --color-line-strong: rgb(244 241 248 / 0.14);
-  --color-control: #76708a;
+  --color-line: rgb(243 236 220 / 0.12);
+  --color-line-strong: rgb(243 236 220 / 0.24);
+  --color-control: #8d82a3;
 
   --color-warning-fg: #f2c46d;
   --color-warning-bg: #2a1f0c;
@@ -49,72 +62,69 @@
   --color-danger-fg: #ff9a8f;
   --color-danger-bg: #2e1216;
 
-  /* Inter for text and interface, DM Sans 500 for headings, DM Mono for meta, figures and IDs. */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-dm-sans), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-dm-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
-
   /*
-   * Type scale. These are the phone sizes (below 768px); the :root rules further down step them up
-   * at 768px, 1024px and 1280px. Tracking: 0 below 24px, −0.02em from 28px, −0.03em from 56px.
+   * Archivo Black for the heavy uppercase headings, Silkscreen for pixel labels, buttons and
+   * navigation, Space Grotesk for reading text and Space Mono for figures and IDs.
    */
-  --text-display: 2.5rem;
-  --text-display--line-height: 2.625rem;
-  --text-display--letter-spacing: -0.02em;
-  --text-h1: 2.25rem;
-  --text-h1--line-height: 2.5rem;
-  --text-h1--letter-spacing: -0.02em;
-  /* The About page's type-led "AIDIS". */
-  --text-wordmark: 4.5rem;
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-archivo-black), "Arial Black", Impact, ui-sans-serif, sans-serif;
+  --font-pixel: var(--font-silkscreen), ui-monospace, "Courier New", monospace;
+  --font-mono: var(--font-space-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  /* Type scale: phone sizes; the :root rules below step them up at 768, 1024 and 1280px. */
+  --text-display: 2.375rem;
+  --text-display--line-height: 1.05;
+  --text-h1: 2.125rem;
+  --text-h1--line-height: 1.1;
+  --text-wordmark: 4rem;
   --text-wordmark--line-height: 1;
-  --text-wordmark--letter-spacing: -0.03em;
   --text-h2: 1.75rem;
-  --text-h2--line-height: 2.125rem;
-  --text-h2--letter-spacing: -0.02em;
+  --text-h2--line-height: 1.15;
   --text-h3: 1.125rem;
-  --text-h3--line-height: 1.625rem;
+  --text-h3--line-height: 1.5rem;
   --text-lead: 1.0625rem;
-  --text-lead--line-height: 1.625rem;
-  /* Homepage hero introduction from 1280px. */
-  --text-lead-lg: 1.25rem;
-  --text-lead-lg--line-height: 1.875rem;
+  --text-lead--line-height: 1.65rem;
+  --text-lead-lg: 1.1875rem;
+  --text-lead-lg--line-height: 1.8rem;
   --text-body: 1rem;
   --text-body--line-height: 1.625rem;
-  /* Long-form reading (privacy notice). */
   --text-body-lg: 1.125rem;
   --text-body-lg--line-height: 1.75rem;
-  /* Buttons and interface labels. */
   --text-label: 1rem;
   --text-label--line-height: 1.5rem;
   --text-small: 0.875rem;
-  --text-small--line-height: 1.25rem;
-  /* DM Mono meta: captions, statuses, step numbers, order IDs. */
+  --text-small--line-height: 1.375rem;
   --text-meta: 0.75rem;
-  --text-meta--line-height: 1rem;
+  --text-meta--line-height: 1.125rem;
+  /* Silkscreen labels: drawn on an 8px grid, so 12px and 16px stay crisp. */
+  --text-pixel: 0.75rem;
+  --text-pixel--line-height: 1rem;
+  --text-pixel-lg: 1rem;
+  --text-pixel-lg--line-height: 1.25rem;
 
-  /* Radius scale: 4 tags · 6 small insets · 10 controls · 16 cards · 20 panels. */
-  --radius-tag: 0.25rem;
-  --radius-control: 0.625rem;
-  --radius-card: 1rem;
-  --radius-panel: 1.25rem;
+  /* Square corners everywhere: the retro windows have none. */
+  --radius-tag: 0;
+  --radius-control: 0;
+  --radius-card: 0;
+  --radius-panel: 0;
 
-  /*
-   * Hard offset shadows (Dec 2026, RetroUI-inspired, "subtle" option): solid, no blur, only on
-   * buttons and featured cards. Everything else stays flat. A hover lifts 1–2px and the shadow
-   * grows by the same amount; a press sinks into it. Primary keeps its 1px top highlight.
-   */
-  --shadow-hard-primary: inset 0 1px 0 rgb(255 255 255 / 0.14), 3px 3px 0 0 rgb(185 154 255 / 0.55);
-  --shadow-hard-primary-hover:
-    inset 0 1px 0 rgb(255 255 255 / 0.14), 4px 4px 0 0 rgb(185 154 255 / 0.7);
-  --shadow-hard-primary-press:
-    inset 0 1px 0 rgb(255 255 255 / 0.14), 1px 1px 0 0 rgb(185 154 255 / 0.55);
-  --shadow-hard-secondary: 3px 3px 0 0 rgb(185 154 255 / 0.22);
-  --shadow-hard-secondary-hover: 4px 4px 0 0 rgb(185 154 255 / 0.32);
-  --shadow-hard-secondary-press: 1px 1px 0 0 rgb(185 154 255 / 0.22);
-  --shadow-hard-card: 6px 6px 0 0 rgb(107 53 168 / 0.5);
-  --shadow-hard-card-hover: 8px 8px 0 0 rgb(107 53 168 / 0.65);
+  /* Solid pixel shadows: no blur. */
+  --shadow-px-sm: 3px 3px 0 0 var(--color-rule);
+  --shadow-px: 4px 4px 0 0 var(--color-rule);
+  --shadow-px-lg: 6px 6px 0 0 var(--color-rule);
+  --shadow-px-xl: 8px 8px 0 0 var(--color-rule);
+  --shadow-px-press: 1px 1px 0 0 var(--color-rule);
+  /* Older names, kept so existing markup resolves. */
+  --shadow-hard-primary: var(--shadow-px);
+  --shadow-hard-primary-hover: 5px 5px 0 0 var(--color-rule);
+  --shadow-hard-primary-press: var(--shadow-px-press);
+  --shadow-hard-secondary: var(--shadow-px);
+  --shadow-hard-secondary-hover: 5px 5px 0 0 var(--color-rule);
+  --shadow-hard-secondary-press: var(--shadow-px-press);
+  --shadow-hard-card: var(--shadow-px-lg);
+  --shadow-hard-card-hover: var(--shadow-px-xl);
 
-  /* One easing curve for every transition and entrance. */
+  /* One easing curve for transitions; `steps` for the pixel animations. */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
   --animate-rise: rise 450ms var(--ease-out-soft) both;
@@ -147,23 +157,19 @@
   }
 }
 
-/* Type steps up at 768px, 1024px and 1280px (and down once under 360px). */
 @media (width < 22.5rem) {
   :root {
-    --text-display: 2.25rem;
-    --text-display--line-height: 2.5rem;
+    --text-display: 2.0625rem;
+    --text-h1: 1.875rem;
+    --text-h2: 1.5625rem;
   }
 }
 @media (width >= 48rem) {
   :root {
-    --text-display: 3.5rem;
-    --text-display--line-height: 3.75rem;
-    --text-display--letter-spacing: -0.03em;
+    --text-display: 3.25rem;
     --text-h1: 2.75rem;
-    --text-h1--line-height: 3rem;
-    --text-wordmark: 6rem;
-    --text-h2: 2rem;
-    --text-h2--line-height: 2.5rem;
+    --text-wordmark: 5.5rem;
+    --text-h2: 2.25rem;
     --text-h3: 1.25rem;
     --text-h3--line-height: 1.75rem;
     --text-lead: 1.125rem;
@@ -172,31 +178,24 @@
 }
 @media (width >= 64rem) {
   :root {
-    --text-display: 4rem;
-    --text-display--line-height: 4.25rem;
+    --text-display: 3.75rem;
     --text-h1: 3rem;
-    --text-h1--line-height: 3.25rem;
-    --text-wordmark: 7rem;
-    --text-h2: 2.25rem;
-    --text-h2--line-height: 2.75rem;
-    --text-meta: 0.8125rem;
-    --text-meta--line-height: 1.25rem;
+    --text-wordmark: 6.5rem;
+    --text-h2: 2.5rem;
   }
 }
 @media (width >= 80rem) {
   :root {
     --text-display: 4.5rem;
-    --text-display--line-height: 4.75rem;
     --text-h1: 3.5rem;
-    --text-h1--line-height: 3.75rem;
-    --text-h1--letter-spacing: -0.03em;
-    --text-wordmark: 8rem;
+    --text-wordmark: 7.5rem;
+    --text-h2: 2.75rem;
   }
 }
 
 /*
- * Content column: 1280px at most (1440px from a 1680px screen), with side margins of 20px on
- * phones, 24px from 640px, 32px from 768px, 48px from 1024px and 64px from 1440px.
+ * Content column: 1280px at most (1440px from a 1680px screen), side margins of 20px on phones,
+ * 24px from 640px, 32px from 768px, 48px from 1024px and 64px from 1440px.
  */
 @utility container-site {
   width: min(80rem, 100% - 2.5rem);
@@ -220,10 +219,19 @@
 
 /* Readable measure: about 65 characters of body text. */
 @utility measure {
-  max-width: 34rem;
+  max-width: 36rem;
 }
 
-/* The brand deep purple band or panel (once per page). */
+/* Pixel label: Silkscreen, uppercase, spaced, never with the heading drop shadow. */
+@utility pixel {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-shadow: none;
+}
+
+/* The deep purple band (sections, the header and footer). */
 @utility on-deep {
   background-color: var(--color-deep);
   color: var(--color-ink);
@@ -231,7 +239,7 @@
   --focus-gap: var(--color-deep);
 }
 
-/* The page background, for elements that must cover what is behind them (menu, chrome). */
+/* The page background, for elements that must cover what is behind them. */
 @utility on-night {
   background-color: var(--color-night);
   color: var(--color-ink);
@@ -240,10 +248,44 @@
 }
 
 /*
- * The marker bar (signature): a 2px lavender bar on the one item that needs attention. `marker-x`
- * sits under the item (navigation), `marker-y` at its left edge (rows, steps, menu). Both draw
- * through ::before, so the element needs no extra markup; in forced colours the bar uses the
- * system highlight colour.
+ * Cream window surface. Redefines the text, line and control tokens so everything inside reads dark
+ * on cream, including links, form fields, alerts and status labels.
+ */
+@utility on-cream {
+  background-color: var(--color-cream);
+  color: var(--color-cream-ink);
+  --color-ink: #1a0f2b;
+  --color-muted: #4b3d63;
+  --color-faint: #66597c;
+  --color-lavender: #5b2b91;
+  --color-lavender-hover: #3f1c68;
+  --color-line: rgb(26 15 43 / 0.16);
+  --color-line-strong: rgb(26 15 43 / 0.36);
+  --color-control: #1a0f2b;
+  --color-surface: #f5eedc;
+  --color-raised: #fffbf2;
+  --color-overlay: #e7dcc3;
+  --color-success-fg: #1c6b3a;
+  --color-success-bg: #dff0dc;
+  --color-warning-fg: #7a4b00;
+  --color-warning-bg: #f8e7bf;
+  --color-danger-fg: #a3271c;
+  --color-danger-bg: #f9ddd7;
+  --focus-ring: #5b2b91;
+  --focus-gap: var(--color-cream);
+}
+
+/* A dark window interior (project windows, the dev keyboard). */
+@utility on-panel {
+  background-color: var(--color-panel);
+  color: var(--color-ink);
+  --focus-ring: var(--color-lavender);
+  --focus-gap: var(--color-panel);
+}
+
+/*
+ * The marker: a 3px lavender bar on the one item that needs attention. `marker-x` sits under the
+ * item, `marker-y` at its left edge. In forced colours the bar uses the system highlight colour.
  */
 @utility marker-x {
   position: relative;
@@ -251,8 +293,7 @@
     content: "";
     position: absolute;
     inset: auto 0 0;
-    height: 2px;
-    border-radius: 1px;
+    height: 3px;
     background: var(--color-lavender);
     @media (forced-colors: active) {
       background: Highlight;
@@ -265,8 +306,7 @@
     content: "";
     position: absolute;
     inset: 0 auto 0 0;
-    width: 2px;
-    border-radius: 1px;
+    width: 3px;
     background: var(--color-lavender);
     @media (forced-colors: active) {
       background: Highlight;
@@ -275,89 +315,91 @@
 }
 
 /*
- * Section rhythm (components/ui/Section, components/layout/Stage): 64px between sections on
- * phones, 80px from 768px, 96px from 1024px. Every rhythm block pads its top and bottom; when two
- * follow each other the second drops its top padding, so the gap is never doubled. In the
- * components layer, so a padding utility on a section still wins.
+ * Heavy uppercase heading with the purple drop shadow (h1/h2 get it by default; this utility is
+ * for other elements, such as the About wordmark).
+ */
+@utility retro-heading {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-shadow: 0.06em 0.06em 0 var(--color-rule);
+}
+
+/*
+ * Section rhythm (components/ui/Section, components/layout/Stage): 72px above and below each
+ * section on phones, 96px from 768px, 112px from 1024px (refined 24 Dec 2026 for more breathing
+ * room). Consecutive sections on the same surface keep half the top padding; banded sections
+ * (`data-tone`) always keep both paddings.
  */
 @layer components {
   [data-rhythm] {
-    padding-block: 4rem;
+    --rhythm: 4.5rem;
+    padding-block: var(--rhythm);
   }
   @media (width >= 48rem) {
     [data-rhythm] {
-      padding-block: 5rem;
+      --rhythm: 6rem;
     }
   }
   @media (width >= 64rem) {
     [data-rhythm] {
-      padding-block: 6rem;
+      --rhythm: 7rem;
     }
   }
-  [data-rhythm] + [data-rhythm] {
-    padding-top: 0;
+  /* Two sections on the same background: a shorter gap, but never so short they read as one. */
+  [data-rhythm]:not([data-tone]) + [data-rhythm]:not([data-tone]) {
+    padding-top: calc(var(--rhythm) * 0.5);
   }
 }
 
-/*
- * Site header (components/layout/Header.tsx): fixed and transparent over the top of the page; once
- * the page scrolls it gets the only frosted surface on the site. Phones (below 768px) also hide it
- * while the page scrolls down and bring it back on scroll up (HeaderScroll). The frosted bar is a
- * pseudo-element so the header itself never becomes a backdrop root.
+@layer components {
+  /*
+ * Page backdrop: near-black with a faint 24px pixel grid, so the empty areas read as a screen.
+ * Banded sections use the deep purple with the same grid.
  */
-.site-header {
-  transition: translate 300ms var(--ease-out-soft);
-}
-.site-header::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-color: rgb(8 6 13 / 0.85);
-  box-shadow: inset 0 -1px 0 var(--color-line);
-  backdrop-filter: blur(12px);
-  opacity: 0;
-  transition: opacity 200ms ease;
-  pointer-events: none;
-}
-.site-header[data-scrolled]::before {
-  opacity: 1;
-}
-@media (width < 48rem) {
-  .site-header[data-hidden] {
-    translate: 0 -100%;
+  .screen-grid {
+    background-image:
+      linear-gradient(rgb(185 154 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(185 154 255 / 0.035) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .site-header,
-  .site-header::before {
-    transition: none;
+
+  /*
+ * Site header (components/layout/Header.tsx): a solid deep-purple bar with a purple bottom rule,
+ * fixed at the top. Phones (below 768px) hide it while the page scrolls down and bring it back on
+ * scroll up (HeaderScroll).
+ */
+  .site-header {
+    background-color: var(--color-deep);
+    box-shadow: 0 2px 0 0 var(--color-rule);
+    transition: translate 300ms var(--ease-out-soft);
+  }
+  @media (width < 48rem) {
+    .site-header[data-hidden] {
+      translate: 0 calc(-100% - 2px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-header {
+      transition: none;
+    }
   }
 }
 
-/*
- * Touch feedback below 1024px: hover styles only apply on devices that can hover, so every link
- * and button dims briefly while pressed instead of the browser's grey tap flash. In the base layer,
- * so a control's own `active:` styles still win.
- */
+/* Touch feedback below 1024px: controls dim briefly while pressed instead of the grey tap flash. */
 @layer base {
   @media (width < 64rem) {
     html {
       -webkit-tap-highlight-color: transparent;
     }
     :where(a[href], button, summary, label[for]) {
-      transition-property: opacity, color, background-color, border-color;
+      transition-property: opacity, color, background-color, border-color, translate, box-shadow;
     }
     :where(a[href], button, summary, label[for]):active {
-      opacity: 0.72;
+      opacity: 0.8;
       transition-duration: 60ms;
     }
-  }
-}
-/* A linked row or card shows a stronger hairline while its link is pressed. */
-@media (width < 64rem) {
-  :where(article, li):has(> * > a[class*="after:absolute"]:active, > a:active) {
-    border-color: rgb(244 241 248 / 0.24);
   }
 }
 
@@ -376,7 +418,7 @@ html:has(#mobile-menu[open]) {
   html {
     background: var(--color-night);
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: 6rem;
+    scroll-padding-top: 5.5rem;
     scrollbar-gutter: stable;
   }
 
@@ -388,13 +430,11 @@ html:has(#mobile-menu[open]) {
     line-height: var(--text-body--line-height);
   }
 
-  /* Aligned figures only where numbers stack in columns. In DM Sans, tnum also
-     widens the hyphen to a digit's width, so prose keeps proportional figures. */
   table {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Two-tone focus indicator: a 2px gap in the surface colour, then a 3px lavender ring. */
+  /* Two-tone focus indicator: a 2px gap in the surface colour, then a 3px ring. Square. */
   :focus-visible {
     outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
@@ -402,20 +442,29 @@ html:has(#mobile-menu[open]) {
   }
 
   ::selection {
-    background: var(--color-primary);
-    color: #ffffff;
+    background: var(--color-lavender);
+    color: var(--color-lavender-ink);
   }
 
-  /* Headings: DM Sans 500. Hierarchy comes from size and colour, not weight. */
+  /* Page and section headings: heavy uppercase with the purple drop shadow. */
   h1,
-  h2,
-  h3 {
+  h2 {
     font-family: var(--font-display);
-    font-weight: 500;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    text-shadow: 0.06em 0.06em 0 var(--color-rule);
+  }
+  /* Card and item headings: bold reading face, sentence case. */
+  h3 {
+    font-family: var(--font-sans);
+    font-weight: 700;
+  }
+  /* Inside cream windows the drop shadow is lighter so dark headings stay crisp. */
+  .on-cream :where(h1, h2) {
+    text-shadow: 0.05em 0.05em 0 rgb(107 53 168 / 0.45);
   }
 
-  /* Headings balance their lines and paragraphs avoid a lone last word, at every width. Only the
-     wrap style is set, so `whitespace-nowrap` still works. */
   :where(main, footer, #mobile-menu) :where(h1, h2, h3) {
     text-wrap-style: balance;
   }
@@ -443,10 +492,289 @@ html:has(#mobile-menu[open]) {
   }
 }
 
+@layer components {
+  /*
+ * Software window (components/ui/Window.tsx): 2px outline, purple title bar with a square close
+ * box, a centred label tab and a solid pixel shadow.
+ */
+  .window {
+    position: relative;
+    border: 2px solid var(--color-outline);
+    box-shadow: var(--shadow-px-lg);
+  }
+  .window-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.75rem;
+    padding: 0.25rem 0.5rem;
+    border-bottom: 2px solid var(--color-outline);
+    background: var(--color-titlebar);
+    color: var(--color-cream);
+  }
+  .window-box {
+    flex-shrink: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid var(--color-outline);
+    background: var(--color-cream);
+  }
+  .window-tab {
+    min-width: 0;
+    overflow: hidden;
+    padding: 0.125rem 0.5rem;
+    border: 2px solid var(--color-outline);
+    background: var(--color-cream);
+    color: var(--color-cream-ink);
+    font-family: var(--font-pixel);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Small card bars (service cards): lavender, three dots left, a cross right. */
+  .window-bar-card {
+    min-height: 1.25rem;
+    padding-block: 0.125rem;
+    background: var(--color-lavender-fill);
+    color: var(--color-lavender-ink);
+  }
+  .window-dots {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .window-dots > span {
+    width: 5px;
+    height: 5px;
+    background: currentColor;
+  }
+  @media (forced-colors: active) {
+    .window,
+    .window-bar,
+    .window-box,
+    .window-tab {
+      border-color: CanvasText;
+    }
+  }
+
+  /*
+ * Linked windows and cards: lift 2px up-left on hover while the shadow grows by the same amount,
+ * so the footprint stays put; the title bar turns purple. Reduced motion keeps the colour change.
+ */
+  .card-interactive,
+  .card-featured {
+    transition:
+      border-color 150ms var(--ease-out-soft),
+      background-color 150ms var(--ease-out-soft),
+      box-shadow 150ms var(--ease-out-soft),
+      translate 150ms var(--ease-out-soft);
+  }
+  @media (hover: hover) {
+    .card-interactive:hover,
+    .card-featured:hover {
+      translate: -2px -2px;
+      box-shadow: var(--shadow-px-xl);
+    }
+    .card-interactive:hover .window-bar-card {
+      background: var(--color-titlebar);
+      color: var(--color-cream);
+    }
+  }
+  .card-interactive:focus-within .window-bar-card {
+    background: var(--color-titlebar);
+    color: var(--color-cream);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card-interactive:hover,
+    .card-featured:hover {
+      translate: none;
+    }
+  }
+
+  /*
+ * Buttons (components/ui/Button.tsx): pixel labels, 2px outline and a solid shadow. Hover lifts
+ * 1px as the shadow grows; a press sinks into the shadow.
+ */
+  .btn-px {
+    box-shadow: var(--shadow-px);
+    transition:
+      background-color 120ms ease-out,
+      color 120ms ease-out,
+      box-shadow 120ms ease-out,
+      translate 120ms ease-out;
+  }
+  @media (hover: hover) {
+    .btn-px:hover {
+      translate: -1px -1px;
+      box-shadow: 5px 5px 0 0 var(--color-rule);
+    }
+  }
+  .btn-px:active {
+    translate: 3px 3px;
+    box-shadow: var(--shadow-px-press);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-px:hover,
+    .btn-px:active {
+      translate: none;
+    }
+  }
+
+  /*
+ * Keycaps (homepage tools): cream caps with a thick shaded bottom edge. Hover presses the cap down
+ * into its edge and fills it lavender.
+ */
+  .keycap {
+    border: 2px solid var(--color-outline);
+    border-bottom-width: 6px;
+    border-bottom-color: var(--color-cream-shade);
+    box-shadow: 0 2px 0 0 var(--color-outline);
+    transition:
+      translate 100ms ease-out,
+      border-bottom-width 100ms ease-out,
+      background-color 100ms ease-out;
+  }
+  @media (hover: hover) {
+    .keycap:hover {
+      translate: 0 3px;
+      border-bottom-width: 3px;
+      background-color: var(--color-lavender-fill);
+    }
+  }
+
+  /* Blinking block cursor after the tagline (holds still with reduced motion). */
+  .cursor-block {
+    display: inline-block;
+    width: 0.6em;
+    height: 1em;
+    margin-left: 0.25em;
+    vertical-align: -0.12em;
+    background: var(--color-lavender);
+    animation: cursor-blink 1s steps(1) infinite;
+  }
+  @keyframes cursor-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* Four-point sparkles scattered over the hero backdrop. */
+  .sparkle {
+    position: absolute;
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--color-cream);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    opacity: 0.7;
+    animation: sparkle-twinkle 3.2s steps(4) infinite;
+  }
+  @keyframes sparkle-twinkle {
+    50% {
+      opacity: 0.25;
+    }
+  }
+}
+
 /*
- * Scroll reveal (components/motion/RevealObserver.tsx): one movement for the whole site, a fade
- * and an 8px rise. The starting state applies only while <html> has `reveal-ready` (never set for
- * reduced motion) and only on screens, so printouts always show everything.
+ * Retro computer (components/visuals/RetroComputer.tsx). Sized in container units so the whole
+ * illustration scales with its column. The terminal lines type in once, the progress squares fill
+ * once and the pipeline dot travels; with reduced motion everything is shown complete.
+ */
+.retro-pc {
+  container-type: inline-size;
+}
+.retro-pc .type-line {
+  overflow: hidden;
+  white-space: nowrap;
+  width: 0;
+  animation: type-line 700ms steps(22) forwards;
+}
+.retro-pc .type-line:nth-child(2) {
+  animation-delay: 900ms;
+}
+.retro-pc .type-line:nth-child(3) {
+  animation-delay: 1800ms;
+}
+@keyframes type-line {
+  to {
+    width: 100%;
+  }
+}
+.retro-pc .fill-square {
+  background: transparent;
+  animation: fill-square 1ms forwards;
+  animation-delay: calc(600ms + var(--i, 0) * 220ms);
+}
+@keyframes fill-square {
+  to {
+    background: var(--color-titlebar);
+  }
+}
+.retro-pc .pipe-dot {
+  animation: pipe-dot 3.6s steps(12) infinite;
+}
+@keyframes pipe-dot {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: var(--travel, 6cqw) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .retro-pc .type-line {
+    width: 100%;
+    animation: none;
+  }
+  .retro-pc .fill-square {
+    background: var(--color-titlebar);
+    animation: none;
+  }
+  .retro-pc .pipe-dot,
+  .sparkle,
+  .cursor-block {
+    animation: none !important;
+  }
+}
+
+/*
+ * Process timeline (components/sections/ProcessTimeline.tsx): each time it scrolls into view, the
+ * line fills and the step squares light up one after another (`data-lit`). Without motion, without
+ * scripts or in print, every step shows lit.
+ */
+.timeline-step .step-square {
+  background: var(--color-lavender-fill);
+  color: var(--color-lavender-ink);
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  html.reveal-ready .timeline:not([data-lit]) .step-square {
+    background: var(--color-night);
+    color: var(--color-ink);
+  }
+  html.reveal-ready .timeline:not([data-lit]) .timeline-fill {
+    scale: 0 1;
+  }
+  .timeline .timeline-fill {
+    transform-origin: left center;
+  }
+  /* Only lighting up is animated; the reset after leaving the viewport is instant. */
+  .timeline[data-lit] .timeline-fill {
+    transition: scale 1600ms steps(16);
+  }
+  .timeline[data-lit] .step-square {
+    transition:
+      background-color 1ms,
+      color 1ms;
+    transition-delay: calc(var(--i, 0) * 450ms);
+  }
+}
+
+/*
+ * Scroll reveal (components/motion/RevealObserver.tsx): a fade and an 8px rise. The starting state
+ * applies only while <html> has `reveal-ready` (never set for reduced motion) and only on screens.
  */
 @media screen {
   html.reveal-ready [data-reveal]:not([data-reveal="stagger"]),
@@ -456,10 +784,7 @@ html:has(#mobile-menu[open]) {
   }
 }
 
-/*
- * First-screen entrance (components/layout/Stage): the headline block's children rise one after
- * another, 60ms apart, on load. The only entrance on load.
- */
+/* First-screen entrance: the headline block's children rise one after another, 60ms apart. */
 .stage-stagger > * {
   animation: rise 450ms var(--ease-out-soft) both;
 }
@@ -476,10 +801,6 @@ html:has(#mobile-menu[open]) {
   animation-delay: 240ms;
 }
 
-/*
- * Parallax (components/motion/ParallaxLayers.tsx): product visuals only. The script moves them
- * with `translate` through the Web Animations API; this only prepares a compositor layer.
- */
 [data-parallax] {
   will-change: translate;
 }
@@ -491,9 +812,7 @@ html:has(#mobile-menu[open]) {
 
 /*
  * Chart bars in the illustrations grow once from their baseline: `data-grow="x"` from the left,
- * `"y"` from the bottom, using `scale` so their width or height stays as set. In a first screen
- * they grow on load; inside a scroll reveal, RevealObserver grows them when they come into view.
- * Reduced motion and print: shown at full size.
+ * `"y"` from the bottom. Reduced motion and print: shown at full size.
  */
 [data-grow="x"] {
   transform-origin: left center;
@@ -506,6 +825,227 @@ html:has(#mobile-menu[open]) {
     animation: grow-bar 700ms var(--ease-out-soft) calc(300ms + var(--i, 0) * 60ms) both;
   }
 }
+/*
+ * Card rail (components/ui/CardRail.tsx): one row of equal cards that scrolls sideways and snaps
+ * to each card's start. Phones show about 82% of a card so the next one peeks in; from 640px each
+ * card is 22rem. The padding keeps the cards' pixel shadows and focus ring inside the scroll area.
+ *
+ * Its scrollbar is the retro `.rail-bar` below, which drives the row (drag the thumb, click the
+ * track, ◂ ▸ end buttons). The native scrollbar is hidden only once that script has run
+ * (`data-enhanced`); before that, or without JavaScript, a thin lavender one shows instead.
+ */
+@layer components {
+  .card-rail {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0.25rem;
+    padding: 0.25rem 0.25rem 0.75rem;
+    margin-inline: -0.25rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-lavender-fill) var(--color-night);
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+  }
+  .card-rail[data-enhanced] {
+    scrollbar-width: none;
+  }
+  .card-rail[data-enhanced]::-webkit-scrollbar {
+    display: none;
+  }
+  .card-rail > * {
+    flex: none;
+    width: 82%;
+    scroll-snap-align: start;
+  }
+  @media (width >= 40rem) {
+    .card-rail > * {
+      width: 22rem;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .card-rail {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /*
+   * Retro scrollbar: a near-black track with a 2px outline and a faint pixel-dot pattern, a
+   * lavender thumb with a 2px outline, a solid pixel shadow and three grip bars, and square cream
+   * end buttons like the site's other pixel buttons. 24px tall; on phones the end buttons drop
+   * out (the cards are swiped) and the track takes the full width.
+   */
+  .rail-bar {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    height: 1.5rem;
+  }
+  .rail-bar-button {
+    display: none;
+    flex: none;
+    aspect-ratio: 1;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--color-outline);
+    background: var(--color-cream);
+    color: var(--color-cream-ink);
+    box-shadow: var(--shadow-px-sm);
+    cursor: pointer;
+    transition:
+      background-color 120ms ease-out,
+      box-shadow 120ms ease-out,
+      translate 120ms ease-out;
+  }
+  @media (width >= 40rem) {
+    .rail-bar-button {
+      display: inline-flex;
+    }
+  }
+  .rail-bar-button:hover:not(:disabled) {
+    background: #ffffff;
+  }
+  .rail-bar-button:active:not(:disabled) {
+    translate: 2px 2px;
+    box-shadow: var(--shadow-px-press);
+  }
+  .rail-bar-button:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+  .rail-bar-track {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    border: 2px solid var(--color-outline);
+    background-color: var(--color-night);
+    background-image: radial-gradient(rgb(185 154 255 / 0.22) 1px, transparent 1px);
+    background-size: 6px 6px;
+    background-position: 2px 2px;
+    box-shadow: inset 0 0 0 1px var(--color-rule);
+    cursor: pointer;
+  }
+  .rail-bar-thumb {
+    position: absolute;
+    inset-block: 1px;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--color-outline);
+    background: var(--color-lavender-fill);
+    box-shadow: 2px 2px 0 0 var(--color-rule);
+    cursor: grab;
+    touch-action: none;
+    transition: background-color 120ms ease-out;
+  }
+  .rail-bar-thumb:hover {
+    background: var(--color-lavender-fill-hover);
+  }
+  .rail-bar-thumb[data-dragging] {
+    cursor: grabbing;
+    background: var(--color-cream);
+  }
+  /* Three dark grip bars in the middle of the thumb. */
+  .rail-bar-grip {
+    width: 10px;
+    height: 8px;
+    background: linear-gradient(
+      to right,
+      var(--color-cream-ink) 0 2px,
+      transparent 2px 4px,
+      var(--color-cream-ink) 4px 6px,
+      transparent 6px 8px,
+      var(--color-cream-ink) 8px 10px
+    );
+    pointer-events: none;
+  }
+  @media (forced-colors: active) {
+    .rail-bar-thumb {
+      background: Highlight;
+    }
+  }
+}
+
+/*
+ * Featured project cards (homepage) and the service previews (/services catalogue): on hover or
+ * keyboard focus the window lifts 4px on its pixel shadow, the preview moves slightly forward,
+ * the chart bars regrow in pixel steps and the rows slide into place one after another. Touch
+ * screens have no hover, so the same motion plays each time one scrolls into view (`data-active`,
+ * components/motion/CardTouchMotion.tsx). The bars use `transform`, not `scale`, so the scroll
+ * reveal's held `scale` never blocks it.
+ *
+ * Service previews keep their shadow on the outer side: right, or mirrored to the left
+ * (`.preview-mirror`, from 768px) when the image sits on the left; they lift away from it.
+ */
+.preview-hover {
+  box-shadow: var(--shadow-px-lg);
+  transition:
+    box-shadow 150ms var(--ease-out-soft),
+    translate 150ms var(--ease-out-soft);
+}
+@media (width >= 48rem) {
+  .preview-hover.preview-mirror {
+    box-shadow: -6px 6px 0 0 var(--color-rule);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  :is(.card-featured, .preview-hover) .card-visual {
+    transition: transform 300ms var(--ease-out-soft);
+  }
+  @media (hover: hover) {
+    .card-featured:hover,
+    .preview-hover:hover {
+      translate: -4px -4px;
+      box-shadow: 10px 10px 0 0 var(--color-rule);
+    }
+  }
+  @media (hover: hover) and (width >= 48rem) {
+    .preview-hover.preview-mirror:hover {
+      translate: 4px -4px;
+      box-shadow: -10px 10px 0 0 var(--color-rule);
+    }
+  }
+  :is(.card-featured, .preview-hover):is(:hover, :focus-within, [data-active]) .card-visual {
+    transform: scale(1.03) translateY(-2px);
+  }
+  :is(.card-featured, .preview-hover):is(:hover, :focus-within, [data-active]) [data-grow="x"] {
+    animation: card-bar-x 560ms steps(7, end) calc(var(--i, 0) * 90ms) both;
+  }
+  :is(.card-featured, .preview-hover):is(:hover, :focus-within, [data-active]) [data-grow="y"] {
+    animation: card-bar-y 560ms steps(7, end) calc(var(--i, 0) * 70ms) both;
+  }
+  :is(.card-featured, .preview-hover):is(:hover, :focus-within, [data-active]) [data-card-row] {
+    animation: card-row 420ms var(--ease-out-soft) calc(var(--i, 0) * 90ms) both;
+  }
+  :is(.card-featured, .preview-hover):is(:hover, :focus-within, [data-active]) .marker-y::before {
+    animation: card-marker 900ms steps(2, jump-none) 2;
+  }
+}
+@keyframes card-bar-x {
+  from {
+    transform: scaleX(0.12);
+  }
+}
+@keyframes card-bar-y {
+  from {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes card-row {
+  from {
+    opacity: 0.4;
+    transform: translateX(-8px);
+  }
+}
+@keyframes card-marker {
+  50% {
+    opacity: 0;
+  }
+}
+
 @keyframes grow-bar {
   from {
     scale: var(--grow-from, 0 1);
@@ -516,41 +1056,45 @@ html:has(#mobile-menu[open]) {
 }
 
 /*
- * Contact form (components/forms/InquiryForm.tsx). While a brief is sending, a small ring spins in
- * the button beside "Sending…". The success mark is only rendered once the server has confirmed
- * the brief with a reference: its circle draws (600ms), then the tick (420ms). Reduced motion: the
- * ring holds still and the mark appears drawn.
+ * Contact form (components/forms/InquiryForm.tsx): a square spinner while sending, and the
+ * "Inquiry sent!" message window pops in once the server confirms the brief.
  */
 .form-spinner {
-  width: 1rem;
-  height: 1rem;
+  width: 0.875rem;
+  height: 0.875rem;
   flex-shrink: 0;
-  border: 2px solid rgb(255 255 255 / 0.25);
-  border-top-color: currentColor;
-  border-radius: 9999px;
-  animation: form-spin 700ms linear infinite;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: form-spin 700ms steps(8) infinite;
 }
 @keyframes form-spin {
   to {
     rotate: 1turn;
   }
 }
+.popup-in {
+  animation: popup-in 260ms steps(4) both;
+}
+@keyframes popup-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
 .success-mark {
   fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
 }
-.success-mark circle {
-  stroke: color-mix(in srgb, var(--color-success-fg) 45%, transparent);
-  stroke-width: 2;
-  stroke-dasharray: 1;
-  animation: draw-stroke 600ms var(--ease-out-soft) both;
+.success-mark rect {
+  stroke: var(--color-line-strong);
+  stroke-width: 3;
 }
 .success-mark path {
-  stroke: var(--color-success-fg);
-  stroke-width: 3;
+  stroke: currentColor;
+  stroke-width: 4;
   stroke-dasharray: 1;
-  animation: draw-stroke 420ms var(--ease-out-soft) 380ms both;
+  animation: draw-stroke 420ms steps(6) 200ms both;
 }
 @keyframes draw-stroke {
   from {
@@ -558,32 +1102,23 @@ html:has(#mobile-menu[open]) {
   }
 }
 @media (forced-colors: active) {
-  .success-mark circle,
+  .success-mark rect,
   .success-mark path {
     stroke: CanvasText;
   }
 }
 
-/*
- * Magnetic buttons (components/motion/PointerEffects.tsx, fine pointer only): the script sets a
- * small transform toward the pointer (at most 6 × 4px); it eases back when the pointer leaves. The
- * button's own transitions are repeated because this declaration replaces its transition list.
- */
+/* Magnetic buttons (components/motion/PointerEffects.tsx, fine pointer only). */
 [data-magnetic] {
   transition:
-    background-color 150ms ease-out,
-    border-color 150ms ease-out,
-    color 150ms ease-out,
-    scale 150ms ease-out,
-    box-shadow 150ms ease-out,
-    translate 150ms ease-out,
+    background-color 120ms ease-out,
+    color 120ms ease-out,
+    box-shadow 120ms ease-out,
+    translate 120ms ease-out,
     transform 280ms var(--ease-out-soft);
 }
 
-/*
- * Route transitions (components/motion/PageTransition.tsx). The overlay never blocks clicks; the
- * old page leaves quickly, the new one rises in just after.
- */
+/* Route transitions (components/motion/PageTransition.tsx). */
 ::view-transition {
   pointer-events: none;
 }
@@ -596,7 +1131,6 @@ html:has(#mobile-menu[open]) {
 ::view-transition-new(.page-enter) {
   animation: page-in 320ms var(--ease-out-soft) 80ms both;
 }
-/* The header is its own layer, so it stays solid and on top while pages swap beneath it. */
 ::view-transition-group(site-nav) {
   z-index: 10;
   animation: none;
@@ -629,11 +1163,9 @@ html:has(#mobile-menu[open]) {
 }
 
 /*
- * Mobile menu (components/layout/MobileMenu.tsx), below 768px only: a full-screen flat sheet.
- * Opening: the backdrop fades in while the sheet slides in from the right; the top row, each link
- * (50ms apart), the contact action and the footer fade in after it. Closing (MobileMenu sets
- * data-closing, waits 300ms, then closes the dialog) plays the same in reverse. Only opacity and
- * transforms animate. Reduced motion: no movement.
+ * Mobile menu (components/layout/MobileMenu.tsx), below 1024px: a full-screen deep-purple sheet that
+ * slides in from the right; links follow 50ms apart. Closing plays it in reverse (MobileMenu sets
+ * data-closing, waits 300ms, then closes). Reduced motion: no movement.
  */
 #mobile-menu {
   position: fixed;
@@ -653,7 +1185,7 @@ html:has(#mobile-menu[open]) {
   justify-content: flex-end;
 }
 #mobile-menu::backdrop {
-  background: rgb(5 4 8 / 0.66);
+  background: rgb(5 3 11 / 0.7);
   opacity: 1;
   transition: opacity 240ms ease;
 }
@@ -676,7 +1208,7 @@ html:has(#mobile-menu[open]) {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 1.25rem max(2rem, env(safe-area-inset-bottom));
-  background: var(--color-surface);
+  background: var(--color-deep);
   translate: 0 0;
   transition: translate 400ms var(--ease-out-soft);
   will-change: translate;
@@ -734,12 +1266,11 @@ html:has(#mobile-menu[open]) {
 #mobile-menu[open] [data-menu-foot] {
   animation-delay: 400ms;
 }
-/* Outranks the staggered delays above, so every item leaves at once. */
 #mobile-menu[open][data-closing] :is(nav li:nth-child(n), [data-menu-cta], [data-menu-foot]) {
   animation: menu-out 160ms ease-in both;
 }
 
-/* Menu icon: three 2px lines in an 18×14 box; open, the outer lines meet in the middle, then turn. */
+/* Menu icon: three 2px square lines in an 18×14 box; open, the outer lines meet and turn. */
 .menu-icon {
   position: relative;
   display: inline-block;
@@ -752,9 +1283,7 @@ html:has(#mobile-menu[open]) {
   left: 0;
   width: 100%;
   height: 2px;
-  border-radius: 1px;
   background: currentColor;
-  /* Closing back to lines: turn first, then spread. */
   transition:
     rotate 180ms ease,
     translate 220ms var(--ease-out-soft) 140ms,
@@ -771,7 +1300,6 @@ html:has(#mobile-menu[open]) {
   bottom: 0;
 }
 :is([data-state="open"], #mobile-menu[open]:not([data-closing]) button) > .menu-icon > span {
-  /* Opening into an X: meet in the middle first, then turn. */
   transition:
     translate 160ms ease,
     opacity 120ms ease,
@@ -796,7 +1324,6 @@ html:has(#mobile-menu[open]) {
   translate: 0 -6px;
   rotate: -45deg;
 }
-/* The Close button's icon is first drawn as lines, then morphs once the panel is moving. */
 @starting-style {
   #mobile-menu[open] button > .menu-icon > span {
     translate: 0 0;
@@ -820,48 +1347,5 @@ html:has(#mobile-menu[open]) {
   }
   #mobile-menu :is([data-menu-top], nav li, [data-menu-cta], [data-menu-foot]) {
     animation: none !important;
-  }
-}
-
-/*
- * Linked cards and rows: on hover the hairline strengthens and the fill steps up one surface; on
- * keyboard focus the card shows the lavender focus ring. No lift, no glow. Hover only applies on
- * devices that can hover, so phones keep their tap feedback (see the touch rules above).
- */
-.card-interactive {
-  transition:
-    border-color 150ms var(--ease-out-soft),
-    background-color 150ms var(--ease-out-soft);
-}
-@media (hover: hover) {
-  .card-interactive:hover {
-    border-color: var(--color-line-strong);
-    background-color: var(--color-raised);
-  }
-}
-
-/*
- * Featured cards (homepage prototypes): the one place a card carries the hard offset shadow. On
- * hover it lifts 2px up-left and the shadow grows to match, so the card's footprint stays put.
- * Reduced motion keeps the shadow change without the lift.
- */
-.card-featured {
-  border-color: var(--color-line-strong);
-  box-shadow: var(--shadow-hard-card);
-  transition:
-    border-color 150ms var(--ease-out-soft),
-    background-color 150ms var(--ease-out-soft),
-    box-shadow 200ms var(--ease-out-soft),
-    translate 200ms var(--ease-out-soft);
-}
-@media (hover: hover) {
-  .card-featured:hover {
-    box-shadow: var(--shadow-hard-card-hover);
-    translate: -2px -2px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .card-featured:hover {
-    translate: none;
   }
 }

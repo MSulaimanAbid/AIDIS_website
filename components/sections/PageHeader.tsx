@@ -87,11 +87,11 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <Stage labelledBy="page-title" className={className}>
+    <Stage labelledBy="page-title" tone="deep" className={className}>
       {/* minmax(0, 1fr): a wide illustration can never push the text column past the screen. */}
       <div
         className={cn(
-          "grid grid-cols-[minmax(0,1fr)] gap-12",
+          "grid grid-cols-[minmax(0,1fr)] gap-8 md:gap-12",
           !!visual &&
             cn(
               splits[split],
@@ -100,7 +100,7 @@ export function PageHeader({
             ),
         )}
       >
-        <div className="stage-stagger flex min-w-0 flex-col items-start gap-6">
+        <div className="stage-stagger flex min-w-0 flex-col items-start gap-5 md:gap-6">
           {breadcrumb && <Breadcrumb items={breadcrumb} />}
           {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
           <h1
@@ -115,7 +115,8 @@ export function PageHeader({
         {visual && (
           <div
             className={cn(
-              "min-w-0 animate-rise [animation-delay:120ms]",
+              // Hidden on phones so the whole first screen fits (client request, 24 Dec 2026).
+              "min-w-0 animate-rise [animation-delay:120ms] max-md:hidden",
               visualDesktopOnly && "hidden lg:block",
             )}
           >

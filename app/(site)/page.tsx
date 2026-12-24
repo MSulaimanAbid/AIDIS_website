@@ -4,11 +4,10 @@ import { site } from "@/lib/site";
 import { Hero } from "@/components/sections/Hero";
 import {
   AboutStrip,
-  ClosingInvitation,
+  ContactSection,
   FeaturedPrototypes,
-  PilotProcess,
+  ProcessSection,
   ServicesSection,
-  TechStack,
 } from "@/components/sections/HomeSections";
 import { PageTransition } from "@/components/motion/PageTransition";
 
@@ -17,18 +16,15 @@ export const metadata: Metadata = pageMetadata({ description: site.summary, path
 export default function Home() {
   return (
     <PageTransition>
-      {/* Seven sections (client decision, Dec 2026): first screen with the tagline and an excerpt
-          of the order review prototype, the five services, the three prototypes as featured
-          cards, how a paid pilot works, the tools AIDIS builds with, AIDIS in brief, and one
-          invitation. Everything shown already exists elsewhere on the site; nothing is new copy
-          about clients or results. */}
+      {/* A focused landing page: hero, then short previews that lead to the dedicated pages
+          (services, featured projects, how we work, about AIDIS) and a call to the Contact page.
+          Headings follow the concept video; names, descriptions and facts are the approved ones. */}
       <Hero />
       <ServicesSection />
       <FeaturedPrototypes />
-      <PilotProcess headingId="home-pilot-title" track />
-      <TechStack />
+      <ProcessSection />
       <AboutStrip />
-      <ClosingInvitation />
+      <ContactSection />
     </PageTransition>
   );
 }

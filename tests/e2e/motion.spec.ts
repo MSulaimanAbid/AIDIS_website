@@ -42,7 +42,7 @@ test.describe("scroll reveal", () => {
     await page.goto("/about?motion=1");
     await expect(page.locator("html")).toHaveClass(/\breveal-live\b/);
     // "How we work": three principles, far below the first screen.
-    const list = page.locator('[data-reveal="stagger"]').last();
+    const list = page.locator('section[aria-labelledby="approach-title"] [data-reveal="stagger"]');
     const items = list.locator("> *");
     await expect(items).toHaveCount(3);
     expect(await opacity(items.first())).toBe(0);
@@ -126,12 +126,25 @@ test.describe("scroll reveal before hydration", () => {
 });
 
 /*
- * Nothing on the homepage loops (the drifting glows, breathing and travelling dots and the SMIL
- * dot network were removed in the Dec 2026 redesign): once the first screen has settled and the
- * page has been scrolled through, no animation repeats forever.
+ * Only the concept video's three small hero loops repeat on the homepage: the tagline's blinking
+ * block cursor, the twinkling sparkles and the dot travelling along the retro computer's pipeline.
+ * Everything else plays once. With reduced motion nothing repeats.
  */
-test("the homepage runs no endless animations", async ({ page }, info) => {
+test("the homepage repeats only its three small hero loops", async ({ page }, info) => {
   test.skip(!["desktop", "mobile"].includes(info.project.name), "behaviour runs on Chromium");
+  const endless = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations === Infinity)
+        .map((a) => {
+          const target = (a.effect as KeyframeEffect | null)?.target as Element | null;
+          return {
+            name: (a as CSSAnimation).animationName ?? a.id,
+            inHero: !!target?.closest("section[aria-labelledby='hero-title']"),
+          };
+        }),
+    );
   await page.goto("/?motion=1");
   await page.waitForLoadState("load");
   await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
@@ -139,22 +152,25 @@ test("the homepage runs no endless animations", async ({ page }, info) => {
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await page.waitForTimeout(300);
 
-  const endless = await page.evaluate(() =>
-    document
-      .getAnimations()
-      .filter((a) => a.effect?.getComputedTiming().iterations === Infinity)
-      .map((a) => {
-        const effect = a.effect as KeyframeEffect | null;
-        const target = effect?.target;
-        const name = (a as CSSAnimation).animationName ?? a.id;
-        return `${target?.tagName ?? "?"}.${target?.getAttribute("class") ?? ""}${effect?.pseudoElement ?? ""} ${name}`;
-      }),
-  );
-  expect(endless).toEqual([]);
-  // SMIL timelines are not in getAnimations(); none are left either.
+  const loops = await endless();
+  const names = new Set(loops.map((l) => l.name));
+  if (info.project.name === "mobile") {
+    // Phones hide the retro computer (first screen fits), so only the cursor may remain.
+    expect([...names].every((n) => ["cursor-blink", "sparkle-twinkle"].includes(n))).toBe(true);
+    expect(names.has("cursor-blink")).toBe(true);
+  } else {
+    expect(names).toEqual(new Set(["cursor-blink", "sparkle-twinkle", "pipe-dot"]));
+  }
+  expect(loops.every((l) => l.inHero)).toBe(true);
+  // SMIL timelines are not in getAnimations(); there are none.
   await expect(
     page.locator("svg animate, svg animateMotion, svg animateTransform, svg set"),
   ).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?motion=1");
+  await page.waitForLoadState("load");
+  expect(await endless()).toEqual([]);
 });
 
 test.describe("scroll reveal without JavaScript", () => {
@@ -170,10 +186,9 @@ test.describe("scroll reveal without JavaScript", () => {
 });
 
 /*
- * Header navigation from 768px (unslop redesign, Dec 2026): Home / About / Services / Work inline,
- * no capsule and no sliding pill. The current section carries aria-current="page" and the
- * signature 2px lavender marker bar under its label (a ::before that is only opaque on the current
- * link); on /contact the contact action is the current item instead.
+ * Header navigation from 1024px (retro redesign, Dec 2026; Contact left the bar on 24 Dec):
+ * Home / About / Services / Work inline, no capsule and no sliding pill. The current page carries aria-current="page" and
+ * a 3px lavender bar under its label (a ::before that is only opaque on the current link).
  */
 test.describe("current page marker", () => {
   test.beforeEach(({}, info) => {
@@ -201,7 +216,7 @@ test.describe("current page marker", () => {
       .poll(() => markers(page))
       .toEqual(["Home - 0", "About - 0", "Services page 1", "Work - 0"]);
 
-    // A 2px lavender bar, drawn for real (not just a colour change on the label).
+    // A 3px lavender bar, drawn for real (not just a colour change on the label).
     const bar = await page
       .getByRole("banner")
       .getByRole("link", { name: "Services", exact: true })
@@ -210,7 +225,7 @@ test.describe("current page marker", () => {
         return { content: s.content, height: s.height, colour: s.backgroundColor };
       });
     expect(bar.content).not.toBe("none");
-    expect(bar.height).toBe("2px");
+    expect(bar.height).toBe("3px");
     expect(bar.colour).toBe("rgb(185, 154, 255)"); // #B99AFF
 
     const header = page.getByRole("banner");
@@ -226,8 +241,8 @@ test.describe("current page marker", () => {
       .poll(() => markers(page))
       .toEqual(["Home page 1", "About - 0", "Services - 0", "Work - 0"]);
 
-    // On /contact the header's contact action is the current item; no nav link is.
-    const cta = header.getByRole("link", { name: "Discuss a project" });
+    // On /contact the header's "Start a project" action is current and no nav link is.
+    const cta = header.getByRole("link", { name: "Start a project" });
     await expect(cta).not.toHaveAttribute("aria-current");
     await cta.click();
     await expect(page).toHaveURL(/\/contact$/);
@@ -322,7 +337,7 @@ test.describe("page transitions", () => {
     await expect(page).toHaveURL(/\/services$/);
     await expect(page.locator("h1:visible")).toHaveText("Five ways we help your team work smarter");
     await page.goBack();
-    await expect(page.locator("h1:visible")).toHaveText(/Your Business\.\s*Smarter with AI\./);
+    await expect(page.locator("h1:visible")).toHaveText(/We build\s*intelligent\s*software\./);
     await page.goForward();
     await expect(page).toHaveURL(/\/services$/);
     await expect(nav.getByRole("link", { name: "Services", exact: true })).toHaveAttribute(
@@ -338,5 +353,97 @@ test.describe("page transitions", () => {
     await page.getByRole("banner").getByRole("link", { name: "About", exact: true }).click();
     await expect(page.locator("h1:visible")).toHaveText("AIDIS");
     for (const a of await pageAnimations(page)) expect(a.endsWith(" 0")).toBe(true);
+  });
+});
+
+/*
+ * "From first call to launch" (24 Dec 2026): the timeline lights up each time it scrolls into
+ * view, resets only once it has fully left the viewport, and replays from either direction.
+ */
+test.describe("process timeline replays", () => {
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name !== "desktop" && info.project.name !== "mobile", "Chromium");
+  });
+
+  test("lights on entry, resets after leaving, replays scrolling down and up", async ({ page }) => {
+    await page.goto("/");
+    const timeline = page.locator(".timeline");
+    const scrollTo = (y: number | "timeline" | "bottom") =>
+      page.evaluate((target) => {
+        const el = document.querySelector(".timeline")!;
+        const top =
+          target === "timeline"
+            ? el.getBoundingClientRect().top + window.scrollY - 200
+            : target === "bottom"
+              ? document.documentElement.scrollHeight
+              : target;
+        window.scrollTo({ top, behavior: "instant" });
+      }, y);
+
+    await expect(timeline).not.toHaveAttribute("data-lit");
+    await scrollTo("timeline");
+    await expect(timeline).toHaveAttribute("data-lit", "");
+    // Still visible: never restarts.
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(200);
+    await expect(timeline).toHaveAttribute("data-lit", "");
+
+    await scrollTo(0); // away (above)
+    await expect(timeline).not.toHaveAttribute("data-lit");
+    await scrollTo("timeline"); // back, scrolling down
+    await expect(timeline).toHaveAttribute("data-lit", "");
+
+    await scrollTo("bottom"); // away (below)
+    await expect(timeline).not.toHaveAttribute("data-lit");
+    await scrollTo("timeline"); // back, scrolling up
+    await expect(timeline).toHaveAttribute("data-lit", "");
+  });
+
+  test("with reduced motion every step is lit from the start", async ({ browser }) => {
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.locator(".timeline")).toHaveAttribute("data-lit", "");
+    await context.close();
+  });
+});
+
+/* Featured project cards: hover (or keyboard focus) animates the preview inside the card. */
+test.describe("featured card motion", () => {
+  test("hover lifts the card and replays its bars and rows", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "mouse hover, Chromium");
+    await page.goto("/");
+    const card = page.locator(".card-featured").first();
+    await card.scrollIntoViewIfNeeded();
+    const bar = card.locator("[data-grow]").first();
+    const row = card.locator("[data-card-row]").first();
+    await expect(bar).toHaveCSS("animation-name", "none");
+    await card.hover();
+    await expect(bar).toHaveCSS("animation-name", "card-bar-x");
+    await expect(row).toHaveCSS("animation-name", "card-row");
+    await expect(card).toHaveCSS("translate", "-4px -4px");
+  });
+
+  test("keyboard focus plays the same motion", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "Chromium");
+    await page.goto("/");
+    const card = page.locator(".card-featured").first();
+    await card.getByRole("link").focus();
+    await expect(card.locator("[data-grow]").first()).toHaveCSS("animation-name", "card-bar-x");
+  });
+
+  test("touch screens play it when a card scrolls into view", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "touch, Chromium");
+    await page.goto("/");
+    const card = page.locator(".card-featured").first();
+    await expect(card).not.toHaveAttribute("data-active");
+    await card.scrollIntoViewIfNeeded();
+    await page.evaluate(() =>
+      document.querySelector(".card-featured")!.scrollIntoView({ block: "center" }),
+    );
+    await expect(card).toHaveAttribute("data-active", "");
+    await expect(card.locator("[data-grow]").first()).toHaveCSS("animation-name", "card-bar-x");
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(card).not.toHaveAttribute("data-active");
   });
 });

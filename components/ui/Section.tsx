@@ -1,15 +1,19 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { SectionTag } from "./Window";
+
+export type SectionTone = "night" | "deep";
 
 /**
- * Page section on the shared rhythm (globals.css [data-rhythm]: 64px between sections on phones,
- * 80px from 768px, 96px from 1024px), labelled by its heading for landmark navigation. Its content
- * fades and rises 8px into place the first time it scrolls into view (RevealObserver).
- * `tone` is accepted for older callers and no longer changes the fill.
+ * Page section on the shared rhythm (globals.css [data-rhythm]), labelled by its heading for
+ * landmark navigation. `tone="deep"` makes it a full-width deep-purple band (concept video: the
+ * sections alternate between near-black and deep purple). Its content fades and rises into place
+ * the first time it scrolls into view (RevealObserver).
  */
 export function Section({
   id,
   labelledBy,
+  tone,
   className,
   innerClassName,
   reveal = true,
@@ -17,15 +21,27 @@ export function Section({
 }: {
   id?: string;
   labelledBy?: string;
-  tone?: "light" | "tinted" | "deep";
+  /** Older callers pass "light" or "tinted"; only "deep" (and "night") change the fill. */
+  tone?: SectionTone | "light" | "tinted";
   className?: string;
   innerClassName?: string;
   /** Turn the scroll reveal off (e.g. when the content reveals its own parts). */
   reveal?: boolean;
   children: ReactNode;
 }) {
+  const band = tone === "deep" || tone === "night";
   return (
-    <section id={id} aria-labelledby={labelledBy} data-rhythm className={className}>
+    <section
+      id={id}
+      aria-labelledby={labelledBy}
+      data-rhythm
+      data-tone={band ? tone : undefined}
+      className={cn(
+        tone === "deep" && "screen-grid on-deep",
+        tone === "night" && "on-night",
+        className,
+      )}
+    >
       <div className={cn("container-site", innerClassName)} data-reveal={reveal ? "" : undefined}>
         {children}
       </div>
@@ -33,12 +49,9 @@ export function Section({
   );
 }
 
-/**
- * Quiet DM Mono line above a heading, for context the heading does not already give (a count, a
- * category). Sentence case, never uppercase.
- */
+/** The small pixel label above a heading ("What we do"). */
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("font-mono text-meta text-faint", className)}>{children}</p>;
+  return <SectionTag className={className}>{children}</SectionTag>;
 }
 
 /**
@@ -72,8 +85,8 @@ export function SectionHeading({
         className,
       )}
     >
-      {eyebrow && <Eyebrow className="-mb-1">{eyebrow}</Eyebrow>}
-      <h2 id={id} className={cn("max-w-[40rem] text-h2 text-ink", titleClassName)}>
+      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+      <h2 id={id} className={cn("max-w-[48rem] text-h2 text-ink", titleClassName)}>
         {title}
       </h2>
       {intro && <p className="measure text-body text-muted md:text-lead">{intro}</p>}

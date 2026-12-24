@@ -13,8 +13,7 @@ const columnClasses = {
 
 /**
  * Short items (title + text, optional icon) on top hairlines: side by side from the `columns`
- * breakpoint, stacked rows below it. No cards and no icon tiles; an icon, when given, is 18px in
- * the secondary text colour. Used for audiences, problems solved, deliverables and similar.
+ * breakpoint, stacked rows below it. An icon, when given, sits in a small purple pixel tile. Used for audiences, problems solved, deliverables and similar.
  */
 export function FeatureGrid({
   items,
@@ -47,8 +46,15 @@ export function FeatureGrid({
             stacked,
           )}
         >
-          <div className="flex items-start gap-3">
-            {item.icon && <Icon name={item.icon} className="mt-1 size-4.5 shrink-0 text-muted" />}
+          <div className="flex items-center gap-3">
+            {item.icon && (
+              <span
+                aria-hidden="true"
+                className="inline-flex size-8 shrink-0 items-center justify-center border-2 border-outline bg-titlebar text-cream"
+              >
+                <Icon name={item.icon} className="size-4" />
+              </span>
+            )}
             <H className="text-h3 text-ink">{item.title}</H>
           </div>
           <div className="measure text-muted">{item.text}</div>

@@ -13,6 +13,10 @@ import { Section, SectionHeading } from "@/components/ui/Section";
 import { serviceExcerpts } from "@/components/visuals/DemoExcerpts";
 import { serviceVisuals, WebStoreVisual } from "@/components/visuals/ServiceVisuals";
 import { getService, services } from "@/content/services";
+import { getPublishedProject, projectHref } from "@/content/projects";
+import { Steps } from "@/components/blocks/Steps";
+import { pilotSteps } from "@/components/sections/HomeSections";
+import { CardBar, WindowBar } from "@/components/ui/Window";
 import { PageTransition } from "@/components/motion/PageTransition";
 
 /*
@@ -51,9 +55,9 @@ function ListIcon({ name, className }: { name: IconName; className: string }) {
 }
 
 /*
- * Service page (unslop redesign, Dec 2026): first screen with what we build · the problem it
- * solves · the example (the prototype's result, or the live demo for Automation) · what you
- * receive · other services · the paid-pilot invitation.
+ * Service page (retro redesign, Dec 2026): first screen with what we build · the problem it
+ * solves · how we approach it · what we build, in detail · the project example (the prototype's
+ * result, or the live demo for Automation) · what you receive · other services · the paid pilot.
  */
 export default async function ServicePage({ params }: PageProps<"/services/[slug]">) {
   const service = getService((await params).slug);
@@ -62,10 +66,12 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
   const Visual = serviceVisuals[service.slug];
   const Excerpt = serviceExcerpts[service.slug];
   const hasDemo = service.demo === "order-review";
+  const related = service.relatedProject ? getPublishedProject(service.relatedProject) : undefined;
 
   return (
     <PageTransition>
-      {/* 1. First screen: where the page sits, name, benefit, what we build, actions, visual. */}
+      {/* 1. First screen: where the page sits, name, benefit, actions, visual. ("What we build"
+          has its own section below, so the first screen fits without scrolling.) */}
       <PageHeader
         breadcrumb={[{ label: "Services", href: "/services" }, { label: service.title }]}
         split="wide"
@@ -90,17 +96,6 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
           </div>
         }
       >
-        <div className="w-full">
-          <h2 className="text-small font-medium text-ink">What we build</h2>
-          <ul className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
-            {service.provides.map((p) => (
-              <li key={p.title} className="flex gap-3 text-ink">
-                {p.icon && <ListIcon name={p.icon} className="size-4.5 text-muted" />}
-                {p.title}
-              </li>
-            ))}
-          </ul>
-        </div>
         <HeaderActions>
           <ButtonLink href={service.ctaHref} variant="primary" size="lg">
             {service.ctaLabel}
@@ -115,47 +110,79 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
         </HeaderActions>
       </PageHeader>
 
-      {/*
-       * 2. The business problem: the question and explanation, then the three problems on
-       * hairlines: stacked on phones, three across from 768px, a column beside the question from
-       * 1280px (at 1024px the half-width question would run to six lines).
-       */}
+      {/* 2. The business problem: the question, then its problems as small dark windows. */}
       <Section labelledBy="problem-title">
-        <div className="grid gap-8 md:gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-16">
-          <div className="flex flex-col gap-6">
-            <SectionHeading
-              id="problem-title"
-              eyebrow="The problem it solves"
-              title={service.openingQuestion}
-            />
-            <p className="measure text-body text-muted">{service.explanation}</p>
-          </div>
-          <ul
-            data-reveal="stagger"
-            className="grid md:grid-cols-3 md:gap-x-8 xl:flex xl:flex-col xl:gap-0"
-          >
-            {service.problems.map((p) => (
-              <li
-                key={p.title}
-                className="border-t border-line py-6 last:border-b md:pb-0 md:last:border-b-0 xl:pb-6 xl:last:border-b"
-              >
-                <h3 className="text-label font-medium text-ink">{p.title}</h3>
+        <SectionHeading
+          id="problem-title"
+          eyebrow="The problem it solves"
+          title={service.openingQuestion}
+        />
+        <ul data-reveal="stagger" className={`${afterHeading} grid gap-6 md:grid-cols-3`}>
+          {service.problems.map((p) => (
+            <li key={p.title} className="window flex flex-col on-panel">
+              <WindowBar />
+              <div className="p-5">
+                <h3 className="text-label font-bold text-ink">{p.title}</h3>
                 <p className="mt-2 text-muted">{p.text}</p>
-              </li>
-            ))}
-          </ul>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      {/* 3. How AIDIS approaches it: the service's own explanation, then the paid-pilot steps. */}
+      <Section tone="deep" labelledBy="approach-title">
+        <div className="grid gap-8 md:gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+          <SectionHeading
+            id="approach-title"
+            eyebrow="How we approach it"
+            title={`How we work on ${service.shortName}`}
+            intro={service.explanation}
+          />
+          <Steps layout="column" steps={pilotSteps} />
         </div>
       </Section>
 
-      {/* 3. The example: the prototype's result, the live demo, or the store illustration. */}
+      {/* 4. What we build: each deliverable with its description, as cream windows. */}
+      <Section labelledBy="build-title">
+        <SectionHeading id="build-title" eyebrow="What the service does" title="What we build" />
+        <ul
+          data-reveal="stagger"
+          className={`${afterHeading} grid gap-6 sm:grid-cols-2 xl:grid-cols-4`}
+        >
+          {service.provides.map((p) => (
+            <li key={p.title} className="window flex flex-col on-cream">
+              <CardBar />
+              <div className="flex flex-col gap-3 p-5">
+                <span
+                  aria-hidden="true"
+                  className="flex size-10 items-center justify-center border-2 border-outline bg-titlebar text-cream"
+                >
+                  <Icon name={p.icon} className="size-5" />
+                </span>
+                <h3 className="text-h3 text-ink">{p.title}</h3>
+                <p className="text-small text-muted">{p.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      {/* 5. The example: the prototype's result, the live demo, or the store illustration. */}
       <Section id="example" labelledBy="example-title" className="scroll-mt-20">
         <div className="grid gap-8 md:gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-16">
           <div className="lg:sticky lg:top-32">
             <SectionHeading
               id="example-title"
+              eyebrow="Project example"
               title="What this can look like"
               intro={service.example}
             />
+            {related && (
+              <TextLink href={projectHref(related.slug)} standalone className="mt-4">
+                Read about {related.title}
+              </TextLink>
+            )}
           </div>
 
           {hasDemo && <OrderReview headingLevel="h3" />}
@@ -176,7 +203,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
         </div>
       </Section>
 
-      {/* 4. What you receive, what you provide, what is not included: three hairline columns. */}
+      {/* 6. What you receive, what you provide, what is not included: three hairline columns. */}
       <Section labelledBy="deliverables-title">
         <SectionHeading id="deliverables-title" title="What you receive" />
         <div className={`${afterHeading} grid gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-12`}>
@@ -218,7 +245,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
         </div>
       </Section>
 
-      {/* 5. The other four services as plain links. */}
+      {/* 7. The other four services as plain links. */}
       <nav aria-labelledby="other-services-title" data-rhythm>
         <div
           data-reveal=""
@@ -231,7 +258,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
         </div>
       </nav>
 
-      {/* 6. Invitation to a paid pilot. */}
+      {/* 8. Invitation to a paid pilot. */}
       <CtaPanel
         id="pilot-cta-title"
         variant="row"

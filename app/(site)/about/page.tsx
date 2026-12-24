@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Fragment } from "react";
 import { pageMetadata } from "@/lib/metadata";
 import { FeatureGrid } from "@/components/blocks/FeatureGrid";
 import { CtaPanel } from "@/components/blocks/CtaPanel";
 import { HeaderActions, PageHeader } from "@/components/sections/PageHeader";
 import { ButtonLink, TextLink } from "@/components/ui/Button";
 import { Section, SectionHeading } from "@/components/ui/Section";
+import { serviceIcons } from "@/components/blocks/service-icons";
+import { DevKeyboard, StudioCard } from "@/components/sections/StudioSections";
+import { CardAction, stretchedLinkClasses } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
+import { CardRail } from "@/components/ui/CardRail";
+import { CardBar } from "@/components/ui/Window";
 import { serviceHref, services } from "@/content/services";
 import { primaryAction, site } from "@/lib/site";
 import { PageTransition } from "@/components/motion/PageTransition";
@@ -19,57 +24,6 @@ export const metadata: Metadata = pageMetadata({
 
 /** Heading spacing to the content: 32px on phones, 40px from 768px, 48px from 1024px. */
 const afterHeading = "mt-8 md:mt-10 lg:mt-12";
-
-/**
- * Approved company facts only (location, services, tools), as a definition list on hairlines: the
- * term on the left from 768px, the fact beside it.
- */
-function StudioFacts() {
-  const row =
-    "grid gap-2 border-t border-line py-6 md:grid-cols-[12rem_minmax(0,1fr)] md:gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,9fr)]";
-  const term = "text-small text-muted md:pt-0.5";
-  return (
-    <dl data-reveal="stagger" className={afterHeading}>
-      <div className={row}>
-        <dt className={term}>Based in</dt>
-        <dd className="text-body-lg text-ink">{site.location}</dd>
-      </div>
-      <div className={row}>
-        <dt className={term}>Services</dt>
-        <dd className="text-body-lg text-ink">
-          {/* Lines break between names, never inside one. */}
-          {services.map((s, i) => (
-            <Fragment key={s.slug}>
-              <span className="whitespace-nowrap">
-                <Link
-                  href={serviceHref(s.slug)}
-                  className="underline decoration-line-strong decoration-1 underline-offset-4 transition-colors duration-150 hover:text-lavender hover:decoration-lavender/40"
-                >
-                  {s.title}
-                </Link>
-                {i < services.length - 1 && ","}
-              </span>{" "}
-            </Fragment>
-          ))}
-        </dd>
-      </div>
-      <div className={`${row} border-b`}>
-        <dt className={term}>Development tools</dt>
-        <dd className="font-mono text-body text-ink">
-          {/* "Python / FastAPI / …": a line breaks after a slash, never before one. */}
-          {site.tools.map((tool, i) => (
-            <Fragment key={tool}>
-              <span className="whitespace-nowrap">
-                {tool}
-                {i < site.tools.length - 1 && " /"}
-              </span>{" "}
-            </Fragment>
-          ))}
-        </dd>
-      </div>
-    </dl>
-  );
-}
 
 /** Three working principles, drawn from the company profile's paid-pilot steps and deliverables. */
 const principles = [
@@ -86,6 +40,48 @@ const principles = [
     text: "Fee, timeline and exclusions are set before development; you receive the source files and instructions.",
   },
 ] as const;
+
+/**
+ * What AIDIS does: the five approved services, each with its company-profile summary and the
+ * things we build for it (the service pages' "What we build" items), as equal cream cards in one
+ * horizontal row that scrolls and snaps (CardRail).
+ */
+function Capabilities() {
+  return (
+    <CardRail label="AIDIS services" className={afterHeading}>
+      {services.map((s) => (
+        <li key={s.slug}>
+          <article className="window card-interactive relative flex h-full flex-col on-cream">
+            <CardBar />
+            <div className="flex flex-1 flex-col p-6 sm:p-7">
+              <span
+                aria-hidden="true"
+                className="flex size-11 shrink-0 items-center justify-center border-2 border-outline bg-cream-ink text-cream"
+              >
+                <Icon name={serviceIcons[s.slug]} className="size-5" />
+              </span>
+              <h3 className="mt-5 text-h3 text-ink">
+                <Link href={serviceHref(s.slug)} className={stretchedLinkClasses}>
+                  {s.title}
+                </Link>
+              </h3>
+              <p className="mt-3 text-small text-muted">{s.summary}</p>
+              <ul className="mt-5 flex flex-1 flex-col gap-2 border-t-2 border-dashed border-line-strong pt-5 text-small text-ink">
+                {s.provides.map((p) => (
+                  <li key={p.title} className="flex items-start gap-2.5">
+                    <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 bg-titlebar" />
+                    {p.title}
+                  </li>
+                ))}
+              </ul>
+              <CardAction className="mt-6">Learn more</CardAction>
+            </div>
+          </article>
+        </li>
+      ))}
+    </CardRail>
+  );
+}
 
 /** The three audiences named in the company profile, each with the part of the summary it fits. */
 const audiences = [
@@ -104,19 +100,23 @@ const audiences = [
 ] as const;
 
 // Team details are intentionally omitted until the founder approves them (roadmap Phase 0).
-// Structure: the type-led "AIDIS" and the summary · studio facts · who we help · how we work ·
-// a closing panel. Left-aligned throughout; no illustration (the page is about the studio).
+// Structure (refined 24 Dec 2026): the type-led "AIDIS", the summary and the studio card · what
+// AIDIS does (the five services in a scrolling row) · who we help · our approach · technology · a
+// closing panel. The studio-facts list and the process timeline (kept on the homepage) were removed.
 export default function AboutPage() {
   return (
     <PageTransition>
       <PageHeader
         title={site.name}
         titleSize="wordmark"
+        visual={<StudioCard />}
         intro={
           // The full name opens the description instead of the heading (Dec 2026 request).
+          // Kept short so the first screen fits: the summary up to the audiences it names (the
+          // rest is covered further down the page).
           <p className="max-w-[60ch]">
             {site.name} — {site.fullName}
-            {site.summary.replace(/^AIDIS/, "")}
+            {site.summary.replace(/^AIDIS/, "").replace(/ to simplify[^.]*\./, ".")}
           </p>
         }
       >
@@ -130,12 +130,17 @@ export default function AboutPage() {
         </HeaderActions>
       </PageHeader>
 
-      <Section labelledBy="facts-title">
-        <SectionHeading id="facts-title" title="What the studio builds" />
-        <StudioFacts />
+      <Section labelledBy="capabilities-title">
+        <SectionHeading
+          id="capabilities-title"
+          eyebrow="What AIDIS does"
+          title="Software and AI capabilities"
+          intro="Five services, each started on one workflow your team already runs."
+        />
+        <Capabilities />
       </Section>
 
-      <Section labelledBy="who-title">
+      <Section tone="deep" labelledBy="who-title">
         <SectionHeading
           id="who-title"
           eyebrow="Who we help"
@@ -163,7 +168,10 @@ export default function AboutPage() {
                 key={p.title}
                 className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 border-t border-line py-6 md:py-8"
               >
-                <span aria-hidden="true" className="pt-1 font-mono text-meta text-faint">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-9 items-center justify-center border-2 border-outline bg-lavender-fill pixel text-pixel text-lavender-ink shadow-px-sm"
+                >
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <div>
@@ -176,17 +184,23 @@ export default function AboutPage() {
         </div>
       </Section>
 
-      {/* Phones only (mobile brief, client decision): the first screen's action is far up there.
-          From 768px the page ends on "How we work", as before. */}
-      <div className="md:hidden">
-        <CtaPanel
-          id="about-cta-title"
-          variant="panel"
-          title="Start with one workflow"
-          text={<p>Send a brief description of the task and one example of the result you need.</p>}
-          action={primaryAction}
+      <Section tone="deep" labelledBy="stack-title">
+        <SectionHeading
+          id="stack-title"
+          eyebrow="Technology"
+          title="The tools we build with"
+          intro="The languages, frameworks and tools in the company profile."
         />
-      </div>
+        <DevKeyboard className={afterHeading} />
+      </Section>
+
+      <CtaPanel
+        id="about-cta-title"
+        variant="panel"
+        title="Start with one workflow"
+        text={<p>Send a brief description of the task and one example of the result you need.</p>}
+        action={primaryAction}
+      />
     </PageTransition>
   );
 }
