@@ -42,12 +42,16 @@ const titleSizes = {
   h1: "text-h1",
   /** About: the type-led "AIDIS", 72 / 96 / 112 / 128px. */
   wordmark: "text-wordmark",
+  /** Full-screen heroes (Home, Services, Work): the shared fluid hero size (globals.css). */
+  hero: "hero-title",
+  /** About's wordmark in a full-screen hero: capped by the screen height. */
+  "hero-wordmark": "text-wordmark hero-wordmark",
   /** A compact title for document pages and the 404: 36 / 44 / 40px. */
   compact: "text-h1 lg:text-[2.5rem] lg:leading-[3rem]",
 } as const;
 
 /** Text and visual columns from 1024px: `balanced` is 6/6, then 7/5 from 1280px; `wide` is 7/5. */
-const splits = {
+export const splits = {
   balanced: "lg:grid-cols-2 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
   wide: "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
 } as const;
@@ -68,6 +72,7 @@ export function PageHeader({
   alignTop = false,
   split = "balanced",
   titleSize = "h1",
+  fullScreen = false,
   className,
   children,
 }: {
@@ -83,15 +88,20 @@ export function PageHeader({
   alignTop?: boolean;
   split?: keyof typeof splits;
   titleSize?: keyof typeof titleSizes;
+  /**
+   * The shared full-screen hero (Home, About, Services, Work; globals.css .hero-screen). Below
+   * 1024px its visual fills the space left under the actions instead of being hidden.
+   */
+  fullScreen?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
   return (
-    <Stage labelledBy="page-title" tone="deep" className={className}>
+    <Stage labelledBy="page-title" tone="deep" fullScreen={fullScreen} className={className}>
       {/* minmax(0, 1fr): a wide illustration can never push the text column past the screen. */}
       <div
         className={cn(
-          "grid grid-cols-[minmax(0,1fr)] gap-8 md:gap-12",
+          "hero-grid grid grid-cols-[minmax(0,1fr)] gap-8 md:gap-12",
           !!visual &&
             cn(
               splits[split],
@@ -109,14 +119,25 @@ export function PageHeader({
           >
             {title}
           </h1>
-          {intro && <div className="measure text-lead text-muted">{intro}</div>}
+          {intro && (
+            <div
+              className={cn(
+                "measure text-lead text-muted",
+                fullScreen && "hero-lead xl:text-lead-lg",
+              )}
+            >
+              {intro}
+            </div>
+          )}
           {children}
         </div>
         {visual && (
           <div
             className={cn(
-              // Hidden on phones so the whole first screen fits (client request, 24 Dec 2026).
-              "min-w-0 animate-rise [animation-delay:120ms] max-md:hidden",
+              "min-w-0 animate-rise [animation-delay:120ms]",
+              // Full-screen heroes size the visual to the space left on small screens; the other
+              // first screens hide it on phones so they fit (client request, 24 Dec 2026).
+              fullScreen ? "hero-visual" : "max-md:hidden",
               visualDesktopOnly && "hidden lg:block",
             )}
           >

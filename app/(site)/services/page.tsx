@@ -185,6 +185,8 @@ export default function ServicesPage() {
     <PageTransition>
       {/* A focused first screen: the heading, one line and the two actions. The listing follows. */}
       <PageHeader
+        fullScreen
+        titleSize="hero"
         eyebrow="Services"
         title="Five ways we help your team work smarter"
         intro={<p>Each service starts with one workflow your team already runs.</p>}

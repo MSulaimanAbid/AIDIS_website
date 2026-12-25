@@ -680,8 +680,9 @@ test.describe("favicon", () => {
 });
 
 /*
- * First screens (24 Dec 2026): the whole hero fits the viewport. On phones the hero pictures are
- * hidden, so the heading, introduction and actions fit on their own.
+ * First screens: the whole hero fits the viewport. Home, About, Services and Work have full-screen
+ * heroes (25 Dec 2026): they fill the screen under the header and the next section starts below.
+ * The other pages hide their hero pictures on phones so the text fits on its own.
  */
 test.describe("first screen fits", () => {
   const firstScreens = [
@@ -710,6 +711,29 @@ test.describe("first screen fits", () => {
         return { all };
       });
       expect(m.all, `${route} at ${width}×${height}`).toBeLessThanOrEqual(height);
+    }
+  });
+
+  test("main pages have a full-screen hero with its picture", async ({ page }) => {
+    const { width, height } = page.viewportSize()!;
+    for (const route of ["/", "/about", "/services", "/work"]) {
+      await page.goto(route);
+      const m = await page.evaluate(() => {
+        const s = document.querySelector("main section")!;
+        const next = s.nextElementSibling ?? document.querySelector("main section ~ section");
+        const visual = s.querySelector(".hero-visual > *");
+        return {
+          hero: s.getBoundingClientRect().height,
+          nextTop: next ? next.getBoundingClientRect().top : Infinity,
+          visual: visual ? visual.getBoundingClientRect().height : -1,
+        };
+      });
+      const at = `${route} at ${width}×${height}`;
+      expect(Math.abs(m.hero - height), at).toBeLessThanOrEqual(2);
+      expect(m.nextTop, at).toBeGreaterThanOrEqual(height - 2);
+      // Services has no picture; the others show theirs on screens at least 740px tall (shorter
+      // ones may leave a picture out so the text and actions fit).
+      if (route !== "/services" && height >= 740) expect(m.visual, at).toBeGreaterThan(0);
     }
   });
 });

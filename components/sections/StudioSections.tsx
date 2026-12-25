@@ -67,13 +67,16 @@ export function StudioCard() {
     { term: "Starts with", detail: "A paid pilot on one workflow" },
   ];
   return (
-    <div className="relative mx-2 my-6 sm:mx-6">
+    // `hero-fit-19`: in the About hero below 1024px it shows only where the screen has room.
+    // Tighter on phones so it shares the first screen with the heading.
+    <div className="hero-fit-19 relative mx-2 my-3 sm:mx-6 sm:my-6">
       <Floppy className="-top-6 -left-5 -rotate-6" />
       <Floppy className="-right-4 -bottom-6 rotate-6" />
       <Window label="About this studio" className="relative shadow-px-lg">
-        <div className="p-5 sm:p-6">
-          <div className="flex items-center gap-4 border-b-2 border-outline pb-5">
-            <span className="relative block size-16 shrink-0 border-2 border-outline bg-deep p-2">
+        <div className="p-4 sm:p-6">
+          {/* Phones: the logo row is left out (the AIDIS heading sits right above the panel). */}
+          <div className="flex items-center gap-4 border-b-2 border-outline pb-4 max-sm:hidden sm:pb-5">
+            <span className="relative block size-12 shrink-0 border-2 border-outline bg-deep p-2 sm:size-16">
               <span className="relative block size-full">
                 <Image src={mark} alt="" fill sizes="48px" className="object-contain" />
               </span>
@@ -83,15 +86,18 @@ export function StudioCard() {
               <span className="pixel text-[0.625rem] leading-4 text-muted">{site.fullName}</span>
             </span>
           </div>
-          <dl className="mt-4 flex flex-col gap-3">
+          <dl className="flex flex-col gap-2.5 sm:mt-4 sm:gap-3">
             {facts.map((f) => (
-              <div key={f.term} className="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4">
+              <div
+                key={f.term}
+                className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4"
+              >
                 <dt className="pt-0.5 pixel text-pixel text-muted">{f.term}</dt>
                 <dd className="font-bold text-ink">{f.detail}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-5 border-t-2 border-dashed border-line-strong pt-4 pixel text-[0.625rem] leading-4 text-faint">
+          <p className="mt-4 border-t-2 border-dashed border-line-strong pt-3 pixel text-[0.625rem] leading-4 text-faint sm:mt-5 sm:pt-4">
             {site.tagline}
           </p>
         </div>

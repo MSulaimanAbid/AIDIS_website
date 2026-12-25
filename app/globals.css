@@ -327,6 +327,108 @@
 }
 
 /*
+ * Full-screen heroes (Home, About, Services, Work; components/layout/Stage `fullScreen`). One
+ * system for all four first screens:
+ *   - at least one small-viewport height (100svh, so mobile browser bars never hide the bottom);
+ *     the fixed 64px header overlays the top, so the top padding is the header plus the shared
+ *     gap and the bottom padding the same gap (plus the phone's safe area);
+ *   - the gap scales with the screen height: 20px on short phones up to 48px on tall desktops;
+ *   - the content is centred in the space left under the header;
+ *   - one heading size (`.hero-title`) for Home, Services and Work, fluid with the width and
+ *     capped by the height so 720px-tall laptops keep the whole hero on screen; About keeps its
+ *     big wordmark, capped the same way (`.hero-wordmark`);
+ *   - below 1024px the text sits at the top and the picture (`.hero-visual`) takes the space left
+ *     under the actions, sized to it. A picture that would be too small to read there is left out
+ *     on that screen (the container queries below), so text and actions always come first.
+ */
+.hero-screen {
+  --hero-pad: clamp(1.25rem, 3.5svh, 3rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100svh;
+  padding-top: calc(4rem + var(--hero-pad));
+  padding-bottom: calc(var(--hero-pad) + env(safe-area-inset-bottom, 0px));
+}
+/* Very short screens (640px phones, landscape): a tighter frame so the homepage still fits. */
+@media (height <= 40rem) {
+  .hero-screen {
+    --hero-pad: 0.75rem;
+  }
+}
+.hero-screen > .container-site {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+}
+.hero-title {
+  font-size: min(clamp(2rem, 1rem + 3.6vw, 4rem), 9.5svh);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.hero-wordmark {
+  font-size: min(var(--text-wordmark), 16svh);
+}
+.hero-lead {
+  max-width: 36rem;
+}
+/* Gaps inside the hero scale with the screen height (12px on short phones, 24px on desktops). */
+.hero-screen .stage-stagger {
+  gap: clamp(0.75rem, 2.2svh, 1.5rem);
+}
+.hero-screen .hero-grid {
+  row-gap: clamp(1.25rem, 3svh, 2rem);
+}
+@media (width < 64rem) {
+  .hero-screen .hero-grid {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  /* A hero with no picture (Services) centres its text in the screen instead. */
+  .hero-screen .hero-grid:not(:has(.hero-visual)) {
+    justify-content: center;
+  }
+  .hero-screen .hero-visual {
+    container: hero-visual / size;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+  }
+  /* Homepage computer: as large as the space allows (aspect 20:17), at most 26rem wide. */
+  .hero-screen .hero-pc {
+    width: min(100%, 26rem, calc(100cqh * 20 / 17));
+    margin-inline: auto;
+  }
+  @container hero-visual (height < 9rem) {
+    .hero-pc {
+      display: none;
+    }
+  }
+  /* About panel (`hero-fit-19`) and Work index (`hero-fit-12`) are text: shown only where they fit
+     whole. The thresholds are their measured heights. */
+  @container hero-visual (height < 21rem) {
+    .hero-fit-19 {
+      display: none;
+    }
+  }
+  /* From about 640px the panel uses its roomier layout (logo row, wider padding). */
+  @container hero-visual (width >= 36rem) and (height < 26rem) {
+    .hero-fit-19 {
+      display: none;
+    }
+  }
+  @container hero-visual (height < 12.5rem) {
+    .hero-fit-12 {
+      display: none;
+    }
+  }
+}
+
+/*
  * Section rhythm (components/ui/Section, components/layout/Stage): 72px above and below each
  * section on phones, 96px from 768px, 112px from 1024px (refined 24 Dec 2026 for more breathing
  * room). Consecutive sections on the same surface keep half the top padding; banded sections

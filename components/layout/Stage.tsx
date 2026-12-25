@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 export function Stage({
   labelledBy,
   tone,
+  fullScreen = false,
   className,
   innerClassName,
   children,
@@ -22,6 +23,12 @@ export function Stage({
    * headers, concept video). It keeps its bottom padding, and the next section keeps its top one.
    */
   tone?: "deep";
+  /**
+   * Full-screen first impression (Home, About, Services, Work): at least one screen tall, the
+   * content centred in the space under the 64px header, with the shared padding (globals.css
+   * .hero-screen). Other pages keep a content-height first screen.
+   */
+  fullScreen?: boolean;
   className?: string;
   innerClassName?: string;
   children: ReactNode;
@@ -32,7 +39,8 @@ export function Stage({
       data-rhythm
       data-tone={tone}
       className={cn(
-        "relative pt-24 text-ink md:pt-32 lg:pt-48",
+        "relative text-ink",
+        fullScreen ? "hero-screen" : "pt-24 md:pt-32 lg:pt-48",
         tone === "deep" && "screen-grid border-b-2 border-rule on-deep",
         className,
       )}

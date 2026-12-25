@@ -107,8 +107,10 @@ export default function AboutPage() {
   return (
     <PageTransition>
       <PageHeader
+        fullScreen
+        titleSize="hero-wordmark"
+        eyebrow="About AIDIS"
         title={site.name}
-        titleSize="wordmark"
         visual={<StudioCard />}
         intro={
           // The full name opens the description instead of the heading (Dec 2026 request).

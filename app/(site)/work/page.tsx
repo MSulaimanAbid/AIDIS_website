@@ -29,10 +29,10 @@ export const metadata: Metadata = pageMetadata({
  */
 function PrototypeIndex() {
   return (
-    <ol aria-label="Prototypes on this page" className="border-b border-line">
+    <ol aria-label="Prototypes on this page" className="hero-fit-12 border-b border-line">
       {publishedProjects.map((p, i) => (
         <li key={p.slug} className="group relative border-t border-line">
-          <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-4 py-5">
+          <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 py-3 lg:items-start lg:py-5">
             <span
               aria-hidden="true"
               className="inline-flex size-9 items-center justify-center border-2 border-outline bg-lavender-fill pixel text-pixel text-lavender-ink shadow-px-sm"
@@ -49,12 +49,17 @@ function PrototypeIndex() {
               >
                 {p.title}
               </Link>
-              <p className="text-small text-muted">{getService(p.relatedService)?.title}</p>
-              <p className="font-mono text-meta text-faint">{projectStatusLabel[p.status]}</p>
+              {/* Names only below 1024px, where the index shares the first screen with the text. */}
+              <p className="text-small text-muted max-lg:hidden">
+                {getService(p.relatedService)?.title}
+              </p>
+              <p className="font-mono text-meta text-faint max-lg:hidden">
+                {projectStatusLabel[p.status]}
+              </p>
             </div>
             <Icon
               name="arrow-right"
-              className="mt-1 size-4.5 text-muted transition-colors duration-150 group-hover:text-lavender"
+              className="size-4.5 text-muted transition-colors duration-150 group-hover:text-lavender lg:mt-1"
             />
           </div>
         </li>
@@ -94,14 +99,15 @@ export default function WorkPage() {
   return (
     <PageTransition>
       <PageHeader
+        fullScreen
+        titleSize="hero"
+        eyebrow="Work"
         title="Sample workflows and research"
         intro={
           <p>Interactive prototypes built with fictional data. Every project shows its status.</p>
         }
-        // Phones and tablets go straight from the actions to the library.
+        // Below 1024px the index shrinks to names only and shows where the screen has room.
         visual={<PrototypeIndex />}
-        visualDesktopOnly
-        alignTop
       >
         <HeaderActions>
           <ButtonLink href="#library" variant="primary" size="lg">

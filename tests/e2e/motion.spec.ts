@@ -154,13 +154,8 @@ test("the homepage repeats only its three small hero loops", async ({ page }, in
 
   const loops = await endless();
   const names = new Set(loops.map((l) => l.name));
-  if (info.project.name === "mobile") {
-    // Phones hide the retro computer (first screen fits), so only the cursor may remain.
-    expect([...names].every((n) => ["cursor-blink", "sparkle-twinkle"].includes(n))).toBe(true);
-    expect(names.has("cursor-blink")).toBe(true);
-  } else {
-    expect(names).toEqual(new Set(["cursor-blink", "sparkle-twinkle", "pipe-dot"]));
-  }
+  // The retro computer is part of the full-screen hero on every screen (25 Dec 2026).
+  expect(names).toEqual(new Set(["cursor-blink", "sparkle-twinkle", "pipe-dot"]));
   expect(loops.every((l) => l.inHero)).toBe(true);
   // SMIL timelines are not in getAnimations(); there are none.
   await expect(
