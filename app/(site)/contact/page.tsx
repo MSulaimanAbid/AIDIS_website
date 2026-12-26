@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
-import { InquiryFormWithParams } from "@/components/forms/InquiryFormWithParams";
-import { Stage } from "@/components/layout/Stage";
+import { ServiceBriefs } from "@/components/forms/ServiceBriefs";
+import { PixelHero } from "@/components/sections/PixelHero";
+import { ContactArt } from "@/components/visuals/pixel/PixelArt";
 import { textLinkClasses } from "@/components/ui/Button";
 import { PrivacyNote } from "@/components/forms/PrivacyNote";
-import { Window } from "@/components/ui/Window";
 import { EmailText } from "@/components/ui/EmailText";
 import { Icon } from "@/components/ui/Icon";
-import { Section } from "@/components/ui/Section";
+import { Section, SectionHeading } from "@/components/ui/Section";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/cn";
 import { PageTransition } from "@/components/motion/PageTransition";
@@ -37,7 +37,7 @@ const nextSteps = [
 
 /**
  * "What happens next": pixel squares 01–03 on hairlines, the same language as the site's numbered
- * steps: in the first screen beside the introduction from 1024px, after the form below that.
+ * steps, under the service cards.
  */
 function NextSteps({ id }: { id: string }) {
   return (
@@ -66,7 +66,7 @@ function NextSteps({ id }: { id: string }) {
   );
 }
 
-/** Email and location, in the first screen under the introduction. */
+/** Email and location, beside "What happens next". */
 function ContactDetails() {
   return (
     <ul className="flex w-full flex-col gap-1 text-body">
@@ -90,56 +90,54 @@ function ContactDetails() {
   );
 }
 
-/** The brief form in a cream retro window, in its own section under the first screen. */
-function BriefCard() {
-  return (
-    <Window label="New_project.exe" className="shadow-px-lg" bodyClassName="p-5 sm:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="brief-title" className="text-h3 text-ink">
-          Project brief
-        </h2>
-        <p className="text-small text-muted">All fields are required unless marked optional.</p>
-      </div>
-      <div className="mt-6">
-        <InquiryFormWithParams submitNote={<PrivacyNote />} />
-      </div>
-    </Window>
-  );
-}
+/** Typed one at a time in the hero; the first is the page's h1. Copy from the page and profile. */
+const contactSentences = [
+  "Tell us about one task you’d like to improve.",
+  "Share one example of the result you need.",
+  "We reply by email with questions or a scope.",
+  "Start small: a paid pilot on one workflow.",
+] as const;
 
 /*
- * First screen (kept to one screen, 24 Dec 2026): the headline, introduction and contact details,
- * with "What happens next" beside them from 1024px. The brief form follows directly in its own
- * section, so it starts on the first screen on phones and right below the fold on desktop. Below
- * 1024px the steps follow the form.
+ * First screen (26 Dec 2026): the same full-screen pixel hero as Home, About, Services and Work,
+ * with an open envelope in the middle, the typed sentences lower left and the two actions lower
+ * right. Below it the service contact cards (each opens its own brief in a popup), then "What
+ * happens next" and the contact details.
  */
 export default function ContactPage() {
   return (
     <PageTransition>
-      <Stage labelledBy="page-title" tone="deep">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-center xl:gap-16">
-          <div className="stage-stagger flex min-w-0 flex-col items-start gap-5 md:gap-6">
-            <h1 id="page-title" className="text-h1 text-ink">
-              Tell us about one task you’d like to improve
-            </h1>
-            <p className="measure text-lead text-muted">
-              Send a brief description and one example of the result you need.
-            </p>
+      <PixelHero
+        page="/contact"
+        labelledBy="page-title"
+        tone="deep"
+        eyebrow="Project inquiry"
+        sentences={contactSentences}
+        footnote={`Based in ${site.location} · We reply by email`}
+        primary={{ href: "#brief", label: "Write your brief", magnetic: true }}
+        secondary={{ href: `mailto:${site.email}`, label: "Email us" }}
+        art={<ContactArt />}
+      />
+      <Section id="brief" labelledBy="start-title" className="section-anchor">
+        <SectionHeading
+          id="start-title"
+          eyebrow="Start your brief"
+          title="Choose the service closest to your task"
+          intro="Each card opens a short brief for that service. Not sure? Pick the last card."
+        />
+        <div className="mt-10">
+          <ServiceBriefs submitNote={<PrivacyNote />} />
+        </div>
+        {/* Without JavaScript the brief is not a popup: the form shows here under the cards. */}
+        <noscript>
+          <style>{`#brief-form{display:block;position:static;inset:auto;width:auto;max-width:48rem;max-height:none;margin:3rem 0 0;padding:0;overflow:visible}`}</style>
+        </noscript>
+        <div className="mt-16 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-2 xl:gap-16">
+          <NextSteps id="next-steps-title" />
+          <div className="flex flex-col gap-4">
+            <h2 className="text-h3 text-ink">Prefer email?</h2>
             <ContactDetails />
           </div>
-          <div className="hidden min-w-0 animate-rise [animation-delay:120ms] lg:block">
-            <NextSteps id="next-steps-title" />
-          </div>
-        </div>
-      </Stage>
-      <Section id="brief" labelledBy="brief-title" className="scroll-mt-16">
-        <div className="mx-auto max-w-3xl">
-          <BriefCard />
-        </div>
-      </Section>
-      <Section className="lg:hidden">
-        <div className="flex max-w-xl flex-col gap-6">
-          <NextSteps id="next-steps-title-mobile" />
         </div>
       </Section>
     </PageTransition>

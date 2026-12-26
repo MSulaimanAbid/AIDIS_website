@@ -1243,6 +1243,13 @@ html:has(#mobile-menu[open]) {
 :root:active-view-transition body {
   background: transparent;
 }
+/* The app switch (components/motion/AppSwitch.tsx) draws its own motion: no page crossfade. */
+:root:active-view-transition-type(app-switch)::view-transition-old(root) {
+  display: none;
+}
+:root:active-view-transition-type(app-switch)::view-transition-new(root) {
+  animation: none;
+}
 ::view-transition-old(.page-exit) {
   animation: page-out 160ms var(--ease-out-soft) both;
 }
@@ -1656,6 +1663,9 @@ html:has(#mobile-menu[open]) {
 .px-canvas[data-motion="work"] {
   --dur: 12s;
 }
+.px-canvas[data-motion="contact"] {
+  --dur: 10s;
+}
 .px-body {
   position: absolute;
   inset: 0;
@@ -1674,6 +1684,9 @@ html:has(#mobile-menu[open]) {
 }
 [data-motion="work"] .px-body {
   animation-name: px-m-work;
+}
+[data-motion="contact"] .px-body {
+  animation-name: px-m-contact;
 }
 /* Home: the logo only floats up and down (client request): no turn, tilt or sway. */
 @keyframes px-m-home {
@@ -1716,6 +1729,17 @@ html:has(#mobile-menu[open]) {
   }
   70% {
     transform: translate3d(0.25em, -0.35em, 0) rotateY(-6deg) rotateZ(1.2deg);
+  }
+}
+
+/* Contact: the envelope drifts like a letter in the air, rocking a little side to side. */
+@keyframes px-m-contact {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateZ(-2deg) rotateX(4deg);
+  }
+  50% {
+    transform: translate3d(0.2em, -0.7em, 0) rotateZ(1.5deg) rotateX(-2deg) rotateY(4deg);
   }
 }
 
@@ -2122,6 +2146,43 @@ html:has(#mobile-menu[open]) {
   background: var(--color-lavender-fill);
 }
 
+/*
+ * Contact envelope (PixelArt.tsx ContactArt): `--E` em wide, three stacked pixel layers on a
+ * 44 × 36 grid, over a purple shadow two pixels down and right. The letter rises out of the
+ * pocket and settles back; the pocket hides its lower edge the whole way.
+ */
+.px-env {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--E) * 1em);
+  aspect-ratio: 44 / 36;
+  translate: -50% -50%;
+}
+.px-env-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.px-env-shadow {
+  translate: calc(100% / 22) calc(100% / 18);
+}
+.px-env-letter {
+  animation: px-letter 5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+@keyframes px-letter {
+  0%,
+  15%,
+  100% {
+    transform: translateY(0);
+  }
+  45%,
+  65% {
+    transform: translateY(-8.4%);
+  }
+}
+
 /* Folders (Work). */
 .px-folder {
   position: absolute;
@@ -2407,7 +2468,8 @@ html:has(#mobile-menu[open]) {
   .pw-bars > span,
   .px-wires path,
   .px-code > span,
-  .px-progress > span {
+  .px-progress > span,
+  .px-env-letter {
     animation: none !important;
   }
 }
@@ -2417,5 +2479,288 @@ html:has(#mobile-menu[open]) {
   .pw-box,
   .pw-tab {
     border-color: CanvasText;
+  }
+}
+
+/*
+ * RetroUI-style pixel card (contact cards and the brief popup, 26 Dec 2026): the look of
+ * retroui.io's Card, built on the site's tokens instead of the package. A 4px outline with notched
+ * pixel corners (a 9-slice border image: outline ring, cream inside, corner pixels cut away) and a
+ * solid purple pixel shadow that follows the notches (drop-shadow, not box-shadow).
+ */
+.retro-card {
+  position: relative;
+  border: 8px solid transparent;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23f5eedc' d='M1 1h3v3H1z'/%3E%3Cpath fill='%230b0614' d='M1 0h3v1H1zM0 1h1v3H0zM4 1h1v3H4zM1 4h3v1H1z'/%3E%3C/svg%3E")
+    2 / 8px stretch;
+  background: var(--color-cream) padding-box;
+  filter: drop-shadow(5px 5px 0 var(--color-rule));
+}
+/* A card that opens something: lifts toward the pointer, presses flat on click. */
+.retro-card-action {
+  color: inherit;
+  text-decoration: none;
+  transition:
+    translate 120ms ease-out,
+    filter 120ms ease-out;
+}
+@media (hover: hover) {
+  .retro-card-action:hover {
+    translate: -2px -2px;
+    filter: drop-shadow(7px 7px 0 var(--color-rule));
+  }
+}
+.retro-card-action:active {
+  translate: 4px 4px;
+  filter: drop-shadow(1px 1px 0 var(--color-rule));
+}
+.retro-card-action:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 6px;
+}
+.retro-card-quiet {
+  filter: drop-shadow(5px 5px 0 rgb(107 53 168 / 0.55));
+}
+/* The "Start this brief ▸" plate at the foot of a card: a small pixel button, decoration only. */
+.retro-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-start;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 2px solid var(--color-outline);
+  background: var(--color-lavender-fill);
+  color: var(--color-lavender-ink);
+  box-shadow: 2px 2px 0 0 var(--color-outline);
+}
+/* Phones: the plate is a small ▸ square, centred at the end of the compact card row. */
+@media (width < 40rem) {
+  .retro-card-cta {
+    align-self: center;
+  }
+}
+@media (hover: hover) {
+  .retro-card-action:hover .retro-card-cta {
+    background: var(--color-titlebar);
+    color: var(--color-cream);
+  }
+}
+
+/* The brief popup: a modal <dialog> holding one retro card window, scrolling inside. */
+.retro-popup {
+  width: min(46rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 0 6px 6px 0; /* room for the pixel shadow */
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+.retro-popup[open] {
+  display: flex;
+  animation: retro-pop 180ms steps(4, end) both;
+}
+.retro-popup > .retro-card {
+  width: 100%;
+  min-height: 0;
+}
+.retro-popup::backdrop {
+  background:
+    repeating-linear-gradient(0deg, rgb(8 6 13 / 0.2) 0 2px, transparent 2px 4px),
+    rgb(8 6 13 / 0.72);
+}
+@keyframes retro-pop {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+.retro-popup-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.375rem 0.375rem 0.375rem 0.625rem;
+  border-bottom: 3px solid var(--color-outline);
+  background: repeating-linear-gradient(to bottom, var(--color-titlebar) 0 3px, #5f3591 3px 6px);
+}
+.retro-popup-close {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-outline);
+  background: var(--color-cream);
+  color: var(--color-cream-ink);
+  box-shadow: 2px 2px 0 0 var(--color-outline);
+  cursor: pointer;
+}
+.retro-popup-close:hover {
+  background: var(--color-lavender-fill);
+}
+.retro-popup-close:active {
+  translate: 2px 2px;
+  box-shadow: none;
+}
+.retro-popup-close:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.retro-popup-body {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--color-primary) var(--color-cream-shade);
+  overscroll-behavior: contain;
+  padding: 1.25rem;
+}
+@media (width >= 40rem) {
+  .retro-popup-body {
+    padding: 1.5rem 1.75rem 1.75rem;
+  }
+}
+html:has(.retro-popup[open]) {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .retro-popup[open] {
+    animation: none;
+  }
+  .retro-card-action {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .retro-card {
+    border: 3px solid CanvasText;
+    border-image: none;
+  }
+}
+
+/* The contact card's brief (InquiryForm layout="card"): pixel heading, "brief ready" meter, status bar. */
+.brief-heading {
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  line-height: 1.15;
+}
+@property --p {
+  syntax: "<integer>";
+  inherits: true; /* the number is drawn by ::after, which reads it from its element */
+  initial-value: 0;
+}
+.brief-meter {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.brief-meter-pct,
+.brief-meter-fill {
+  --p: var(--to);
+  transition: --p 640ms steps(10, end);
+}
+.brief-meter-pct::after {
+  counter-reset: pct var(--p);
+  content: counter(pct) "%";
+}
+.brief-meter-track {
+  display: block;
+  height: 1.5rem;
+  padding: 3px;
+  border: 3px solid var(--color-outline);
+  background: var(--color-raised);
+  box-shadow: 2px 2px 0 0 var(--color-outline);
+}
+.brief-meter-fill {
+  display: block;
+  height: 100%;
+  transform: scaleX(calc(var(--p) / 100));
+  transform-origin: 0 50%;
+  background: var(--color-primary);
+}
+.brief-status {
+  position: sticky;
+  bottom: -1.25rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 -1.25rem -1.25rem;
+  padding: 0.5rem 1.25rem;
+  border-top: 3px solid var(--color-outline);
+  background: var(--color-cream);
+  color: var(--color-cream-ink);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+@media (width < 25rem) {
+  .brief-status {
+    font-size: 0.625rem;
+    letter-spacing: 0.04em;
+  }
+  .brief-status > span + span {
+    display: none; /* "Card 04": the title bar already names the card */
+  }
+  .retro-popup .window-tab {
+    letter-spacing: 0.02em;
+  }
+}
+@media (width >= 40rem) {
+  .brief-status {
+    bottom: -1.75rem;
+    margin: 0 -1.75rem -1.75rem;
+    padding-inline: 1.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brief-meter-pct,
+  .brief-meter-fill {
+    transition: none;
+  }
+}
+
+/*
+ * Phones: the brief popup is a sheet that fills the screen with an even 8px margin (and room for
+ * its shadow), so the whole form, the message box included, uses the full width and the window
+ * keeps its frame while the keyboard is open (dvh follows the visible area).
+ */
+@media (width < 40rem) {
+  .retro-popup {
+    width: calc(100vw - 1rem);
+    height: calc(100dvh - 1rem);
+    max-height: calc(100dvh - 1rem);
+    padding: 0 4px 4px 0;
+  }
+  .retro-popup > .retro-card {
+    height: 100%;
+    filter: drop-shadow(4px 4px 0 var(--color-rule));
+  }
+  .retro-popup-body {
+    flex: 1 1 auto;
+    padding: 1rem;
+  }
+  .retro-popup-bar {
+    gap: 0.5rem;
+    padding-left: 0.5rem;
+  }
+  .retro-popup .window-tab {
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .brief-status {
+    bottom: -1rem;
+    margin: 0 -1rem -1rem;
+    padding-inline: 1rem;
+  }
+  .retro-popup-body textarea {
+    min-height: 8.5rem;
   }
 }

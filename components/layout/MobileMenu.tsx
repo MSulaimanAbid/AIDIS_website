@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmailText } from "@/components/ui/EmailText";
 import { Icon } from "@/components/ui/Icon";
+import { startAppSwitch } from "@/components/motion/AppSwitch";
 import { routeTransitionTypes } from "@/lib/journey";
 import { primaryAction, primaryNav, site, type NavItem } from "@/lib/site";
 import { Logo } from "./Logo";
@@ -106,7 +107,7 @@ export function MobileMenu() {
       event.preventDefault();
       closeMenu(() => {
         const from = window.location.pathname;
-        if (href !== from + window.location.search) {
+        if (href !== from + window.location.search && !startAppSwitch(href)) {
           router.push(href, { transitionTypes: routeTransitionTypes(from, href) });
         }
       });

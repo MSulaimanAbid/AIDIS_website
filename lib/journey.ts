@@ -10,19 +10,48 @@
  *   `:active-view-transition-type(to-about)`.
  */
 
-export type JourneyPage = { slug: string; title: string; href: string };
+export type JourneyPage = {
+  slug: string;
+  title: string;
+  href: string;
+  /** The window title in the app-switch transition (components/motion/AppSwitch.tsx). */
+  app: string;
+  /** Its short dock label on phones. */
+  dock: string;
+};
 
 /** The pages a route transition can name. Unknown paths (project pages, privacy) use `page`. */
 export const journeyPages: readonly JourneyPage[] = [
-  { slug: "home", title: "Home", href: "/" },
-  { slug: "about", title: "About", href: "/about" },
-  { slug: "services", title: "Services", href: "/services" },
-  { slug: "work", title: "Work", href: "/work" },
-  { slug: "project-inquiry", title: "Project inquiry", href: "/contact" },
+  { slug: "home", title: "Home", href: "/", app: "HOME.EXE", dock: "Home" },
+  { slug: "about", title: "About", href: "/about", app: "ABOUT.EXE", dock: "About" },
+  { slug: "services", title: "Services", href: "/services", app: "SERVICES.EXE", dock: "Services" },
+  { slug: "work", title: "Work", href: "/work", app: "WORK.EXE", dock: "Work" },
+  // The inquiry page's own window is "New_project.exe".
+  {
+    slug: "project-inquiry",
+    title: "Project inquiry",
+    href: "/contact",
+    app: "NEW_PROJECT.EXE",
+    dock: "Inquiry",
+  },
 ];
 
 /** Marks a navigation as a route change, as opposed to a same-page scroll. */
 export const ROUTE_TRANSITION = "route";
+
+/**
+ * Marks a route change played by the app-switch transition (components/motion/AppSwitch.tsx),
+ * which draws its own motion, so the page's fade stands aside.
+ */
+export const APP_SWITCH = "app-switch";
+
+/**
+ * Index of the journey page shown exactly at `pathname` (not nested pages), or -1. The app switch
+ * plays only between these five pages.
+ */
+export function appSwitchIndex(pathname: string) {
+  return journeyPages.findIndex((p) => p.href === pathname);
+}
 
 /** The journey page a path belongs to (`/services/automation` → Services), if any. */
 export function journeyPageFor(path: string | null | undefined): JourneyPage | undefined {

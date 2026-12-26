@@ -7,6 +7,7 @@ import { isSamePageHref, routeTransitionTypes } from "@/lib/journey";
  *
  * - `#section`: a plain anchor, so the browser scrolls smoothly to the section (offset below the
  *   header by `scroll-padding-top`), with no reload and no page transition. A ▾ marks it.
+ * - `mailto:`: a plain anchor that opens the visitor's email app. A ▸ marks it.
  * - a route: a Next.js link tagged with the transition types for `from` → `href`, read by the
  *   shared page transition. A ▸ marks it.
  */
@@ -29,6 +30,14 @@ export function JourneyButton({
       <a href={href} className={buttonClasses(variant, "lg")} data-magnetic={magnetic || undefined}>
         {children}
         <PixelArrow className="rotate-90" />
+      </a>
+    );
+  }
+  if (href.startsWith("mailto:")) {
+    return (
+      <a href={href} className={buttonClasses(variant, "lg")} data-magnetic={magnetic || undefined}>
+        {children}
+        <PixelArrow />
       </a>
     );
   }

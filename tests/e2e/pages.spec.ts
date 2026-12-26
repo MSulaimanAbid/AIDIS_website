@@ -514,14 +514,12 @@ test.describe("order review demo (roadmap §8.2)", () => {
     await expect(demo).not.toContainText(/\bconfirmed loss\b(?!.*not)/);
   });
 
-  test("CTA preselects the editable automation service", async ({ page }) => {
+  test("CTA opens the automation brief card", async ({ page }) => {
     await page.goto("/services/automation");
     await page.getByRole("link", { name: "Discuss my order workflow" }).first().click();
     await expect(page).toHaveURL(/\/contact\?service=automation$/);
-    const select = page.getByLabel("Service", { exact: true });
-    await expect(select).toHaveValue("automation");
-    await select.selectOption("analytics");
-    await expect(select).toHaveValue("analytics");
+    await expect(page.getByRole("dialog", { name: "Discuss my order workflow" })).toBeVisible();
+    await expect(page.locator("#brief-form input[name=service]")).toHaveValue("automation");
   });
 
   test("static fallback without JavaScript", async ({ browser }, info) => {
@@ -605,18 +603,18 @@ test.describe("contact form", () => {
     });
     await page.goto("/contact");
     // Wait for scripts: a click before hydration takes the (valid) no-JavaScript route instead.
-    await page.locator("form[data-ready]").waitFor();
+    await page.locator("form[data-ready]").waitFor({ state: "attached" });
+    await page.locator("#brief a[data-service='unsure']").click();
     await page.getByRole("button", { name: "Send project brief" }).click();
     const summary = page.locator("#error-summary");
     await expect(summary).toBeFocused();
-    await expect(summary.locator("li")).toHaveCount(4);
+    await expect(summary.locator("li")).toHaveCount(3); // the card already chose the service
     await expect(page.getByLabel("Name")).toHaveAttribute("aria-invalid", "true");
     // The success mark is never shown for a rejected brief (desktop premium brief).
     await expect(page.locator(".success-mark")).toHaveCount(0);
 
     await page.getByLabel("Name").fill("TEST Visitor");
     await page.getByLabel("Email").fill("visitor@example.com");
-    await page.getByLabel("Service", { exact: true }).selectOption("unsure");
     await page
       .getByLabel("What would you like to improve?")
       .fill("TEST: we prepare the same sales report by hand every Monday.");
@@ -627,6 +625,112 @@ test.describe("contact form", () => {
     await expect(page.locator(".success-mark")).toBeVisible();
     await page.getByRole("button", { name: "Send another brief" }).click();
     await expect(page.getByLabel("Name")).toHaveValue("");
+  });
+});
+
+/*
+ * Contact cards (26 Dec 2026): one RetroUI-style card per service plus "Not sure yet"; each opens a
+ * brief popup with that service's heading and the service chosen. The draft survives closing the
+ * popup and switching service; ?service= opens the matching popup.
+ */
+test.describe("contact cards", () => {
+  const cards = [
+    ["ai", "Discuss an AI project"],
+    ["software", "Discuss an internal tool"],
+    ["web", "Discuss a website"],
+    ["analytics", "Discuss a reporting dashboard"],
+    ["automation", "Discuss my order workflow"],
+    ["unsure", "Discuss a project"],
+  ] as const;
+
+  test("the form is not shown until a card opens its popup", async ({ page }) => {
+    await page.goto("/contact");
+    await page.locator("form[data-ready]").waitFor({ state: "attached" });
+    await expect(page.locator("#brief a[data-service]")).toHaveCount(cards.length);
+    await expect(page.getByLabel("Name")).toBeHidden();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+
+  test("each card opens its own brief with the service chosen", async ({ page }) => {
+    test.slow(); // six popups in a row
+    await page.goto("/contact");
+    await page.locator("form[data-ready]").waitFor({ state: "attached" });
+    for (const [service, heading] of cards) {
+      const card = page.locator(`#brief a[data-service='${service}']`);
+      await card.click();
+      const dialog = page.getByRole("dialog", { name: heading });
+      await expect(dialog).toBeVisible();
+      // The card is the service: no service field, its value is sent with the brief.
+      await expect(dialog.getByLabel("Service", { exact: true })).toHaveCount(0);
+      await expect(dialog.locator("input[type=hidden][name=service]")).toHaveValue(service);
+      // The popup fits the screen; its body scrolls instead of the page.
+      const box = (await dialog.boundingBox())!;
+      const { width, height } = page.viewportSize()!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(card).toBeFocused(); // focus returns to the card that opened it
+    }
+  });
+
+  test("the draft is kept when the popup closes or the service changes", async ({ page }) => {
+    await page.goto("/contact");
+    await page.locator("form[data-ready]").waitFor({ state: "attached" });
+    await page.locator("#brief a[data-service='web']").click();
+    await page.getByLabel("Name").fill("TEST Draft Visitor");
+    await page.getByRole("button", { name: "Close the brief" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await page.locator("#brief a[data-service='ai']").click();
+    await expect(page.getByRole("dialog", { name: "Discuss an AI project" })).toBeVisible();
+    await expect(page.getByLabel("Name")).toHaveValue("TEST Draft Visitor");
+    await expect(page.locator("#brief-form input[name=service]")).toHaveValue("ai");
+  });
+
+  test("a service page link opens that service's popup", async ({ page }) => {
+    await page.goto("/contact?service=analytics");
+    await expect(page.getByRole("dialog", { name: "Discuss a reporting dashboard" })).toBeVisible();
+    await expect(page.locator("#brief-form input[name=service]")).toHaveValue("analytics");
+  });
+
+  test("the brief-ready meter follows the fields and climbs while the send button is hovered", async ({
+    page,
+  }) => {
+    await page.goto("/contact");
+    await page.locator("form[data-ready]").waitFor({ state: "attached" });
+    await page.locator("#brief a[data-service='web']").click();
+    const meter = page.getByRole("progressbar", { name: "Brief ready" });
+    const status = page.locator(".brief-status");
+    await expect(meter).toHaveAttribute("aria-valuenow", "0");
+    await expect(status).toContainText(/waiting for 3 fields/i);
+    await page.getByLabel("Name").fill("TEST Meter Visitor");
+    await page.getByLabel("Email").fill("meter@example.com");
+    await expect(meter).toHaveAttribute("aria-valuenow", "67");
+    await expect(status).toContainText(/waiting for 1 field/i);
+    // The figure on screen (drawn by CSS) moves to this value in ten steps.
+    const shown = () => page.locator(".brief-meter-pct").getAttribute("data-shown");
+    const body = page.locator(".retro-popup-body");
+    const toTop = () => body.evaluate((b) => b.scrollTo(0, 0));
+    await toTop();
+    await expect.poll(shown).toBe("67");
+    const send = page.getByRole("button", { name: "Send project brief" });
+    await send.hover();
+    await expect.poll(shown).toBe("100");
+    await expect(meter).toHaveAttribute("aria-valuenow", "67"); // the real value never changes
+    await page.mouse.move(0, 0);
+    await page.getByLabel("Name").focus(); // leave the button (hover and focus)
+    await toTop();
+    await expect.poll(shown).toBe("67");
+
+    // It also climbs with the scroll through the brief (when the popup scrolls at all).
+    const scrolls = await body.evaluate((b) => b.scrollHeight - b.clientHeight > 1);
+    if (scrolls) {
+      await body.evaluate((b) => b.scrollTo(0, b.scrollHeight));
+      await expect.poll(shown).toBe("100");
+      await toTop();
+      await expect.poll(shown).toBe("67");
+    }
   });
 });
 
@@ -717,7 +821,7 @@ test.describe("first screen fits", () => {
 
   test("main pages have a full-screen hero with its picture", async ({ page }) => {
     const { width, height } = page.viewportSize()!;
-    for (const route of ["/", "/about", "/services", "/work"]) {
+    for (const route of ["/", "/about", "/services", "/work", "/contact"]) {
       await page.goto(route);
       const m = await page.evaluate(() => {
         const s = document.querySelector("main section")!;
@@ -781,6 +885,15 @@ test.describe("pixel heroes", () => {
       actions: [
         ["Open the library", "#library"],
         ["Discuss a project", "/contact"],
+      ],
+    },
+    {
+      path: "/contact",
+      first: "Tell us about one task you’d like to improve.",
+      second: "Share one example of the result you need.",
+      actions: [
+        ["Write your brief", "#brief"],
+        ["Email us", "mailto:aidataintelligencestudio@gmail.com"],
       ],
     },
   ] as const;
@@ -861,7 +974,7 @@ test.describe("site journey", () => {
     {
       path: "/work",
       scroll: ["Open the library", "#library", "#library-title"],
-      next: ["Discuss a project", "/contact", null],
+      next: ["Discuss a project", "/contact", "Tell us about one task you’d like to improve."],
     },
   ] as const;
 
@@ -903,9 +1016,7 @@ test.describe("site journey", () => {
       await hero.getByRole("link", { name: nextName, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`${nextPath}$`));
       // (While the transition runs the old page is still on screen, so look for the new heading.)
-      if (nextH1)
-        await expect(page.getByRole("heading", { level: 1, name: nextH1 })).toBeAttached();
-      else await expect(page.locator("main form")).toBeVisible(); // the existing inquiry form
+      await expect(page.getByRole("heading", { level: 1, name: nextH1 })).toBeAttached();
       // The header marks the page now shown (the inquiry page marks "Start a project").
       const header = page.getByRole("banner");
       await expect(header.locator('[aria-current="page"]').first()).toBeAttached();
@@ -934,6 +1045,25 @@ test.describe("site journey", () => {
       await page.reload();
       await expectHeadingClear(page, scroll[2]);
     }
+  });
+
+  test("contact: the first action scrolls to the brief form, the second opens email", async ({
+    page,
+  }) => {
+    await page.goto("/contact");
+    const hero = page.locator("main section").first();
+    await page.evaluate(() => ((window as unknown as { __stay: boolean }).__stay = true));
+    await hero.getByRole("link", { name: "Write your brief", exact: true }).click();
+    await expect(page).toHaveURL(/\/contact#brief$/);
+    await expectHeadingClear(page, "#start-title");
+    await expect(page.locator("#brief a[data-service]").first()).toBeInViewport();
+    expect(await page.evaluate(() => (window as unknown as { __stay?: boolean }).__stay)).toBe(
+      true,
+    );
+    await expect(hero.getByRole("link", { name: "Email us", exact: true })).toHaveAttribute(
+      "href",
+      /^mailto:/,
+    );
   });
 
   test("services: each listed service jumps to its catalogue entry", async ({ page }) => {

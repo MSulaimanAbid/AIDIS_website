@@ -1,0 +1,373 @@
+/*
+ * App switch (AppSwitch.tsx). Fixed colours: the overlay is not inside any tone band.
+ * Unscaled sizes: a focused window is drawn at about half size (two thirds on phones), so a 22px
+ * title label reads as about 11px, as in the reference.
+ */
+
+/*
+ * While a switch runs the pointer is a pixel hourglass over the overlay and the header. Scrolling
+ * is held by AppSwitch.tsx (wheel/touch listeners) rather than `overflow: hidden` on the root,
+ * and the covered page is hidden with opacity (not inherited): restyling the whole document at
+ * the start would cost a long frame on phones.
+ */
+.asw,
+html[data-app-switch] [data-site-header],
+html[data-app-switch] [data-site-header] a {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='20' shape-rendering='crispEdges'%3E%3Cpath fill='%230b0614' d='M1 0h14v3h-1v3h-1v2h-1v4h1v2h1v3h1v3H1v-3h1v-3h1v-2h1V8H3V6H2V3H1z'/%3E%3Cpath fill='%23f5eedc' d='M3 2h10v3h-1v2h-1v2h-2v2h2v2h1v2h1v2H3v-2h1v-2h1v-2h2V9H5V7H4V5H3z'/%3E%3Cpath fill='%23b99aff' d='M5 5h6v1h-1v1H6V6H5zM5 16h6v1H5zM7 13h2v2H7z'/%3E%3C/svg%3E")
+      8 10,
+    wait;
+}
+html[data-app-switch-cover] :is(main, footer):not(.asw *) {
+  opacity: 0;
+}
+
+.asw {
+  position: fixed;
+  inset-inline: 0;
+  z-index: 39; /* under the header (z-40), over the page */
+  overflow: hidden;
+  contain: layout paint;
+}
+
+.asw-desk {
+  position: absolute;
+  inset: 0;
+  background-color: #16002f;
+}
+.asw-chrome {
+  position: absolute;
+  inset: 0;
+}
+
+/* AIDIS OS menu bar, right under the site header. */
+.asw-menu {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 1rem;
+  border-bottom: 2px solid #0b0614;
+  background: #f5eedc;
+  color: #0b0614;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+.asw-menu-file {
+  display: none;
+}
+
+/* Desktop icons, left. */
+.asw-icons {
+  position: absolute;
+  top: 56px;
+  left: 2rem;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  font-size: 0.5625rem;
+}
+.asw-icons > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.asw-icon-label {
+  padding: 1px 4px;
+  background: #f5eedc;
+  color: #0b0614;
+}
+.asw-icon {
+  display: block;
+}
+.asw-icon-folder {
+  position: relative;
+  width: 34px;
+  height: 22px;
+  background: #b99aff;
+  box-shadow: 2px 2px 0 #6b35a8;
+}
+.asw-icon-folder::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 0;
+  width: 14px;
+  height: 5px;
+  background: #b99aff;
+}
+.asw-icon-data {
+  width: 8px;
+  height: 14px;
+  background: #7442ad;
+  box-shadow:
+    10px 4px 0 #7442ad,
+    20px -2px 0 #7442ad;
+  margin-right: 20px;
+}
+.asw-icon-tools {
+  width: 4px;
+  height: 4px;
+  background: #b99aff;
+  box-shadow:
+    8px 0 0 #b99aff,
+    16px 0 0 #b99aff,
+    8px 10px 0 #b99aff;
+  margin: 0 16px 10px 0;
+}
+
+.asw-label {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 0;
+  color: #f5eedc;
+  font-size: 0.75rem;
+  letter-spacing: 0.32em;
+  text-align: center;
+}
+
+/* Dock, bottom: the five windows, the focused one lit. */
+.asw-dock {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  height: 84px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  border-top: 2px solid #6b35a8;
+  background: #0b0614;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+.asw-dock-item {
+  padding: 0.5rem 0.875rem;
+  border: 2px solid #0b0614;
+  box-shadow: 3px 3px 0 #6b35a8;
+}
+.asw-dock-item {
+  background: #f5eedc;
+  color: #0b0614;
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out;
+}
+.asw-dock-item[data-active] {
+  background: #b99aff;
+  color: #12002c;
+}
+.asw-dock-short {
+  display: none;
+}
+
+/* Windows and zoom outlines share the page's box; transforms place and size them. */
+.asw-win,
+.asw-zoom {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
+.asw-win {
+  --asw-frame: #7442ad;
+  --asw-bar-a: #7442ad;
+  --asw-bar-b: #5f3591;
+  will-change: transform;
+}
+.asw-win[data-state="focus"] {
+  --asw-frame: #b99aff;
+  --asw-bar-a: #c4abff;
+  --asw-bar-b: #a582f5;
+}
+/* The outer frame (title bar, page, status bar) with its hard shadow. */
+.asw-win::before {
+  content: "";
+  position: absolute;
+  inset: -44px 0 -40px;
+  z-index: 2;
+  border: 4px solid var(--asw-frame);
+  box-shadow: 14px 14px 0 rgb(0 0 0 / 0.45);
+  pointer-events: none;
+  transition: border-color 160ms ease-out;
+}
+.asw-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  display: flex;
+  height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 14px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--asw-bar-a) 0 4px,
+    var(--asw-bar-b) 4px 8px
+  );
+}
+.asw-box {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #0b0614;
+  background: #f5eedc;
+}
+.asw-title {
+  padding: 2px 16px;
+  border: 3px solid #0b0614;
+  background: #f5eedc;
+  color: #0b0614;
+  font-size: 22px;
+  letter-spacing: 0.16em;
+}
+.asw-body {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #08060d;
+}
+/* Inner frame: the thin outline that remains around the page at full size. */
+.asw-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--asw-frame);
+  pointer-events: none;
+}
+.asw-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #b99aff;
+  font-size: 44px;
+  letter-spacing: 0.16em;
+}
+.asw-caret {
+  width: 0.6em;
+  height: 1em;
+  background: #b99aff;
+  animation: asw-caret 0.8s steps(1, end) infinite;
+}
+@keyframes asw-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.asw-snap {
+  background: #08060d;
+}
+.asw-slot,
+.asw-snap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.asw-dim {
+  position: absolute;
+  inset: 0;
+  background: #08060d;
+  opacity: 0;
+  pointer-events: none;
+}
+.asw-status {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  display: flex;
+  height: 40px;
+  align-items: center;
+  gap: 16px;
+  padding-inline: 16px;
+  border-top: 3px solid #0b0614;
+  background: #f5eedc;
+  color: #0b0614;
+  font-size: 20px;
+  letter-spacing: 0.16em;
+}
+.asw-track {
+  flex: 1;
+  height: 18px;
+  padding: 2px;
+  border: 3px solid #0b0614;
+}
+.asw-fill {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: repeating-linear-gradient(90deg, #7442ad 0 8px, #b99aff 8px 16px);
+}
+.asw-zoom {
+  z-index: 5;
+  border: 3px solid #b99aff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (width < 48rem) {
+  /* Window text is drawn at the full page size and scaled with the window: size it from the
+     screen width so the longest program name (NEW_PROJECT.EXE) fits the bar and the window. */
+  .asw-bar {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .asw-title {
+    min-width: 0;
+    padding-inline: 10px;
+    overflow: hidden;
+    font-size: min(22px, 4.3vw);
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+  .asw-placeholder {
+    font-size: min(44px, 6.4vw);
+    letter-spacing: 0.08em;
+  }
+  .asw-status {
+    font-size: min(20px, 4.3vw);
+    letter-spacing: 0.1em;
+  }
+  .asw-menu {
+    padding-inline: 0.75rem;
+    font-size: 0.625rem;
+  }
+  .asw-menu-extra,
+  .asw-icons {
+    display: none;
+  }
+  .asw-menu-file {
+    display: inline;
+  }
+  .asw-label {
+    font-size: 0.6875rem;
+  }
+  .asw-dock {
+    height: 64px;
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+    font-size: 0.5625rem;
+    letter-spacing: 0.06em;
+  }
+  .asw-dock-long {
+    display: none;
+  }
+  .asw-dock-short {
+    display: inline;
+  }
+  .asw-dock-item {
+    padding: 0.375rem 0.4375rem;
+    box-shadow: 2px 2px 0 #6b35a8;
+  }
+}

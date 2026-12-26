@@ -61,7 +61,12 @@ test.describe("keyboard only", () => {
       "x-forwarded-for": `10.253.${info.workerIndex % 250}.${Date.now() % 250}`,
     });
     await page.goto("/contact");
-    await page.locator("form[data-ready]").waitFor(); // typing before hydration is lost
+    await page.locator("form[data-ready]").waitFor({ state: "attached" }); // hydrated first
+    // A service card opens its brief popup from the keyboard.
+    const card = page.locator("#brief a[data-service='analytics']");
+    await card.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Discuss a reporting dashboard" })).toBeVisible();
     const name = page.getByLabel("Name");
     await name.focus();
     await page.keyboard.type("TEST Keyboard Visitor");
@@ -70,10 +75,7 @@ test.describe("keyboard only", () => {
     await page.keyboard.type("keyboard@example.com");
     await page.keyboard.press("Tab");
     await expect(page.getByRole("textbox", { name: /Company/ })).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.getByLabel("Service", { exact: true })).toBeFocused();
-    await page.getByLabel("Service", { exact: true }).selectOption("analytics"); // keyboard select
-    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab"); // the card is the service: no service field
     await expect(page.getByLabel("What would you like to improve?")).toBeFocused();
     await page.keyboard.type(
       "TEST: we want one weekly sales summary instead of five spreadsheets.",

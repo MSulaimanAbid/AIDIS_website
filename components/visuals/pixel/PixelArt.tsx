@@ -17,7 +17,7 @@ import { pixelMark } from "./pixel-mark-data";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
-type Motion = "home" | "about" | "services" | "work";
+type Motion = "home" | "about" | "services" | "work" | "contact";
 
 /**
  * A drawing canvas. Its contents move as one floating 3D object (`motion` picks the page's own
@@ -610,6 +610,191 @@ export function WorkArt() {
         <PWin x={10.75} y={16.5} w={9} h={7.25} label="Status" delay={2}>
           <StatusBody compact />
         </PWin>
+      </Canvas>
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- Contact: the message envelope */
+
+/*
+ * An open pixel envelope with a letter in it, drawn on a 44 × 36 pixel grid. It is three stacked
+ * layers so the letter can slide between the back and the front pocket: the back (open flap and
+ * inner panel), the letter, and the front pocket with its seal. Each layer is a list of filled
+ * cells; every cell on the edge of its shape gets the outline colour, so the drawing keeps the
+ * site's 1px black pixel outline at any size.
+ */
+const ENV_W = 44;
+const ENV_H = 36;
+const ENV_OUTLINE = "#0b0614";
+
+type Cells = Map<string, string>;
+
+function cellsFrom(test: (x: number, y: number) => string | null): Cells {
+  const out: Cells = new Map();
+  for (let y = 0; y < ENV_H; y++)
+    for (let x = 0; x < ENV_W; x++) {
+      const fill = test(x, y);
+      if (fill) out.set(`${x},${y}`, fill);
+    }
+  // Outline: any cell with an empty 4-neighbour inside its own layer.
+  const edged: Cells = new Map();
+  for (const [key, fill] of out) {
+    const [x, y] = key.split(",").map(Number);
+    const edge = [
+      [x + 1, y],
+      [x - 1, y],
+      [x, y + 1],
+      [x, y - 1],
+    ].some(([a, b]) => !out.has(`${a},${b}`));
+    edged.set(key, edge ? ENV_OUTLINE : fill);
+  }
+  return edged;
+}
+
+/** One SVG path per colour, each row merged into runs. */
+function cellPaths(cells: Cells) {
+  const byFill = new Map<string, string[]>();
+  for (let y = 0; y < ENV_H; y++) {
+    let x = 0;
+    while (x < ENV_W) {
+      const fill = cells.get(`${x},${y}`);
+      if (!fill) {
+        x++;
+        continue;
+      }
+      let run = 1;
+      while (cells.get(`${x + run},${y}`) === fill) run++;
+      const list = byFill.get(fill) ?? [];
+      list.push(`M${x} ${y}h${run}v1h-${run}z`);
+      byFill.set(fill, list);
+      x += run;
+    }
+  }
+  return [...byFill].map(([fill, parts]) => ({ fill, d: parts.join("") }));
+}
+
+const BODY = { x0: 2, x1: 42, y0: 16, y1: 36 } as const;
+const MID = (BODY.x0 + BODY.x1 - 1) / 2;
+
+/** Back: the open flap (a stepped triangle above the body) and the inner panel. */
+const envBack = cellPaths(
+  cellsFrom((x, y) => {
+    if (x < BODY.x0 || x >= BODY.x1) return null;
+    if (y >= BODY.y0 && y < BODY.y1) return "#6b35a8";
+    // Flap: apex at y 1, widening about two pixels per row on each side.
+    if (y >= 1 && y < BODY.y0 && Math.abs(x - MID) <= (y - 1) * 1.75 + 1) return "#b99aff";
+    return null;
+  }),
+);
+
+/** The letter: cream paper with three lines of "text" and a short signature line. */
+const envLetter = cellPaths(
+  cellsFrom((x, y) => {
+    if (x < 9 || x >= 35 || y < 9 || y >= 34) return null;
+    const line =
+      (y === 14 && x >= 12 && x < 32) ||
+      (y === 17 && x >= 12 && x < 29) ||
+      (y === 20 && x >= 12 && x < 31) ||
+      (y === 23 && x >= 12 && x < 22);
+    if (line) return "#b99aff";
+    if (y === 12 && x >= 12 && x < 17) return "#6b35a8";
+    return "#f5eedc";
+  }),
+);
+
+/**
+ * Front pocket: the body with a V cut into its top (the two side folds meeting in the middle),
+ * two fold lines from the bottom corners, and a purple seal at the point of the V.
+ */
+const envFront = cellPaths(
+  cellsFrom((x, y) => {
+    if (x < BODY.x0 || x >= BODY.x1 || y >= BODY.y1) return null;
+    const d = Math.min(x - BODY.x0, BODY.x1 - 1 - x);
+    const top = BODY.y0 + Math.round(d * 0.55);
+    if (y < top) return null;
+    // Seal: an outlined purple block on the V's point, two cream pixels in its centre.
+    if (x >= 18 && x <= 25 && y >= 26 && y <= 32) {
+      if (x === 18 || x === 25 || y === 26 || y === 32) return ENV_OUTLINE;
+      return (x === 21 || x === 22) && y === 29 ? "#f5eedc" : "#6b35a8";
+    }
+    // Bottom folds: from each bottom corner up toward the seal.
+    const fold = Math.round(BODY.y1 - 2 - d * 0.32);
+    if (y === fold && d > 1 && d < 15) return "#b99aff";
+    return "#f5eedc";
+  }),
+);
+
+function EnvelopeLayer({
+  paths,
+  solid,
+  className,
+}: {
+  paths: readonly { fill: string; d: string }[];
+  /** Paint every cell this colour (the shadow). */
+  solid?: string;
+  className?: string;
+}) {
+  return (
+    <svg
+      className={cn("px-env-layer", className)}
+      viewBox={`0 0 ${ENV_W} ${ENV_H}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {paths.map((p) => (
+        <path key={p.fill} d={p.d} fill={solid ?? p.fill} />
+      ))}
+    </svg>
+  );
+}
+
+/** The envelope as one piece (`--E` = its width in em), over a solid purple pixel shadow. */
+function Envelope({ size }: { size: number }) {
+  return (
+    <div className="px-env" style={{ "--E": size } as Vars}>
+      <EnvelopeLayer paths={envBack} solid="#6b35a8" className="px-env-shadow" />
+      <EnvelopeLayer paths={envBack} />
+      <EnvelopeLayer paths={envLetter} className="px-env-letter" />
+      <EnvelopeLayer paths={envFront} />
+    </div>
+  );
+}
+
+/**
+ * Contact: an open pixel envelope floating in the middle of the screen, its letter rising out of
+ * the pocket and settling back, like a message about to be sent. Desktop and phones draw the same
+ * envelope at their own size, with their own loose pixels.
+ */
+export function ContactArt() {
+  return (
+    <>
+      <Canvas
+        variant="desk"
+        w={30}
+        h={25}
+        motion="contact"
+        bits={[
+          [1, 5, 0],
+          [28, 3, 1.3],
+          [28.5, 17, 2.2],
+          [0.5, 18.5, 3.1],
+        ]}
+      >
+        <Envelope size={26} />
+      </Canvas>
+      <Canvas
+        variant="mob"
+        w={17}
+        h={15}
+        motion="contact"
+        bits={[
+          [0.25, 1.5, 0],
+          [16, 10.5, 1.6],
+          [15.5, 0.5, 2.6],
+        ]}
+      >
+        <Envelope size={15.5} />
       </Canvas>
     </>
   );

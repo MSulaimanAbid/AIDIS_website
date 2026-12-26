@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, type ReactNode } from "react";
+import { Suspense, useCallback, type CSSProperties, type ReactNode } from "react";
 import { track } from "@/lib/analytics";
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -25,6 +25,7 @@ import {
   type InquiryService,
 } from "@/lib/inquiry-schema";
 import { site } from "@/lib/site";
+import { cn } from "@/lib/cn";
 
 const serviceOptions = [
   { value: "", label: "Choose a service" },
@@ -78,12 +79,65 @@ function ServiceFromUrl({ onService }: { onService: (service: InquiryService) =>
   return null;
 }
 
+/**
+ * "Brief ready" meter (contact cards), a ten-step pixel bar. It shows the larger of the required
+ * fields done and how far the brief has been scrolled (client request); while the pointer is on
+ * the send button (or it has focus) it climbs to 100% and drops back when the pointer leaves. The
+ * change runs in CSS (globals.css .brief-meter); the screen-reader value is the fields done.
+ */
+function BriefMeter({ value, shown, charged }: { value: number; shown: number; charged: boolean }) {
+  return (
+    <div className="brief-meter" data-charged={charged || undefined}>
+      <span className="pixel text-pixel text-ink" aria-hidden="true">
+        Brief ready ·{" "}
+        <span
+          className="brief-meter-pct"
+          data-shown={charged ? 100 : shown}
+          style={{ "--to": charged ? 100 : shown } as CSSProperties}
+        />
+      </span>
+      <span
+        role="progressbar"
+        aria-label="Brief ready"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+        className="brief-meter-track"
+      >
+        <span
+          className="brief-meter-fill"
+          style={{ "--to": charged ? 100 : shown } as CSSProperties}
+        />
+      </span>
+    </div>
+  );
+}
+
 export function InquiryForm({
   defaultService = "",
+  selectService,
   serviceFromUrl = false,
+  layout = "page",
+  messagePlaceholder,
+  cardTag,
   submitNote,
 }: {
+  /**
+   * `card`: the contact cards' brief (26 Dec 2026). The card is the service, so once scripts run
+   * there is no service field (without JavaScript it stays, so the brief can still be sent);
+   * placeholders, a "brief ready" meter beside the send button and a status bar.
+   */
+  layout?: "page" | "card";
+  /** Example text in the message box, e.g. a typical problem for the card's service. */
+  messagePlaceholder?: string;
+  /** Right end of the card's status bar, e.g. "Card 03". */
+  cardTag?: string;
   defaultService?: InquiryService | "";
+  /**
+   * Selects this service whenever it changes (the contact page's service cards); the rest of the
+   * draft is kept. The field stays editable.
+   */
+  selectService?: InquiryService;
   /** Preselect the service from the page URL's `?service=` (editable). */
   serviceFromUrl?: boolean;
   /** Short note shown beside the send button (e.g. the privacy note the form refers to). */
@@ -97,7 +151,16 @@ export function InquiryForm({
     },
   );
 
-  const [values, setValues] = useState<InquiryFormValues>(actionState.values);
+  const [values, setValues] = useState<InquiryFormValues>(() =>
+    selectService ? { ...actionState.values, service: selectService } : actionState.values,
+  );
+  // A newly chosen service card: select its service (adjusting state during render, not in an
+  // effect, so the form never shows the old choice).
+  const [chosen, setChosen] = useState(selectService);
+  if (selectService !== chosen) {
+    setChosen(selectService);
+    if (selectService) setValues((v) => ({ ...v, service: selectService }));
+  }
   const [errors, setErrors] = useState(actionState.fieldErrors ?? {});
   const [status, setStatus] = useState<Status>(actionState.status);
   const [reference, setReference] = useState(actionState.reference);
@@ -105,6 +168,32 @@ export function InquiryForm({
   const [attribution, setAttribution] = useState<Attribution | undefined>();
   /** True once the form's scripts run; exposed as `data-ready` so tests know clicks are handled. */
   const [ready, setReady] = useState(false);
+  /** Card layout: the pointer or focus is on the send button (the meter climbs to 100%). */
+  const [charged, setCharged] = useState(false);
+  /** Card layout: how far the popup body has been scrolled, 0–100. */
+  const [scrolled, setScrolled] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Card layout: follow the scroll of the popup body the form sits in.
+  useEffect(() => {
+    if (layout !== "card") return;
+    const box = formRef.current?.closest<HTMLElement>(".retro-popup-body");
+    if (!box) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const range = box.scrollHeight - box.clientHeight;
+      setScrolled(range > 1 ? Math.round((box.scrollTop / range) * 100) : 0);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    box.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      box.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [layout]);
   const lastAttempt = useRef<{ body: string; key: string } | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -224,7 +313,13 @@ export function InquiryForm({
           variant="secondary"
           className="mt-6"
           onClick={() => {
-            setValues({ name: "", email: "", company: "", service: "", message: "" });
+            setValues({
+              name: "",
+              email: "",
+              company: "",
+              service: selectService ?? "",
+              message: "",
+            });
             setReference(undefined);
             lastAttempt.current = null;
             setStatus("idle");
@@ -237,9 +332,24 @@ export function InquiryForm({
   }
 
   const sending = status === "sending";
+  const card = layout === "card";
+  // Card layout with scripts running: the service comes from the card, not a field.
+  const fixedService = card && ready;
+
+  // Required fields done (the message counts by length until it reaches its minimum).
+  const check = validateInquiry({ ...values, service: values.service || "unsure" });
+  const bad = check.ok ? {} : check.fieldErrors;
+  const messageShare = bad.message
+    ? Math.min(values.message.trim().length / inquiryLimits.message.min, 0.95)
+    : 1;
+  const readiness = Math.round(
+    ((bad.name ? 0 : 1) + (bad.email ? 0 : 1) + messageShare) * (100 / 3),
+  );
+  const waiting = (bad.name ? 1 : 0) + (bad.email ? 1 : 0) + (bad.message ? 1 : 0);
 
   return (
     <form
+      ref={formRef}
       action={formAction}
       onSubmit={onSubmit}
       noValidate
@@ -289,6 +399,7 @@ export function InquiryForm({
         <TextField
           name="name"
           label={fieldLabels.name}
+          placeholder={card ? "Your name" : undefined}
           autoComplete="name"
           maxLength={inquiryLimits.name.max}
           value={values.name}
@@ -301,16 +412,18 @@ export function InquiryForm({
           type="email"
           autoComplete="email"
           inputMode="email"
+          placeholder={card ? "you@company.com" : undefined}
           maxLength={inquiryLimits.email.max}
           value={values.email}
           onChange={update("email")}
           error={errors.email}
         />
       </div>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className={cn("grid gap-6", !fixedService && "md:grid-cols-2")}>
         <TextField
           name="company"
           label={fieldLabels.company}
+          placeholder={card ? "Company name" : undefined}
           optional
           autoComplete="organization"
           maxLength={inquiryLimits.company.max}
@@ -318,19 +431,24 @@ export function InquiryForm({
           onChange={update("company")}
           error={errors.company}
         />
-        <SelectField
-          name="service"
-          label={fieldLabels.service}
-          options={serviceOptions}
-          value={values.service}
-          onChange={update("service")}
-          error={errors.service}
-        />
+        {fixedService ? (
+          <input type="hidden" name="service" value={values.service} />
+        ) : (
+          <SelectField
+            name="service"
+            label={fieldLabels.service}
+            options={serviceOptions}
+            value={values.service}
+            onChange={update("service")}
+            error={errors.service}
+          />
+        )}
       </div>
       <TextAreaField
         name="message"
         label={fieldLabels.message}
-        rows={4}
+        rows={card ? 5 : 4}
+        placeholder={messagePlaceholder}
         hint={`Describe one task and an example of the result you need (${inquiryLimits.message.min}–${inquiryLimits.message.max.toLocaleString("en-US")} characters). Please don't include passwords, customer details or private files.`}
         maxLength={inquiryLimits.message.max}
         value={values.message}
@@ -361,13 +479,25 @@ export function InquiryForm({
             .
           </Alert>
         )}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+        <div
+          className={cn(
+            "flex flex-col gap-4",
+            card ? "sm:flex-row sm:items-end sm:gap-5" : "sm:flex-row sm:items-center sm:gap-6",
+          )}
+        >
+          {card && (
+            <BriefMeter value={readiness} shown={Math.max(readiness, scrolled)} charged={charged} />
+          )}
           <Button
             type="submit"
             size="lg"
             arrow={!sending}
             aria-disabled={sending}
             className="shrink-0 whitespace-nowrap"
+            onPointerEnter={card ? () => setCharged(true) : undefined}
+            onPointerLeave={card ? () => setCharged(false) : undefined}
+            onFocus={card ? () => setCharged(true) : undefined}
+            onBlur={card ? () => setCharged(false) : undefined}
           >
             {sending && <span aria-hidden="true" className="form-spinner" />}
             {sending
@@ -376,12 +506,26 @@ export function InquiryForm({
                 ? "Try sending again"
                 : "Send project brief"}
           </Button>
-          {submitNote}
+          {!card && submitNote}
         </div>
+        {card && submitNote}
         <p role="status" aria-live="polite" className="sr-only">
           {sending ? "Sending your project brief." : ""}
         </p>
       </div>
+      {card && (
+        <div className="brief-status pixel" aria-hidden="true">
+          <span>
+            Status:{" "}
+            {sending
+              ? "sending…"
+              : waiting
+                ? `waiting for ${waiting} field${waiting === 1 ? "" : "s"}`
+                : "ready to send"}
+          </span>
+          {cardTag && <span>{cardTag}</span>}
+        </div>
+      )}
     </form>
   );
 }

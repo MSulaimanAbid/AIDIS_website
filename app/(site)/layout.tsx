@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Analytics } from "@/components/analytics/Analytics";
 import { IntroOverlay } from "@/components/intro/IntroOverlay";
 import { SiteChrome } from "@/components/layout/SiteChrome";
+import { AppSwitch } from "@/components/motion/AppSwitch";
 import { ParallaxLayers } from "@/components/motion/ParallaxLayers";
 import { PointerEffects } from "@/components/motion/PointerEffects";
 import { RevealObserver } from "@/components/motion/RevealObserver";
@@ -15,6 +16,8 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
     <>
       <IntroOverlay />
       <SiteChrome>{children}</SiteChrome>
+      {/* Moves between the five main pages play the app switch (retro edition). */}
+      <AppSwitch />
       <Analytics />
       <RevealObserver />
       <PointerEffects />

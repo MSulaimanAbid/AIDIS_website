@@ -1,4 +1,5 @@
 import { ViewTransition, type ReactNode } from "react";
+import { APP_SWITCH } from "@/lib/journey";
 
 /**
  * Route transition (redesign brief: 250–450 ms) — the one place page-to-page motion lives. Wrap
@@ -8,17 +9,18 @@ import { ViewTransition, type ReactNode } from "react";
  * intact. Same-page `#section` links do not navigate, so nothing here runs for them. Not used in
  * layouts: a layout persists across navigations, so enter and exit would never fire there.
  *
- * Vintage TV transition (designed separately): journey links tag their navigation with
- * `routeTransitionTypes(from, to)` (lib/journey.ts) — the hero actions, the header links, the
- * header's "Start a project" and the phone menu. When the TV component is ready it plugs in here
- * and nowhere else: map the `route` type in `enter`/`exit`, and read the titles and destination
- * with `describeRouteTransition(types)` in the `onEnter` / `onExit` callbacks (React passes the
- * types as their second argument), e.g. { from: "Home", to: "About", href: "/about" }. The
- * incoming page itself (`::view-transition-new`) is the destination preview.
+ * Journey links tag their navigation with `routeTransitionTypes(from, to)` (lib/journey.ts), which
+ * `describeRouteTransition(types)` reads back, e.g. { from: "Home", to: "About", href: "/about" }.
+ * Moves between the five main pages play the app switch instead (components/motion/AppSwitch.tsx,
+ * tagged `app-switch`): it draws its own motion over the page, so this fade stands aside for them.
  */
 export function PageTransition({ children }: { children: ReactNode }) {
   return (
-    <ViewTransition enter="page-enter" exit="page-exit" default="none">
+    <ViewTransition
+      enter={{ [APP_SWITCH]: "none", default: "page-enter" }}
+      exit={{ [APP_SWITCH]: "none", default: "page-exit" }}
+      default="none"
+    >
       <div>{children}</div>
     </ViewTransition>
   );

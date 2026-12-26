@@ -5,11 +5,12 @@ import { E2E_DATABASE_URL } from "../../playwright.config";
 test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "behaviour, not layout"));
 
 async function fillBrief(page: Page, name: string) {
-  // Typing before hydration would be lost when React takes over the inputs.
-  await page.locator("form[data-ready]").waitFor();
+  // Typing before hydration would be lost when React takes over the inputs. The form sits in
+  // the closed brief popup until a service card opens it.
+  await page.locator("form[data-ready]").waitFor({ state: "attached" });
+  await page.locator("#brief a[data-service='automation']").click();
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Email").fill("resilience@example.com");
-  await page.getByLabel("Service", { exact: true }).selectOption("automation");
   await page
     .getByLabel("What would you like to improve?")
     .fill("TEST: courier payments are matched to orders by hand every week.");
