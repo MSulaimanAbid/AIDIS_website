@@ -19,6 +19,8 @@ import { Section, SectionHeading } from "@/components/ui/Section";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/cn";
 import { PageTransition } from "@/components/motion/PageTransition";
+import { nextSteps } from "@/content/next-steps";
+import { faq } from "@/content/faq";
 
 /** Page title, description and canonical path for search engines and share cards. */
 export const metadata: Metadata = pageMetadata({
@@ -27,22 +29,6 @@ export const metadata: Metadata = pageMetadata({
     "Tell AIDIS about one task you'd like to improve. Send a brief description and one example of the result you need.",
   path: "/contact",
 });
-
-/** What happens after a brief is sent; the last step is the profile's "Agree on scope". */
-const nextSteps = [
-  {
-    title: "Send your brief",
-    text: "One task your team runs and an example of the result you need.",
-  },
-  {
-    title: "We reply by email",
-    text: "With any questions, or a suggested scope for a small first version.",
-  },
-  {
-    title: "Agree a paid pilot",
-    text: "Fee, timeline, access requirements and exclusions are set before development begins.",
-  },
-] as const;
 
 /**
  * Lists the three steps after a brief is sent.
@@ -124,6 +110,40 @@ const contactSentences = [
 ] as const;
 
 /**
+ * The frequently asked questions, as expandable rows.
+ *
+ * Input: none (reads content/faq.ts).
+ * Output: a section with the "Questions" heading and one <details> row per question.
+ *
+ * Why: answers common questions before a visitor writes, using only facts the site already
+ * states. Native <details> rows open with a click, Enter or Space and work without JavaScript.
+ */
+function Faq() {
+  return (
+    <section aria-labelledby="faq-title" className="mt-16 w-full max-w-[48rem]">
+      <h2 id="faq-title" className="text-h3 text-ink">
+        Questions
+      </h2>
+      <div className="mt-4 border-b border-line">
+        {faq.map((item) => (
+          <details key={item.question} className="group border-t border-line py-4">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
+              {item.question}
+              {/* A pixel plus that turns into a minus when the row is open. */}
+              <span aria-hidden="true" className="pixel text-pixel text-lavender">
+                <span className="group-open:hidden">+</span>
+                <span className="hidden group-open:inline">−</span>
+              </span>
+            </summary>
+            <p className="mt-2 text-muted">{item.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
  * Renders the Contact page.
  *
  * Input: none.
@@ -171,6 +191,7 @@ export default function ContactPage() {
             <ContactDetails />
           </div>
         </div>
+        <Faq />
       </Section>
     </PageTransition>
   );

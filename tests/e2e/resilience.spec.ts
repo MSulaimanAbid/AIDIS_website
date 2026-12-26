@@ -47,7 +47,11 @@ test("a double click stores one inquiry", async ({ page }, info) => {
   await page.goto("/contact");
   await fillBrief(page, name);
   await page.getByRole("button", { name: "Send project brief" }).dblclick();
-  await expect(page.getByText("Thank you — we received your project brief")).toBeVisible();
+  // Allow for a slow server: the form itself waits up to 15 s for a reply.
+  await expect(page).toHaveURL(/\/thank-you\?ref=AID-[0-9A-Z]{4}-[0-9A-Z]{4}$/, {
+    timeout: 15_000,
+  });
+  await expect(page.getByText("We received your project brief", { exact: true })).toBeVisible();
   // Count the stored rows directly in the database rather than trusting the UI.
   const pool = new Pool({ connectionString: E2E_DATABASE_URL, max: 1 });
   try {
@@ -110,7 +114,9 @@ test("an outage never shows false success, keeps the draft and retries with the 
   // 3) Server back: success.
   mode = "up";
   await send.click();
-  await expect(page.getByText("Thank you — we received your project brief")).toBeVisible();
+  // Only now, with the save confirmed, does the Thank-you page open.
+  await expect(page).toHaveURL(/\/thank-you\?ref=AID-TEST-0001$/, { timeout: 15_000 });
+  await expect(page.getByText("We received your project brief", { exact: true })).toBeVisible();
   expect(keys).toHaveLength(3);
   expect(new Set(keys).size).toBe(1); // unchanged brief → same idempotency key on every retry
 });

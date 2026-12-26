@@ -112,8 +112,12 @@ test.describe("keyboard only", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Send project brief" })).toBeFocused();
     await page.keyboard.press("Enter");
-    const success = page.getByText("Thank you — we received your project brief");
-    await expect(success).toBeVisible();
+    // A confirmed send opens the Thank-you page with the brief's reference.
+    // Allow for a slow server: the form itself waits up to 15 s for a reply.
+    await expect(page).toHaveURL(/\/thank-you\?ref=AID-[0-9A-Z]{4}-[0-9A-Z]{4}$/, {
+      timeout: 15_000,
+    });
+    await expect(page.getByText("We received your project brief", { exact: true })).toBeVisible();
   });
 
   // Proves each of the first 25 tab stops on the homepage shows a focus ring of at least 2px.
@@ -164,6 +168,15 @@ test("touch targets are at least 44px tall on phones", async ({ page }, info) =>
   test.skip(!["mobile", "iphone"].includes(info.project.name), "phone layouts");
   for (const route of ["/", "/contact", "/work/bookflow"]) {
     await page.goto(route);
+    // Wait for entrance animations (the page fade-and-rise scales content slightly) to finish,
+    // so sizes are measured at rest; endless decorative loops are ignored.
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every(
+          (a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity,
+        ),
+    );
     // Collect a readable description of every visible control shorter than 44px.
     const small = await page.$$eval(
       "header a, header button, main button, main select, main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), main textarea, main a[class*='min-h']",

@@ -35,6 +35,7 @@ const privacyParts = [
   ["operator", "Who we are"],
   ["collected", "What we collect"],
   ["purpose", "Why we use it"],
+  ["analytics", "Visit statistics and browser storage"],
   ["providers", "Service providers"],
   ["retention", "How long we keep it"],
   ["rights", "Access and removal"],
@@ -143,9 +144,15 @@ export default function PrivacyPage() {
                 <li>the service you selected and your message;</li>
                 <li>
                   if you arrived through a tagged link, the campaign tags in that link (source,
-                  medium, campaign and content).
+                  medium, campaign and content);
                 </li>
+                <li>the date and time you sent it.</li>
               </ul>
+              <p>
+                To stop repeated or automated submissions, we also record your internet (IP) address
+                with a count of recent submissions. It is not stored with your inquiry and is
+                deleted after about one day.
+              </p>
               <p>
                 The sample workflows on this website run entirely in your browser. Nothing you enter
                 or click in them is sent to us.
@@ -163,17 +170,52 @@ export default function PrivacyPage() {
               </p>
             </Part>
 
-            <Part id="providers" title="Service providers">
+            <Part id="analytics" title="Visit statistics and browser storage">
               <p>
-                Website hosting, database storage, email delivery and any analytics provider are
-                being confirmed. They will be named here before launch.
+                We count page visits and a few actions (which service pages and sample workflows are
+                opened, when a brief is started and when one is sent, with the service chosen) using
+                PostHog in its cookie-free mode. Addresses are shortened before they are sent: the
+                query part of a page address is removed except campaign tags, and the referring site
+                keeps only its domain. No names, email addresses, messages or anything you type are
+                sent. Nothing is sent if your browser asks sites not to track you.
+              </p>
+              <p>
+                This website sets no cookies for visitors. It keeps one small note in your browser’s
+                session storage so the opening animation plays only once per tab; it is cleared when
+                you close the tab. Staff who sign in to our private inbox use sign-in cookies from
+                our authentication provider.
+              </p>
+              <p>
+                <strong className="font-medium">To confirm:</strong> whether PostHog stores visitor
+                IP addresses or locations for this project.
+              </p>
+            </Part>
+
+            <Part id="providers" title="Service providers">
+              <p>We use these providers to run the website:</p>
+              <ul className="list-disc space-y-2 pl-5">
+                <li>Vercel: website hosting;</li>
+                <li>Neon: the database that stores inquiries (servers in Singapore);</li>
+                <li>
+                  PostHog: visit statistics, as described above (servers in the United States);
+                </li>
+                <li>Clerk: sign-in for our staff only;</li>
+                <li>
+                  Resend: email notifications to our staff, which contain only the inquiry’s
+                  reference, service and time, never your details.
+                </li>
+              </ul>
+              <p>
+                <strong className="font-medium">To confirm:</strong> this list, once hosting and
+                email are set up for the launch domain.
               </p>
             </Part>
 
             <Part id="retention" title="How long we keep it">
               <p>
-                The retention and deletion schedule is being confirmed and will be stated here
-                before launch. It will also apply to our internal notes about your inquiry.
+                <strong className="font-medium">To confirm:</strong> how long inquiries are kept
+                before they are deleted. The period will also apply to our internal notes about your
+                inquiry.
               </p>
             </Part>
 

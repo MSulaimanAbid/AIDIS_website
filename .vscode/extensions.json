@@ -1,6 +1,3 @@
 {
-    "recommendations": [
-        "cirlorm.mobileview",
-        "lirobi.phone-preview"
-    ]
+  "recommendations": ["cirlorm.mobileview", "lirobi.phone-preview"]
 }

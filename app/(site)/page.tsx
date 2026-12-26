@@ -19,6 +19,7 @@ import {
   ServicesSection,
 } from "@/components/sections/HomeSections";
 import { PageTransition } from "@/components/motion/PageTransition";
+import { StructuredData } from "@/components/seo/StructuredData";
 
 /** Page title, description and canonical path for search engines and share cards. */
 export const metadata: Metadata = pageMetadata({ description: site.summary, path: "/" });
@@ -34,6 +35,8 @@ export const metadata: Metadata = pageMetadata({ description: site.summary, path
 export default function Home() {
   return (
     <PageTransition>
+      {/* Organization and WebSite details for search engines (from lib/site.ts only). */}
+      <StructuredData />
       {/* A focused landing page: hero, then short previews that lead to the dedicated pages
           (services, featured projects, how we work, about AIDIS) and a call to the Contact page.
           Headings follow the concept video; names, descriptions and facts are the approved ones. */}

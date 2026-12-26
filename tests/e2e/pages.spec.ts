@@ -665,7 +665,7 @@ test.describe("sample workflow demos", () => {
 
 test.describe("contact form", () => {
   // Proves an empty brief shows a focused error summary and no success mark; a valid brief
-  // returns a reference and the success mark; "Send another brief" clears the form.
+  // opens the noindex Thank-you page with its reference.
   test("shows an error summary, then sends and returns a reference", async ({ page }, info) => {
     test.slow(); // two server round trips; Firefox and WebKit are slower under parallel load
     // Unique address per worker keeps the shared rate limit from interfering.
@@ -690,12 +690,18 @@ test.describe("contact form", () => {
       .getByLabel("What would you like to improve?")
       .fill("TEST: we prepare the same sales report by hand every Monday.");
     await page.getByRole("button", { name: "Send project brief" }).click();
-    await expect(page.getByText("Thank you — we received your project brief")).toBeVisible();
-    await expect(page.getByText(/AID-[0-9A-Z]{4}-[0-9A-Z]{4}/)).toBeVisible();
-    // …and only drawn once the server has confirmed the brief with a reference.
-    await expect(page.locator(".success-mark")).toBeVisible();
-    await page.getByRole("button", { name: "Send another brief" }).click();
-    await expect(page.getByLabel("Name")).toHaveValue("");
+    // Only a confirmed save opens the Thank-you page, which shows the reference.
+    // Allow for a slow server: the form itself waits up to 15 s for a reply.
+    await expect(page).toHaveURL(/\/thank-you\?ref=AID-[0-9A-Z]{4}-[0-9A-Z]{4}$/, {
+      timeout: 15_000,
+    });
+    await expect(page.getByText("We received your project brief", { exact: true })).toBeVisible();
+    // The Contact page stays cached in the background, so look only at what is visible.
+    await expect(
+      page.getByText(/AID-[0-9A-Z]{4}-[0-9A-Z]{4}/).filter({ visible: true }),
+    ).toBeVisible();
+    // The Thank-you page is kept out of search results.
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   });
 });
 
@@ -832,7 +838,9 @@ test.describe("contact form without JavaScript", () => {
       .getByLabel("What would you like to improve?")
       .fill("TEST: our website needs a clearer booking page for customers.");
     await page.getByRole("button", { name: "Send project brief" }).click();
+    // Without JavaScript the server action shows the confirmation in place, with its reference.
     await expect(page.getByText("Thank you — we received your project brief")).toBeVisible();
+    await expect(page.getByText(/AID-[0-9A-Z]{4}-[0-9A-Z]{4}/)).toBeVisible();
   });
 });
 
@@ -1137,6 +1145,9 @@ test.describe("site journey", () => {
 
   // Proves a URL with a #section (direct visit or refresh) lands with that section's heading in view.
   test("direct visits and refreshes land on the section in the address", async ({ page }) => {
+    // Eight page loads (four visits, four reloads): alone this takes up to ~26 s in Firefox and
+    // Safari, so the default 30 s limit times out when other tests share the machine.
+    test.slow();
     for (const { path, scroll } of journey) {
       await page.goto(`${path}${scroll[1]}`);
       await expectHeadingClear(page, scroll[2]);

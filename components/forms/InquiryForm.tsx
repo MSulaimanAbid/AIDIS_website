@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, type CSSProperties, type ReactNode } from "react";
 import { track } from "@/lib/analytics";
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
@@ -201,6 +201,8 @@ export function InquiryForm({
   // rate-limit wait and the campaign tags sent with the brief.
   const [errors, setErrors] = useState(actionState.fieldErrors ?? {});
   const [status, setStatus] = useState<Status>(actionState.status);
+  // Used to open the Thank-you page once a send is confirmed.
+  const router = useRouter();
   const [reference, setReference] = useState(actionState.reference);
   const [retryAfter, setRetryAfter] = useState(actionState.retryAfterSeconds);
   const [attribution, setAttribution] = useState<Attribution | undefined>();
@@ -311,6 +313,9 @@ export function InquiryForm({
           track({ name: "inquiry_created", service: values.service || "unsure" });
         setReference(outcome.reference);
         setStatus("success");
+        // The save is confirmed: go to the Thank-you page. The confirmation below shows for
+        // the moment the navigation takes (and stays if it cannot happen).
+        router.push(`/thank-you?ref=${encodeURIComponent(outcome.reference)}`);
         break;
       case "invalid":
         setErrors(outcome.fieldErrors);

@@ -38,7 +38,9 @@ const fields: InquiryField[] = ["name", "email", "company", "service", "message"
  * Input: `_prev`, the previous form state (required by useActionState, unused here);
  * `formData`, the posted form fields.
  * Output: a Promise of the new InquiryFormState (success, invalid, rate-limited or unavailable),
- * always carrying the submitted values so the form can be refilled.
+ * always carrying the submitted values so the form can be refilled. Without JavaScript the
+ * confirmation (with its reference) is shown in place: the /thank-you page reads its reference
+ * at request time, which streams in a part of the page only JavaScript can reveal.
  *
  * Why: uses the same validator and storage path as POST /api/inquiries. Without a
  * client-generated key, the request key is derived from the payload and address, so a
