@@ -1,3 +1,12 @@
+/**
+ * @file The style guide page ("/styleguide"), for development only.
+ *
+ * What it does: shows the design tokens (colours, type) and the shared components and blocks
+ * (buttons, cards, status labels, alerts, form fields, grids, steps, frames, project cards,
+ * closing panels) with sample content.
+ *
+ * Why it exists: a single place to check how every building block looks while developing.
+ */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -25,11 +34,13 @@ import { cn } from "@/lib/cn";
  * page is never linked or listed in the sitemap. Sample copy here is placeholder, not site content.
  */
 
+// Kept out of search results even if it were ever reached.
 export const metadata: Metadata = { title: "Style guide", robots: { index: false } };
 
 /** Heading spacing to the content: 32px on phones, 40px from 768px, 48px from 1024px. */
 const afterHeading = "mt-8 md:mt-10 lg:mt-12";
 
+/** Background colours: [token name, hex, Tailwind class, where it is used]. */
 const surfaces = [
   ["night", "#08060D", "bg-night", "Page"],
   ["surface", "#10091B", "bg-surface", "Cards, footer, frames, demos"],
@@ -40,12 +51,14 @@ const surfaces = [
   ["lavender", "#B99AFF", "bg-lavender", "Links, focus, marker bar"],
 ] as const;
 
+/** Text colours: [token name, hex, Tailwind class, where it is used]. */
 const textRoles = [
   ["ink", "#F4F1F8", "text-ink", "Headings and primary text"],
   ["muted", "#B9B2C5", "text-muted", "Body and secondary text"],
   ["faint", "#8E8999", "text-faint", "Meta, captions and placeholders only"],
 ] as const;
 
+/** Heading sizes: [Tailwind class, label with sizes in px per breakpoint]. */
 const typeScale = [
   ["text-display", "Display · 40 / 56 / 64 / 72 · home only"],
   ["text-h1", "H1 · 36 / 44 / 48 / 56"],
@@ -53,6 +66,15 @@ const typeScale = [
   ["text-h3", "H3 · 18 / 20"],
 ] as const;
 
+/**
+ * One colour sample.
+ *
+ * Input: `name`, the token name; `hex`, its value; `cls`, the background class to show;
+ * `use`, where the colour is used.
+ * Output: a list item with a colour block and its details.
+ *
+ * Why: makes each surface colour visible next to its name and purpose.
+ */
 function Swatch({ name, hex, cls, use }: { name: string; hex: string; cls: string; use: string }) {
   return (
     <li className="overflow-hidden rounded-card border border-line bg-surface">
@@ -66,6 +88,14 @@ function Swatch({ name, hex, cls, use }: { name: string; hex: string; cls: strin
   );
 }
 
+/**
+ * One labelled type sample row.
+ *
+ * Input: `label`, the style's name and sizes; `children`, the sample text.
+ * Output: a row with the label beside (from 1024px) or above the sample.
+ *
+ * Why: lines up the type samples so their sizes can be compared.
+ */
 function Specimen({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid gap-2 border-t border-line py-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,9fr)] lg:items-baseline lg:gap-8">
@@ -75,6 +105,14 @@ function Specimen({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/**
+ * A placeholder picture for the sample project cards.
+ *
+ * Input: none.
+ * Output: a decorative bar motif on the surface colour (hidden from screen readers).
+ *
+ * Why: ProjectCard needs a visual, and the style guide should not use real project art.
+ */
 function SampleVisual() {
   return (
     <div aria-hidden="true" className="h-full bg-surface p-6">
@@ -83,7 +121,16 @@ function SampleVisual() {
   );
 }
 
+/**
+ * Renders the style guide.
+ *
+ * Input: none.
+ * Output: the style guide sections inside a PageTransition, or the 404 page in production.
+ *
+ * Why: Next.js renders this default export for "/styleguide"; it only exists while developing.
+ */
 export default function StyleguidePage() {
+  // Hide the page entirely in production builds.
   if (process.env.NODE_ENV === "production") notFound();
 
   return (
@@ -136,7 +183,7 @@ export default function StyleguidePage() {
           id="sg-type"
           eyebrow="Tokens"
           title="Type"
-          intro="DM Sans 500 for headings, Inter for text and interface, DM Mono for meta, figures and IDs."
+          intro="Archivo Black for headings, Space Grotesk for reading text, Silkscreen for pixel labels, buttons and navigation, Space Mono for figures and IDs, and VT323 for the typed hero lines."
         />
         <div className={cn(afterHeading, "border-b border-line")}>
           {typeScale.map(([cls, label]) => (
@@ -158,10 +205,17 @@ export default function StyleguidePage() {
           <Specimen label="Small · 14">
             <p className="text-small text-muted">Labels, hints and notes.</p>
           </Specimen>
-          <Specimen label="Meta · DM Mono 12 / 13">
+          <Specimen label="Meta · Space Mono 12 / 13">
             <p className="font-mono text-meta text-faint">
               Order 1042 · PKR 4,500 · fictional data
             </p>
+          </Specimen>
+          {/* The two retro faces: pixel labels (Silkscreen) and the typed hero lines (VT323). */}
+          <Specimen label="Pixel label · Silkscreen">
+            <p className="pixel text-pixel text-lavender">Start a project</p>
+          </Specimen>
+          <Specimen label="Typed line · VT323">
+            <p className="font-typewriter text-lead text-ink">Smart Decisions. Smart Solutions.</p>
           </Specimen>
         </div>
       </Section>

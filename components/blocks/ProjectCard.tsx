@@ -1,3 +1,13 @@
+/**
+ * @file The card used to present one project on the Work page and homepage.
+ *
+ * What it does: draws a dark retro window with an illustration, category,
+ * status tag, name, description and either an "open" action or a note.
+ *
+ * Why it exists: every project listing shares this card, so projects look
+ * the same everywhere and the clickable-card accessibility pattern is
+ * implemented once.
+ */
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
@@ -12,6 +22,14 @@ import { CardBar } from "@/components/ui/Window";
  * link (no nested interactive content) and it lifts on its pixel shadow on hover; without it the
  * card is static and `note` explains why there is nothing to open yet. `featured` cards also
  * animate their preview on hover, focus or (touch screens) scrolling into view (globals.css).
+ *
+ * Input: `title`, `category`, `status` ({ label, tone? }), `visual` (decorative art),
+ * and optional `description`, `href`, `cta` (default "Open project"), `note`,
+ * `headingLevel`, `wideOnTablet`, `featured`, `className`.
+ * Output: an `<article>` card.
+ *
+ * Why: one card for both openable projects and name-only ones, so the list
+ * stays consistent while being honest about which projects can be opened.
  */
 export function ProjectCard({
   title,
@@ -47,6 +65,7 @@ export function ProjectCard({
     <article
       className={cn(
         "window relative flex h-full min-w-0 flex-col on-panel",
+        // Only linked cards get the hover lift, so static cards do not look clickable.
         href && "card-interactive",
         featured && "card-featured",
         className,
@@ -59,6 +78,7 @@ export function ProjectCard({
             "relative aspect-[16/10] overflow-hidden border-b-2 border-outline bg-night",
             // Three narrow columns from 1024px to 1279px: a taller preview so its rows fit.
             featured && "lg:max-xl:aspect-[4/3]",
+            // Side-by-side tablet layout: the visual becomes a left column with a right border.
             wideOnTablet &&
               "md:max-lg:aspect-auto md:max-lg:w-[46%] md:max-lg:shrink-0 md:max-lg:border-r-2 md:max-lg:border-b-0",
           )}
@@ -72,7 +92,11 @@ export function ProjectCard({
           </div>
           <H className="mt-4 text-h3 text-ink">
             {href ? (
-              <Link href={href} className={stretchedLinkClasses}>
+              <Link
+                // The heading link is stretched over the whole card, so the card has one link only.
+                href={href}
+                className={stretchedLinkClasses}
+              >
                 {title}
               </Link>
             ) : (
@@ -82,6 +106,7 @@ export function ProjectCard({
           {description && <div className="mt-2 flex-1 text-muted">{description}</div>}
           {href ? (
             <p
+              // The action text is visual only (aria-hidden); the heading link is what gets announced.
               aria-hidden="true"
               className="mt-6 inline-flex items-center gap-2 pixel text-pixel text-lavender"
             >

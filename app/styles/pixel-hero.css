@@ -1,0 +1,143 @@
+/*
+ * @file app/styles/pixel-hero.css
+ *
+ * Full-screen pixel hero: layout, backdrop pixels and the typewriter (components/sections/PixelHero.tsx).
+ * Why: the four main pages share one hero layout, so its rules live in one file.
+ * Loaded after app/globals.css (app/layout.tsx), so it uses the theme tokens defined there and
+ * keeps its place in the cascade. Plain CSS: no Tailwind directives.
+ */
+
+/*
+ * Pixel-art hero (components/sections/PixelHero.tsx, Dec 2026 hero brief): inside the full-screen
+ * frame (.hero-screen) the illustration takes the space left above the foot row, and the foot row
+ * holds the typed sentence (left) and the two actions (right; under the sentence below 1024px).
+ */
+.pixel-hero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: clamp(1rem, 3svh, 2.5rem);
+}
+/* The art area: a size container so the illustration can scale to the room it gets (min 176px). */
+.pixel-hero-art {
+  container-type: size;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 11rem;
+}
+/* Foot row: stacked below 1024px, sentence and actions side by side from 1024px. */
+.pixel-hero-foot {
+  display: grid;
+  gap: clamp(1rem, 2.5svh, 1.5rem);
+}
+/* Two equal buttons on phones; from 640px they sit right-aligned at their natural width. */
+.pixel-hero-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (width >= 40rem) {
+  .pixel-hero-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+  }
+}
+@media (width >= 64rem) {
+  .pixel-hero-foot {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 3rem;
+  }
+}
+/* Phones: both actions side by side, labels may wrap to two lines inside the button. */
+@media (width < 40rem) {
+  .pixel-hero-actions > a {
+    padding-inline: 0.5rem;
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+}
+
+/* Backdrop pixels drifting a few pixels up and down, twinkling (still with reduced motion). */
+.hero-pixels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hero-pixels > span {
+  position: absolute;
+  background: var(--color-cream);
+  opacity: 0.55;
+  animation: px-drift 7s steps(7) infinite;
+}
+/* Colour variants of the drifting pixels. */
+.hero-pixels > [data-tone="lavender"] {
+  background: var(--color-lavender);
+}
+.hero-pixels > [data-tone="rule"] {
+  background: var(--color-rule);
+  opacity: 0.9;
+}
+/* Below 768px only the first eight pixels show, so small screens are not crowded. */
+@media (width < 48rem) {
+  .hero-pixels > span:nth-child(n + 9) {
+    display: none;
+  }
+}
+@keyframes px-drift {
+  0%,
+  100% {
+    translate: 0 0;
+    opacity: 0.55;
+  }
+  50% {
+    translate: 0 -8px;
+    opacity: 0.2;
+  }
+}
+
+/* The typed sentence: RetroUI-style pixel terminal type, the box sized by its longest sentence. */
+.typewriter {
+  display: grid;
+  font-family: var(--font-typewriter);
+  font-size: min(clamp(1.875rem, 1.35rem + 2.1vw, 3.5rem), 6.4svh);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: var(--color-cream);
+  text-transform: none;
+}
+@media (width >= 64rem) {
+  .typewriter {
+    max-width: 28ch;
+  }
+}
+/*
+ * The typed text and an invisible "ghost" copy share one grid cell. The ghost prints the longest
+ * sentence (`data-text`), so the box keeps its full size while the visible text is typed and the
+ * layout below never jumps.
+ */
+.typewriter > * {
+  grid-area: 1 / 1;
+}
+.typewriter-ghost {
+  visibility: hidden;
+}
+.typewriter-ghost::before {
+  content: attr(data-text);
+}
+/* Block cursor after the typed text; reuses the cursor-blink keyframes from globals.css. */
+.typewriter-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 0.1em;
+  vertical-align: -0.2em;
+  background: var(--color-lavender);
+  animation: cursor-blink 1s steps(1) infinite;
+}

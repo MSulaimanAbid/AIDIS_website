@@ -1,11 +1,17 @@
-import { z } from "@/lib/zod";
-
-/*
- * Content schemas (roadmap §5.2). Records are validated when their module loads, so an invalid
+/**
+ * @file Content schemas (roadmap §5.2) for services and projects.
+ *
+ * What it does: defines with Zod what a service record and a project record
+ * must contain, plus a duplicate-slug check.
+ *
+ * Why it exists: records are validated when their module loads, so an invalid
  * record fails `next build` and the unit tests rather than reaching the site.
  */
+import { z } from "@/lib/zod";
 
+// URL-safe identifier, e.g. "retail-analytics".
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "slug must be lower-kebab-case");
+// Any non-empty text (after trimming).
 const text = z.string().trim().min(1);
 /** Internal route the CTA points at; must start with a known public route. */
 const ctaHref = z
@@ -36,8 +42,10 @@ export const featureIcons = [
   "warning",
 ] as const;
 
+// A short heading with a sentence under it.
 const titledText = z.object({ title: text, text });
 
+/** What one service record (a /services/[slug] page) must contain. */
 export const serviceSchema = z.object({
   slug,
   title: text,
@@ -68,9 +76,11 @@ export const serviceSchema = z.object({
 });
 export type Service = z.infer<typeof serviceSchema>;
 
+/** How far along a project is; visitor wording is in content/projects.ts. */
 export const projectStatusSchema = z.enum(["prototype", "exploratory", "research", "pending"]);
 export type ProjectStatus = z.infer<typeof projectStatusSchema>;
 
+// Fields every project has, whether published or only named.
 const projectBase = z.object({
   slug,
   title: text,
@@ -101,11 +111,19 @@ const namedProject = projectBase.extend({
   kind: z.literal("named"),
 });
 
+/** A project is either published or named; `kind` tells them apart. */
 export const projectSchema = z.discriminatedUnion("kind", [publishedProject, namedProject]);
 export type Project = z.infer<typeof projectSchema>;
 export type PublishedProject = Extract<Project, { kind: "published" }>;
 
-/** Throws if slugs repeat. */
+/**
+ * Throws if slugs repeat.
+ *
+ * Input: `records`, anything with a `slug`; `label`, a word for the error ("project", "service").
+ * Output: none; throws `Duplicate <label> slug: <slug>` on the first repeat.
+ *
+ * Why: slugs become URLs, so two records with the same slug would collide.
+ */
 export function assertUniqueSlugs(records: ReadonlyArray<{ slug: string }>, label: string) {
   const seen = new Set<string>();
   for (const r of records) {

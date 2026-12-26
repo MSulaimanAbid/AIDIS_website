@@ -1,3 +1,14 @@
+/**
+ * @file Staff inquiry inbox (/admin/inquiries).
+ *
+ * What it does: lists inquiries newest first in a table, with filters for
+ * stage, owner, source and overdue follow-up, plus "older / newest" paging.
+ * It also shows the result message after an inquiry is deleted or not found.
+ *
+ * Why it exists: it is the staff team's daily view of incoming project briefs.
+ * Filters use a plain GET form, so they work without JavaScript and every
+ * filtered view is a shareable URL.
+ */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -13,20 +24,51 @@ import { listActiveStaff, listInquiries, listSources, type InboxFilters } from "
 
 export const metadata: Metadata = { title: "Inquiry inbox" };
 
+/**
+ * Turns a service slug into its display title.
+ *
+ * Input: `slug`, the service slug stored on the inquiry.
+ * Output: the service's title, "Not sure yet" for "unsure", or the raw slug.
+ *
+ * Why: the table shows readable service names instead of slugs.
+ */
 const serviceTitle = (slug: string) =>
   services.find((s) => s.slug === slug)?.title ?? (slug === "unsure" ? "Not sure yet" : slug);
 
+/** The page's query string as Next.js provides it. */
 type Search = Record<string, string | string[] | undefined>;
+
+/**
+ * Reads a query value only when it appears once.
+ *
+ * Input: `v`, a query value (string, array of repeats, or undefined).
+ * Output: the string, or undefined for missing or repeated values.
+ *
+ * Why: a tampered URL with repeated keys is ignored instead of breaking the filters.
+ */
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
+/** Shared classes for the filter dropdowns. */
 const selectClasses =
   "mt-1 block min-h-11 w-full rounded-control border border-control bg-raised px-3 text-label";
 
+/**
+ * Loads and renders the filter form, the inquiry table and paging links.
+ *
+ * Input: `searchParams`, a promise of the query string (filters, `cursor`,
+ * and `done` / `error` status codes).
+ * Output: the inbox content, or a Forbidden notice if the user is not allowed in.
+ *
+ * Why: the data loading lives in its own async component so the page can wrap
+ * it in Suspense and show a loading line while it runs.
+ */
 async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
+  // A string result is the reason access was refused, not a staff record.
   const staff = await requireStaffPage();
   if (typeof staff === "string") return <Forbidden reason={staff} />;
   const params = await searchParams;
 
+  // Build the filters from the URL; an unknown stage is ignored rather than trusted.
   const stageParam = one(params.stage);
   const filters: InboxFilters = {
     stage: stageParam && isStage(stageParam) ? stageParam : undefined,
@@ -35,14 +77,17 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
     overdue: one(params.overdue) === "1",
     cursor: one(params.cursor),
   };
+  // True when any filter is on: shows "Clear" and changes the empty-state text.
   const filtered = !!(filters.stage || filters.owner || filters.source || filters.overdue);
 
+  // Load the page of inquiries, the staff list and the known sources in parallel.
   const [{ items, nextCursor }, team, sources] = await Promise.all([
     listInquiries(filters, staff.id),
     listActiveStaff(),
     listSources(),
   ]);
 
+  // Link to the next (older) page: keep the current filters, swap in the new cursor.
   const nextHref = (() => {
     if (!nextCursor) return null;
     const q = new URLSearchParams();
@@ -55,7 +100,12 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
   return (
     <>
       {one(params.done) === "deleted" && (
-        <Alert tone="success" role="status" className="mt-6">
+        <Alert
+          // Set by the delete action; "not-found" below is set by actions that found no inquiry.
+          tone="success"
+          role="status"
+          className="mt-6"
+        >
           The inquiry and its notes were permanently removed.
         </Alert>
       )}
@@ -141,6 +191,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
           </p>
         </div>
       ) : (
+        // Focusable scroll region so keyboard users can scroll the wide table sideways.
         <div
           role="region"
           aria-label="Inquiries table (scrolls sideways on small screens)"
@@ -198,7 +249,10 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td
+                    // Flags failed or still-pending notification emails.
+                    className="px-4 py-3"
+                  >
                     {i.notification === "exhausted" ? (
                       <StatusLabel tone="danger">Notification failed</StatusLabel>
                     ) : i.notification === "pending" || i.notification === "processing" ? (
@@ -214,7 +268,11 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
         </div>
       )}
 
-      <nav aria-label="Pagination" className="mt-6 flex justify-between gap-4">
+      <nav
+        // "Newest" returns to the first page when paged; an empty span keeps "Older" on the right.
+        aria-label="Pagination"
+        className="mt-6 flex justify-between gap-4"
+      >
         {filters.cursor ? (
           <Link href="/admin/inquiries" className={buttonClasses("secondary", "md")}>
             Newest inquiries
@@ -232,6 +290,15 @@ async function Inbox({ searchParams }: { searchParams: Promise<Search> }) {
   );
 }
 
+/**
+ * The route's page component.
+ *
+ * Input: `props`, Next.js page props with `searchParams`.
+ * Output: the page heading and the inbox, with a loading line shown while it loads.
+ *
+ * Why: renders the static heading at once and streams the data-dependent
+ * inbox inside Suspense.
+ */
 export default function InquiriesPage(props: PageProps<"/admin/inquiries">) {
   return (
     <div className="container-site py-10">

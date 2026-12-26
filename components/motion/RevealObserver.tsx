@@ -1,3 +1,12 @@
+/**
+ * @file Scroll reveal: elements marked `data-reveal` fade in and rise as they enter the viewport.
+ *
+ * What it does: exports a <head> boot script (REVEAL_BOOT_SCRIPT) that prepares the reveal before
+ * first paint, and a client component (RevealObserver) that watches the page after hydration.
+ *
+ * Why it exists: one consistent entrance motion for the whole site that never hides content when
+ * scripts fail, are slow, or the visitor prefers reduced motion.
+ */
 "use client";
 
 import { useEffect } from "react";
@@ -20,8 +29,10 @@ import { useEffect } from "react";
  * for hydration (on a slow phone that wait held back the page's largest text by 1–2 s).
  */
 
+/** Plays the reveal on one element (once). */
 type RevealFn = (el: Element) => void;
 
+// The boot script shares its reveal function with the component through this window property.
 declare global {
   interface Window {
     __aidisReveal?: RevealFn;
@@ -32,12 +43,24 @@ declare global {
  * Serialised into the <head> (`bootReveal.toString()`), so it must be self-contained: no outside
  * references, and only syntax every supported browser runs as-is (no object spread).
  */
+/**
+ * The boot script body, run in <head> before first paint.
+ *
+ * Input: none.
+ * Output: nothing (adds `reveal-ready` to <html> and sets `window.__aidisReveal`).
+ *
+ * Why: CSS hides `data-reveal` content only once `reveal-ready` is set, so deciding here, early,
+ * avoids a flash of content that then disappears. On small screens it also starts revealing
+ * sections while the HTML is still streaming in.
+ */
 function bootReveal() {
   try {
     const d = document.documentElement;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Test browsers skip the reveal unless the URL opts in with ?motion=1.
     if (navigator.webdriver && !/[?&]motion=1(&|$)/.test(location.search)) return;
     d.classList.add("reveal-ready");
+    // Failsafe: if the component has not mounted (`reveal-live`) within 4s, show everything.
     setTimeout(function () {
       if (!d.classList.contains("reveal-live")) d.classList.remove("reveal-ready");
     }, 4000);
@@ -47,15 +70,30 @@ function bootReveal() {
     // fades in on load would otherwise report its LCP at the next unrelated repaint, seconds late.
     const FROM = 0.01;
     const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+    // Fade in while rising 0.5rem (8px).
     const RISE = [
       { opacity: FROM, translate: "0 0.5rem" },
       { opacity: 1, translate: "0 0" },
     ];
+    // Elements already revealed, so each plays only once.
     const done = new WeakSet<Element>();
+    /**
+     * Animation options for one reveal.
+     * Input: `delay`, the start delay in ms. Output: the options object.
+     * Why: every reveal shares the same duration, easing and fill.
+     */
     const opts = function (delay: number): KeyframeAnimationOptions {
       return { duration: 450, delay: delay, easing: EASE, fill: "forwards" };
     };
 
+    /**
+     * Reveals one element (and grows its chart bars).
+     *
+     * Input: `el`, an element marked `data-reveal`.
+     * Output: nothing.
+     *
+     * Why: the single reveal used by both the early observer here and RevealObserver later.
+     */
     const reveal = function (el: Element) {
       if (done.has(el)) return;
       done.add(el);
@@ -63,6 +101,7 @@ function bootReveal() {
       // "Chart bars"). Bars in a first screen grow through CSS instead.
       el.querySelectorAll<HTMLElement>("[data-grow]").forEach(function (bar, i) {
         if (bar.closest(".animate-rise")) return;
+        // data-grow="y" grows upward (scale y from 0); otherwise it grows sideways.
         const from = bar.dataset.grow === "y" ? "1 0" : "0 1";
         bar.animate([{ scale: from }, { scale: "1 1" }], {
           duration: 700,
@@ -75,6 +114,7 @@ function bootReveal() {
         el.animate(RISE, opts(0));
         return;
       }
+      // Stagger: each child rises 60ms after the previous one, capped at six steps.
       Array.prototype.forEach.call(el.children, function (child: Element, i: number) {
         child.animate(RISE, opts(Math.min(i, 5) * 60));
       });
@@ -95,6 +135,7 @@ function bootReveal() {
       },
       { rootMargin: "0px 0px -8% 0px", threshold: 0 },
     );
+    // Watch for reveal elements as the parser adds them to the document.
     const parsed = new MutationObserver(function (records) {
       records.forEach(function (record) {
         record.addedNodes.forEach(function (node) {
@@ -115,15 +156,27 @@ function bootReveal() {
   } catch {}
 }
 
+/** The boot script as a string, for the root layout to inline in <head>. */
 export const REVEAL_BOOT_SCRIPT = `(${bootReveal.toString()})();`;
 
+/**
+ * Watches the page for `data-reveal` elements after hydration and reveals each on entry.
+ *
+ * Input: none (no props).
+ * Output: null (renders nothing).
+ *
+ * Why: takes over from the boot script, covers desktop, and picks up sections added later by
+ * client navigation or streaming. It also sets `reveal-live` so the 4s failsafe does not fire.
+ */
 export function RevealObserver() {
   useEffect(() => {
     const root = document.documentElement;
     const reveal = window.__aidisReveal;
+    // The boot script decided not to reveal (reduced motion, test browser, or the failsafe fired).
     if (!reveal || !root.classList.contains("reveal-ready")) return;
     root.classList.add("reveal-live");
 
+    // Elements already being observed, so none is observed twice.
     const seen = new WeakSet<Element>();
     const io = new IntersectionObserver(
       (entries) => {
@@ -136,11 +189,13 @@ export function RevealObserver() {
       // Threshold 0 so even very tall sections reveal; the margin waits until it is in view.
       { rootMargin: "0px 0px -8% 0px", threshold: 0 },
     );
+    /** Starts observing one element once. Input: `el`. Output: nothing. */
     const observe = (el: Element) => {
       if (seen.has(el)) return;
       seen.add(el);
       io.observe(el);
     };
+    /** Observes every reveal element inside `scope`. Input: `scope`. Output: nothing. */
     const watch = (scope: ParentNode) => scope.querySelectorAll("[data-reveal]").forEach(observe);
     watch(document);
 

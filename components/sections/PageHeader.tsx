@@ -1,12 +1,30 @@
+/**
+ * @file The first screen of inner pages, plus its breadcrumb and action row.
+ *
+ * What it does: renders the page's single H1 with optional breadcrumb, eyebrow,
+ * introduction, actions and a visual beside the text.
+ *
+ * Why it exists: every inner page starts the same way, so heading structure,
+ * spacing and the text/visual split are defined once here.
+ */
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Stage } from "@/components/layout/Stage";
 import { Eyebrow } from "@/components/ui/Section";
 import { cn } from "@/lib/cn";
 
+/** One breadcrumb step; the current page has no `href`. */
 export type Crumb = { label: string; href?: string };
 
-/** "Services / AI Development": where the page sits, in 14px secondary text. */
+/**
+ * "Services / AI Development": where the page sits, in 14px secondary text.
+ *
+ * Input: `items`, the crumbs from the top level down to the current page.
+ * Output: a labelled `<nav>` with an ordered list of links; the last item (no href)
+ * is plain text marked `aria-current="page"`.
+ *
+ * Why: shows visitors where they are and gives a quick way back up.
+ */
 export function Breadcrumb({ items }: { items: readonly Crumb[] }) {
   return (
     <nav aria-label="Breadcrumb">
@@ -14,7 +32,11 @@ export function Breadcrumb({ items }: { items: readonly Crumb[] }) {
         {items.map((item, i) => (
           <li key={item.label} className="flex items-center gap-2">
             {i > 0 && (
-              <span aria-hidden="true" className="text-faint">
+              <span
+                // A "/" separator before every crumb but the first; hidden from screen readers.
+                aria-hidden="true"
+                className="text-faint"
+              >
                 /
               </span>
             )}
@@ -37,6 +59,7 @@ export function Breadcrumb({ items }: { items: readonly Crumb[] }) {
   );
 }
 
+/** The available H1 sizes, chosen per page through `titleSize`. */
 const titleSizes = {
   /** Inner pages: 36 / 44 / 48 / 56px. */
   h1: "text-h1",
@@ -61,6 +84,13 @@ export const splits = {
  * an optional `visual` sits right from 1024px and follows the text below that. `children` render
  * under the introduction (lists, actions). The text column's children rise in on load, 60ms apart
  * (globals.css .stage-stagger); the visual follows.
+ *
+ * Input: `title` and optional `breadcrumb`, `eyebrow`, `intro`, `visual`,
+ * `visualDesktopOnly`, `alignTop`, `split`, `titleSize`, `fullScreen`,
+ * `className` and `children` (rendered under the intro).
+ * Output: a `<Stage>` section labelled by the H1 (id "page-title").
+ *
+ * Why: guarantees each page has exactly one H1 and a consistent first screen.
  */
 export function PageHeader({
   breadcrumb,
@@ -77,7 +107,7 @@ export function PageHeader({
   children,
 }: {
   breadcrumb?: readonly Crumb[];
-  /** Quiet DM Mono line above the title (a status, a date). */
+  /** Quiet Space Mono line above the title (a status, a date). */
   eyebrow?: ReactNode;
   title: ReactNode;
   intro?: ReactNode;
@@ -102,6 +132,7 @@ export function PageHeader({
       <div
         className={cn(
           "hero-grid grid grid-cols-[minmax(0,1fr)] gap-8 md:gap-12",
+          // Two columns only when there is a visual to place beside the text.
           !!visual &&
             cn(
               splits[split],
@@ -115,6 +146,7 @@ export function PageHeader({
           {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
           <h1
             id="page-title"
+            // Without a visual, cap the width so a long title does not span the whole screen.
             className={cn(titleSizes[titleSize], "text-ink", !visual && "max-w-4xl")}
           >
             {title}
@@ -149,7 +181,14 @@ export function PageHeader({
   );
 }
 
-/** One primary action and at most one quiet link beside it; the row wraps as a group. */
+/**
+ * One primary action and at most one quiet link beside it; the row wraps as a group.
+ *
+ * Input: `children`, the action button and optional link.
+ * Output: a row (stacked on phones) holding the actions.
+ *
+ * Why: keeps the spacing and wrapping of header actions the same on every page.
+ */
 export function HeaderActions({ children }: { children: ReactNode }) {
   return (
     <div className="flex w-full flex-col items-start gap-3 pt-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">

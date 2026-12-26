@@ -1,9 +1,18 @@
+/**
+ * @file The contact page's service cards and the popup brief form they open.
+ *
+ * What it does: shows one card per service plus "Not sure yet"; clicking a card opens a modal
+ * <dialog> holding the InquiryForm for that service.
+ *
+ * Why it exists: visitors pick what they need first, then fill a short form tailored to that
+ * service (heading, question and example text) instead of one generic form.
+ */
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { serviceIcons } from "@/components/blocks/service-icons";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { PixelArrow } from "@/components/ui/Button";
+import { PixelArrow, PixelCross } from "@/components/ui/PixelIcons";
 import { services } from "@/content/services";
 import { inquiryServiceValues, type InquiryService } from "@/lib/inquiry-schema";
 import { cn } from "@/lib/cn";
@@ -24,6 +33,7 @@ type Brief = {
   app: string;
 };
 
+/** All cards: one built from each service in content, then a fixed "Not sure yet" card. */
 const briefs: readonly Brief[] = [
   ...services.map((s) => ({
     service: s.slug,
@@ -45,19 +55,8 @@ const briefs: readonly Brief[] = [
   },
 ];
 
+/** Id of the dialog; the cards link to it so they still work without JavaScript. */
 const FORM_ID = "brief-form";
-
-/** The pixel ✕ in the popup's close box. */
-function CloseMark() {
-  return (
-    <svg viewBox="0 0 7 7" aria-hidden="true" className="size-2.5" shapeRendering="crispEdges">
-      <path
-        d="M0 0h1v1h1v1h1v1h1V2h1V1h1V0h1v1H6v1H5v1H4v1h1v1h1v1h1v1H6V6H5V5H4V4H3v1H2v1H1v1H0V6h1V5h1V4h1V3H2V2H1V1H0z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
 
 /**
  * Contact cards (26 Dec 2026): one RetroUI-style pixel card per service, plus "Not sure yet". A
@@ -69,16 +68,28 @@ function CloseMark() {
  *
  * Without JavaScript the cards are links to the form, which the page shows inline instead of as a
  * popup (see the <noscript> style in app/(site)/contact/page.tsx).
+ *
+ * Input: `submitNote`, shown beside the form's send button (e.g. the privacy note).
+ * Output: the list of cards and the (initially closed) popup dialog.
  */
 export function ServiceBriefs({ submitNote }: { submitNote?: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // The card that opened the popup, so focus can return to it on close.
   const opener = useRef<HTMLElement | null>(null);
+  // The card whose brief is shown; null until one is opened.
   const [current, setCurrent] = useState<Brief | null>(null);
 
+  /**
+   * Opens the popup for a card.
+   * Input: `brief`, the card to show; `from`, the element that opened it (optional).
+   * Output: none.
+   * Why: one place that records the opener, switches the brief and shows the modal.
+   */
   const open = useCallback((brief: Brief, from?: HTMLElement | null) => {
     opener.current = from ?? null;
     setCurrent(brief);
     const d = dialog.current;
+    // showModal throws if the dialog is already open, so only call it when closed.
     if (d && !d.open) d.showModal();
   }, []);
 
@@ -91,12 +102,19 @@ export function ServiceBriefs({ submitNote }: { submitNote?: ReactNode }) {
     if (brief) open(brief);
   }, [open]);
 
+  /**
+   * Makes a card's click handler.
+   * Input: the card's `brief`. Output: a handler for the link's click event.
+   * Why: opens the popup instead of following the link.
+   */
   const onCard = (brief: Brief) => (e: MouseEvent<HTMLAnchorElement>) => {
+    // Leave modified clicks (new tab, new window…) to the browser.
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     open(brief, e.currentTarget);
   };
 
+  /** Closes the popup; the dialog's onClose then returns focus to the card. */
   const close = () => dialog.current?.close();
 
   return (
@@ -146,6 +164,7 @@ export function ServiceBriefs({ submitNote }: { submitNote?: ReactNode }) {
         id={FORM_ID}
         aria-labelledby="brief-title"
         className="retro-popup"
+        // Return focus to the card that opened the popup.
         onClose={() => opener.current?.focus()}
         onClick={(e) => {
           // A click on the backdrop (the dialog box itself, outside the window) closes it.
@@ -164,7 +183,7 @@ export function ServiceBriefs({ submitNote }: { submitNote?: ReactNode }) {
               aria-label="Close the brief"
               className="retro-popup-close"
             >
-              <CloseMark />
+              <PixelCross className="size-2.5" />
             </button>
           </div>
           <div className="retro-popup-body">
@@ -182,6 +201,7 @@ export function ServiceBriefs({ submitNote }: { submitNote?: ReactNode }) {
                 layout="card"
                 selectService={current?.service}
                 messagePlaceholder={current?.example}
+                // e.g. "Card 03": the card's position in the list.
                 cardTag={
                   current
                     ? `Card ${String(briefs.indexOf(current) + 1).padStart(2, "0")}`

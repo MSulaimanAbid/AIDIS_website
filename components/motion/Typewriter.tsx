@@ -1,3 +1,9 @@
+/**
+ * @file The hero typewriter: types, holds, erases and cycles through a list of sentences.
+ *
+ * Why it exists: the hero brief asked for typed lines; this component does that without layout
+ * jumps and without hiding text from visitors who have no JavaScript or prefer reduced motion.
+ */
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -20,6 +26,11 @@ const GAP_MS = 500;
  *   jumps while typing or wrapping.
  * - It is decoration (aria-hidden): the page's h1 (visually hidden) carries the first sentence.
  * - It stops while the hero is off screen or the tab is hidden, and picks up where it left off.
+ *
+ * Input: `sentences`, the lines to cycle through; `className`, extra classes for the wrapper.
+ * Output: a <span> with invisible sizing copies and the live typed text with a cursor.
+ *
+ * Why: brings the hero line to life while keeping the page stable and accessible.
  */
 export function Typewriter({
   sentences,
@@ -37,12 +48,14 @@ export function Typewriter({
     if (!el || !box || sentences.length === 0) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    // Which sentence, how many of its characters show, and what the loop is doing now.
     let index = 0;
     let length = sentences[0].length;
     let phase: "hold" | "erase" | "gap" | "type" = "hold";
     let timer = 0;
     let visible = true;
 
+    /** Writes the current slice of the sentence into the live span. Input/Output: none. */
     const show = () => {
       el.textContent = sentences[index].slice(0, length);
     };
@@ -51,6 +64,15 @@ export function Typewriter({
     const typeDelay = (ch: string, i: number) =>
       TYPE_MS + ((i * 37) % 5) * 9 + (ch === " " ? 40 : 0) + (/[.,]/.test(ch) ? 160 : 0);
 
+    /**
+     * Advances the typewriter by one step and schedules the next.
+     *
+     * Input: none.
+     * Output: nothing.
+     *
+     * Why: a small state machine: hold → erase (one character per step) → gap → type (one
+     * character per step) → hold. It stops scheduling while off screen or the tab is hidden.
+     */
     const step = () => {
       timer = 0;
       if (!visible || document.hidden) return;
@@ -67,6 +89,7 @@ export function Typewriter({
           wait = GAP_MS;
         } else wait = ERASE_MS;
       } else if (phase === "gap") {
+        // Move on to the next sentence, wrapping back to the first.
         index = (index + 1) % sentences.length;
         phase = "type";
         wait = TYPE_MS;
@@ -80,23 +103,32 @@ export function Typewriter({
       }
       timer = window.setTimeout(step, wait);
     };
+    /**
+     * Restarts the loop after it was paused. Input: none. Output: nothing.
+     * Why: called when the hero is back on screen or the tab is visible again; does nothing if a
+     * step is already pending.
+     */
     const resume = () => {
       if (!timer && visible && !document.hidden) timer = window.setTimeout(step, HOLD_MS / 2);
     };
 
+    // Track whether the hero is on screen.
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) resume();
     });
     io.observe(box);
+    // Input: none. Output: nothing. Why: restarts typing when the tab becomes visible again.
     const onVisibility = () => resume();
     document.addEventListener("visibilitychange", onVisibility);
+    // The first sentence is already shown in full, so start by holding it.
     timer = window.setTimeout(step, HOLD_MS);
 
     return () => {
       window.clearTimeout(timer);
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
+      // Put back the server-rendered first sentence.
       el.textContent = sentences[0];
     };
   }, [sentences]);
@@ -109,7 +141,10 @@ export function Typewriter({
           <span className="typewriter-cursor" />
         </span>
       ))}
-      <span className="typewriter-live">
+      <span
+        // The visible text that the effect types and erases.
+        className="typewriter-live"
+      >
         <span ref={live} data-typed>
           {sentences[0]}
         </span>

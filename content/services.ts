@@ -1,3 +1,13 @@
+/**
+ * @file The five public services shown on the Services pages.
+ *
+ * What it does: lists every service record, validates them with the content
+ * schema when the module loads, and exports the list, the slugs, a lookup, a
+ * URL helper and a slug type guard.
+ *
+ * Why it exists: one checked source of service content, also used by the
+ * inquiry form's service choices and the notification email.
+ */
 import { z } from "@/lib/zod";
 import { assertUniqueSlugs, serviceSchema, type Service } from "./schema";
 
@@ -8,9 +18,11 @@ import { assertUniqueSlugs, serviceSchema, type Service } from "./schema";
  * launch (roadmap §5.2 copy owner). They describe the work, never clients, metrics or results.
  */
 
+/** The service slugs, in display order; each becomes /services/<slug>. */
 export const serviceSlugs = ["ai", "software", "web", "analytics", "automation"] as const;
 export type ServiceSlug = (typeof serviceSlugs)[number];
 
+// Raw records; `satisfies` below makes TypeScript check each one against the schema input type.
 const records = [
   {
     slug: "ai",
@@ -327,18 +339,38 @@ const records = [
   },
 ] satisfies Array<z.input<typeof serviceSchema> & { slug: ServiceSlug }>;
 
+// Validate every record at load time; re-attach `slug` so it keeps the narrower ServiceSlug type.
 export const services: readonly (Service & { slug: ServiceSlug })[] = records.map((r) => ({
   ...serviceSchema.parse(r),
   slug: r.slug,
 }));
 assertUniqueSlugs(services, "service");
 
+/**
+ * Builds a service's page URL.
+ *
+ * Input: `slug`. Output: e.g. "/services/ai".
+ * Why: keeps the route shape in one place.
+ */
 export const serviceHref = (slug: ServiceSlug) => `/services/${slug}`;
 
+/**
+ * Finds a service by slug.
+ *
+ * Input: `slug`, any string (e.g. from the URL).
+ * Output: the service, or undefined if there is none.
+ * Why: the /services/[slug] page uses it to render a service or show "not found".
+ */
 export function getService(slug: string) {
   return services.find((s) => s.slug === slug);
 }
 
+/**
+ * Type guard for service slugs.
+ *
+ * Input: `value`, any string. Output: true if it is one of serviceSlugs.
+ * Why: lets other content (projects) and URL values be checked against real services.
+ */
 export function isServiceSlug(value: string): value is ServiceSlug {
   return (serviceSlugs as readonly string[]).includes(value);
 }

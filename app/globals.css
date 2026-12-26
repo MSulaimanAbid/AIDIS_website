@@ -1,3 +1,15 @@
+/*
+ * @file app/globals.css
+ *
+ * The site-wide stylesheet, loaded once by app/layout.tsx. It pulls in Tailwind 4, defines the
+ * design tokens (colours, fonts, type scale, shadows, motion) in `@theme`, and holds the shared
+ * custom classes that Tailwind utilities cannot express on their own: the hero screen layout,
+ * section rhythm, software windows, pixel buttons and keycaps, the card rail and its retro
+ * scrollbar, card hover motion, the contact form feedback, route view transitions and the mobile
+ * menu. Why: one place for the retro look so every page and component shares the same values.
+ * Page-specific art (pixel heroes, pixel art, contact brief) lives in app/styles/.
+ */
+/* Tailwind 4: loads its base, components and utilities layers and reads the @theme below. */
 @import "tailwindcss";
 
 /*
@@ -51,10 +63,12 @@
   --color-lavender-fill: #b99aff;
   --color-lavender-fill-hover: #cbb4ff;
 
+  /* Hairlines are translucent ink so they work on every dark surface; `control` is form borders. */
   --color-line: rgb(243 236 220 / 0.12);
   --color-line-strong: rgb(243 236 220 / 0.24);
   --color-control: #8d82a3;
 
+  /* Status colours (alerts, form messages): a foreground and a matching dark background each. */
   --color-warning-fg: #f2c46d;
   --color-warning-bg: #2a1f0c;
   --color-success-fg: #7fd6a0;
@@ -128,6 +142,7 @@
   /* One easing curve for transitions; `steps` for the pixel animations. */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
+  /* Animation tokens become Tailwind classes (animate-rise, animate-grow, animate-fade). */
   --animate-rise: rise 450ms var(--ease-out-soft) both;
   --animate-grow: grow 720ms var(--ease-out-soft) both;
   --animate-fade: fade 450ms var(--ease-out-soft) both;
@@ -143,11 +158,13 @@
       transform: translateY(0);
     }
   }
+  /* Fade in only (no `to`: it ends at the element's own opacity). */
   @keyframes fade {
     from {
       opacity: 0.01;
     }
   }
+  /* Vertical grow from almost flat, for bars and lines. */
   @keyframes grow {
     from {
       transform: scaleY(0.08);
@@ -158,6 +175,11 @@
   }
 }
 
+/*
+ * Responsive type: the @theme values above are phone sizes. These overrides shrink headings on
+ * very narrow phones (below 360px) and step them up at 768, 1024 and 1280px, so every
+ * `text-h1`, `text-display`... utility scales without per-component breakpoints.
+ */
 @media (width < 22.5rem) {
   :root {
     --text-display: 2.0625rem;
@@ -357,12 +379,14 @@
     --hero-pad: 0.75rem;
   }
 }
+/* The content column grows to fill the hero so its children can be centred vertically. */
 .hero-screen > .container-site {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
   justify-content: center;
 }
+/* Fluid with the width, but never taller than 9.5% of the screen height (short laptops). */
 .hero-title {
   font-size: min(clamp(2rem, 1rem + 3.6vw, 4rem), 9.5svh);
   line-height: 1.05;
@@ -381,6 +405,7 @@
 .hero-screen .hero-grid {
   row-gap: clamp(1.25rem, 3svh, 2rem);
 }
+/* Below 1024px the hero grid becomes a column: text first, then the picture fills what is left. */
 @media (width < 64rem) {
   .hero-screen .hero-grid {
     display: flex;
@@ -391,6 +416,7 @@
   .hero-screen .hero-grid:not(:has(.hero-visual)) {
     justify-content: center;
   }
+  /* A size container, so the @container rules below can hide pictures that would not fit. */
   .hero-screen .hero-visual {
     container: hero-visual / size;
     display: flex;
@@ -404,6 +430,7 @@
     width: min(100%, 26rem, calc(100cqh * 20 / 17));
     margin-inline: auto;
   }
+  /* Under 144px of room the computer would be too small to read: hide it. */
   @container hero-visual (height < 9rem) {
     .hero-pc {
       display: none;
@@ -483,6 +510,7 @@
       translate: 0 calc(-100% - 2px);
     }
   }
+  /* Reduced motion: the header still hides and shows, but snaps instead of sliding. */
   @media (prefers-reduced-motion: reduce) {
     .site-header {
       transition: none;
@@ -511,13 +539,19 @@ html:has(#mobile-menu[open]) {
   overflow: hidden;
 }
 
+/* Base element styles: page defaults, focus, selection and headings. */
 @layer base {
+  /* Default focus colours for dark pages; surface utilities (on-cream...) override them. */
   :root {
     --focus-ring: var(--color-lavender);
     --focus-gap: var(--color-night);
     color-scheme: dark;
   }
 
+  /*
+   * No font inflation on iOS rotation; anchor jumps stop 5.5rem below the top so the fixed header
+   * does not cover them; the scrollbar gutter is reserved so pages do not shift when it appears.
+   */
   html {
     background: var(--color-night);
     -webkit-text-size-adjust: 100%;
@@ -540,6 +574,7 @@ html:has(#mobile-menu[open]) {
     }
   }
 
+  /* `clip`, not `hidden`: stops sideways overflow without breaking position: sticky. */
   body {
     overflow-x: clip;
     color: var(--color-ink);
@@ -548,6 +583,7 @@ html:has(#mobile-menu[open]) {
     line-height: var(--text-body--line-height);
   }
 
+  /* Equal-width digits so figures line up in table columns. */
   table {
     font-variant-numeric: tabular-nums;
   }
@@ -583,6 +619,7 @@ html:has(#mobile-menu[open]) {
     text-shadow: 0.05em 0.05em 0 rgb(107 53 168 / 0.45);
   }
 
+  /* Balanced heading lines and no lonely last word in paragraphs; `:where` keeps specificity at 0. */
   :where(main, footer, #mobile-menu) :where(h1, h2, h3) {
     text-wrap-style: balance;
   }
@@ -590,6 +627,7 @@ html:has(#mobile-menu[open]) {
     text-wrap-style: pretty;
   }
 
+  /* Smooth anchor scrolling only for people who have not asked for less motion. */
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
@@ -620,6 +658,7 @@ html:has(#mobile-menu[open]) {
     border: 2px solid var(--color-outline);
     box-shadow: var(--shadow-px-lg);
   }
+  /* The purple title bar along the top of the window. */
   .window-bar {
     display: flex;
     align-items: center;
@@ -630,6 +669,7 @@ html:has(#mobile-menu[open]) {
     background: var(--color-titlebar);
     color: var(--color-cream);
   }
+  /* The square "close box" at the start of the title bar (decorative). */
   .window-box {
     flex-shrink: 0;
     width: 0.75rem;
@@ -637,6 +677,7 @@ html:has(#mobile-menu[open]) {
     border: 2px solid var(--color-outline);
     background: var(--color-cream);
   }
+  /* The cream label tab in the title bar; long labels end in an ellipsis instead of wrapping. */
   .window-tab {
     min-width: 0;
     overflow: hidden;
@@ -668,6 +709,7 @@ html:has(#mobile-menu[open]) {
     height: 5px;
     background: currentColor;
   }
+  /* Forced colours (Windows high contrast): outlines use the system text colour so windows stay visible. */
   @media (forced-colors: active) {
     .window,
     .window-bar,
@@ -700,6 +742,7 @@ html:has(#mobile-menu[open]) {
       color: var(--color-cream);
     }
   }
+  /* Keyboard users get the same title-bar colour change when a link inside the card has focus. */
   .card-interactive:focus-within .window-bar-card {
     background: var(--color-titlebar);
     color: var(--color-cream);
@@ -772,6 +815,7 @@ html:has(#mobile-menu[open]) {
     background: var(--color-lavender);
     animation: cursor-blink 1s steps(1) infinite;
   }
+  /* With steps(1) the cursor switches on and off instantly, like a terminal cursor. */
   @keyframes cursor-blink {
     50% {
       opacity: 0;
@@ -784,6 +828,7 @@ html:has(#mobile-menu[open]) {
     width: 0.5rem;
     height: 0.5rem;
     background: var(--color-cream);
+    /* An eight-point polygon cuts the square into a four-point star. */
     clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
     opacity: 0.7;
     animation: sparkle-twinkle 3.2s steps(4) infinite;
@@ -795,63 +840,8 @@ html:has(#mobile-menu[open]) {
   }
 }
 
-/*
- * Retro computer (components/visuals/RetroComputer.tsx). Sized in container units so the whole
- * illustration scales with its column. The terminal lines type in once, the progress squares fill
- * once and the pipeline dot travels; with reduced motion everything is shown complete.
- */
-.retro-pc {
-  container-type: inline-size;
-}
-.retro-pc .type-line {
-  overflow: hidden;
-  white-space: nowrap;
-  width: 0;
-  animation: type-line 700ms steps(22) forwards;
-}
-.retro-pc .type-line:nth-child(2) {
-  animation-delay: 900ms;
-}
-.retro-pc .type-line:nth-child(3) {
-  animation-delay: 1800ms;
-}
-@keyframes type-line {
-  to {
-    width: 100%;
-  }
-}
-.retro-pc .fill-square {
-  background: transparent;
-  animation: fill-square 1ms forwards;
-  animation-delay: calc(600ms + var(--i, 0) * 220ms);
-}
-@keyframes fill-square {
-  to {
-    background: var(--color-titlebar);
-  }
-}
-.retro-pc .pipe-dot {
-  animation: pipe-dot 3.6s steps(12) infinite;
-}
-@keyframes pipe-dot {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: var(--travel, 6cqw) 0;
-  }
-}
+/* Reduced motion: sparkles and the cursor hold still (outside the layer so it wins over it). */
 @media (prefers-reduced-motion: reduce) {
-  .retro-pc .type-line {
-    width: 100%;
-    animation: none;
-  }
-  .retro-pc .fill-square {
-    background: var(--color-titlebar);
-    animation: none;
-  }
-  .retro-pc .pipe-dot,
   .sparkle,
   .cursor-block {
     animation: none !important;
@@ -867,6 +857,7 @@ html:has(#mobile-menu[open]) {
   background: var(--color-lavender-fill);
   color: var(--color-lavender-ink);
 }
+/* The unlit state is applied only on screens, with motion allowed and the reveal script running. */
 @media screen and (prefers-reduced-motion: no-preference) {
   html.reveal-ready .timeline:not([data-lit]) .step-square {
     background: var(--color-night);
@@ -882,6 +873,7 @@ html:has(#mobile-menu[open]) {
   .timeline[data-lit] .timeline-fill {
     transition: scale 1600ms steps(16);
   }
+  /* Each square switches colour at once, delayed by its index (`--i`) so they light in order. */
   .timeline[data-lit] .step-square {
     transition:
       background-color 1ms,
@@ -919,6 +911,7 @@ html:has(#mobile-menu[open]) {
   animation-delay: 240ms;
 }
 
+/* Parallax layers move on scroll: hint the browser to keep them on their own layer, unless motion is reduced. */
 [data-parallax] {
   will-change: translate;
 }
@@ -939,6 +932,7 @@ html:has(#mobile-menu[open]) {
   transform-origin: center bottom;
 }
 @media screen and (prefers-reduced-motion: no-preference) {
+  /* Bars grow after their block's rise starts, each 60ms after the previous one (`--i`). */
   .animate-rise [data-grow] {
     animation: grow-bar 700ms var(--ease-out-soft) calc(300ms + var(--i, 0) * 60ms) both;
   }
@@ -967,12 +961,14 @@ html:has(#mobile-menu[open]) {
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x pan-y;
   }
+  /* Hide the native scrollbar (Firefox, then WebKit/Blink) once the retro bar has taken over. */
   .card-rail[data-enhanced] {
     scrollbar-width: none;
   }
   .card-rail[data-enhanced]::-webkit-scrollbar {
     display: none;
   }
+  /* Each card keeps a fixed width (no shrinking) and snaps to its start edge. */
   .card-rail > * {
     flex: none;
     width: 82%;
@@ -1001,6 +997,7 @@ html:has(#mobile-menu[open]) {
     gap: 0.5rem;
     height: 1.5rem;
   }
+  /* The ◂ ▸ end buttons: hidden on phones, shown from 640px. */
   .rail-bar-button {
     display: none;
     flex: none;
@@ -1029,10 +1026,12 @@ html:has(#mobile-menu[open]) {
     translate: 2px 2px;
     box-shadow: var(--shadow-px-press);
   }
+  /* At either end of the row the matching button is disabled and dimmed. */
   .rail-bar-button:disabled {
     cursor: default;
     opacity: 0.45;
   }
+  /* The track: clicking it moves the row; the radial gradient draws the pixel-dot pattern. */
   .rail-bar-track {
     position: relative;
     flex: 1;
@@ -1045,6 +1044,10 @@ html:has(#mobile-menu[open]) {
     box-shadow: inset 0 0 0 1px var(--color-rule);
     cursor: pointer;
   }
+  /*
+   * The draggable thumb. The script sets its width and position; `touch-action: none` lets a
+   * finger drag it without the page scrolling instead.
+   */
   .rail-bar-thumb {
     position: absolute;
     inset-block: 1px;
@@ -1126,6 +1129,7 @@ html:has(#mobile-menu[open]) {
       box-shadow: -10px 10px 0 0 var(--color-rule);
     }
   }
+  /* Active means hovered, focused inside, or (touch) scrolled into view: then each part animates. */
   :is(.card-featured, .preview-hover):is(:hover, :focus-within, [data-active]) .card-visual {
     transform: scale(1.03) translateY(-2px);
   }
@@ -1138,10 +1142,12 @@ html:has(#mobile-menu[open]) {
   :is(.card-featured, .preview-hover):is(:hover, :focus-within, [data-active]) [data-card-row] {
     animation: card-row 420ms var(--ease-out-soft) calc(var(--i, 0) * 90ms) both;
   }
+  /* The marker bar blinks twice to draw the eye. */
   :is(.card-featured, .preview-hover):is(:hover, :focus-within, [data-active]) .marker-y::before {
     animation: card-marker 900ms steps(2, jump-none) 2;
   }
 }
+/* Card keyframes: only a `from` state, so each part returns to its own resting style. */
 @keyframes card-bar-x {
   from {
     transform: scaleX(0.12);
@@ -1164,6 +1170,10 @@ html:has(#mobile-menu[open]) {
   }
 }
 
+/*
+ * Entrance bar growth: starts from `--grow-from` (flat in x by default, flat in y for
+ * `data-grow="y"`), so one keyframe serves both directions.
+ */
 @keyframes grow-bar {
   from {
     scale: var(--grow-from, 0 1);
@@ -1177,6 +1187,7 @@ html:has(#mobile-menu[open]) {
  * Contact form (components/forms/InquiryForm.tsx): a square spinner while sending, and the
  * "Inquiry sent!" message window pops in once the server confirms the brief.
  */
+/* Spinner: a square with one transparent side, rotated in 8 steps for a pixel look. */
 .form-spinner {
   width: 0.875rem;
   height: 0.875rem;
@@ -1190,6 +1201,7 @@ html:has(#mobile-menu[open]) {
     rotate: 1turn;
   }
 }
+/* The success window pops in from 85% size in 4 steps. */
 .popup-in {
   animation: popup-in 260ms steps(4) both;
 }
@@ -1199,6 +1211,7 @@ html:has(#mobile-menu[open]) {
     scale: 0.85;
   }
 }
+/* The success tick SVG: a square frame and a tick path that draws itself. */
 .success-mark {
   fill: none;
   stroke-linecap: square;
@@ -1211,6 +1224,7 @@ html:has(#mobile-menu[open]) {
 .success-mark path {
   stroke: currentColor;
   stroke-width: 4;
+  /* The path has pathLength={1}, so one dash of length 1 shifted from offset 1 to 0 draws it in. */
   stroke-dasharray: 1;
   animation: draw-stroke 420ms steps(6) 200ms both;
 }
@@ -1236,7 +1250,10 @@ html:has(#mobile-menu[open]) {
     transform 280ms var(--ease-out-soft);
 }
 
-/* Route transitions (components/motion/PageTransition.tsx). */
+/*
+ * Route transitions (components/motion/PageTransition.tsx). The transition overlay never blocks
+ * clicks, and the body turns transparent during it so the old and new snapshots show through.
+ */
 ::view-transition {
   pointer-events: none;
 }
@@ -1250,12 +1267,14 @@ html:has(#mobile-menu[open]) {
 :root:active-view-transition-type(app-switch)::view-transition-new(root) {
   animation: none;
 }
+/* Normal navigations: the old page fades up and out, then the new one rises in 80ms later. */
 ::view-transition-old(.page-exit) {
   animation: page-out 160ms var(--ease-out-soft) both;
 }
 ::view-transition-new(.page-enter) {
   animation: page-in 320ms var(--ease-out-soft) 80ms both;
 }
+/* The navigation (`site-nav`) stays still on top: only the new snapshot shows, with no animation. */
 ::view-transition-group(site-nav) {
   z-index: 10;
   animation: none;
@@ -1278,6 +1297,7 @@ html:has(#mobile-menu[open]) {
     transform: translateY(8px);
   }
 }
+/* Reduced motion: transitions still swap the page, but instantly. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
@@ -1292,6 +1312,7 @@ html:has(#mobile-menu[open]) {
  * slides in from the right; links follow 50ms apart. Closing plays it in reverse (MobileMenu sets
  * data-closing, waits 300ms, then closes). Reduced motion: no movement.
  */
+/* The menu is a <dialog>: reset the browser's dialog box so it covers the whole screen. */
 #mobile-menu {
   position: fixed;
   inset: 0;
@@ -1309,6 +1330,7 @@ html:has(#mobile-menu[open]) {
   display: flex;
   justify-content: flex-end;
 }
+/* Dimmed backdrop: @starting-style makes it fade in on open; data-closing fades it out. */
 #mobile-menu::backdrop {
   background: rgb(5 3 11 / 0.7);
   opacity: 1;
@@ -1324,6 +1346,7 @@ html:has(#mobile-menu[open]) {
   transition: opacity 260ms ease 40ms;
 }
 
+/* The sliding sheet; the bottom padding clears the phone's home-indicator safe area. */
 .menu-panel {
   position: relative;
   display: flex;
@@ -1343,6 +1366,7 @@ html:has(#mobile-menu[open]) {
     padding-inline: 1.5rem;
   }
 }
+/* Opening starts off-screen right and slides in; closing slides back out with an ease-in. */
 @starting-style {
   #mobile-menu[open] .menu-panel {
     translate: 100% 0;
@@ -1353,6 +1377,7 @@ html:has(#mobile-menu[open]) {
   transition: translate 260ms cubic-bezier(0.5, 0, 0.75, 0.4) 40ms;
 }
 
+/* Menu items slide in from the right one by one (delays below); on close they just fade. */
 @keyframes menu-in {
   from {
     opacity: 0;
@@ -1424,6 +1449,11 @@ html:has(#mobile-menu[open]) {
 .menu-icon > span:nth-child(3) {
   bottom: 0;
 }
+/*
+ * Open state: on the header toggle (`data-state="open"`) or the button inside the open menu. The
+ * outer lines first slide to the middle, then rotate into an X; the middle line fades out. The
+ * default transition above plays the same steps in reverse on close.
+ */
 :is([data-state="open"], #mobile-menu[open]:not([data-closing]) button) > .menu-icon > span {
   transition:
     translate 160ms ease,
@@ -1449,6 +1479,7 @@ html:has(#mobile-menu[open]) {
   translate: 0 -6px;
   rotate: -45deg;
 }
+/* The close button inside the menu starts as three lines, so it animates into the X on open. */
 @starting-style {
   #mobile-menu[open] button > .menu-icon > span {
     translate: 0 0;
@@ -1464,6 +1495,7 @@ html:has(#mobile-menu[open]) {
   }
 }
 
+/* Reduced motion: the menu opens and closes without sliding or staggered items. */
 @media (prefers-reduced-motion: reduce) {
   #mobile-menu::backdrop,
   .menu-panel,
@@ -1475,1292 +1507,4 @@ html:has(#mobile-menu[open]) {
   }
 }
 
-/*
- * Pixel-art hero (components/sections/PixelHero.tsx, Dec 2026 hero brief): inside the full-screen
- * frame (.hero-screen) the illustration takes the space left above the foot row, and the foot row
- * holds the typed sentence (left) and the two actions (right; under the sentence below 1024px).
- */
-.pixel-hero {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  gap: clamp(1rem, 3svh, 2.5rem);
-}
-.pixel-hero-art {
-  container-type: size;
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  justify-content: center;
-  min-height: 11rem;
-}
-.pixel-hero-foot {
-  display: grid;
-  gap: clamp(1rem, 2.5svh, 1.5rem);
-}
-.pixel-hero-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-@media (width >= 40rem) {
-  .pixel-hero-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 1rem;
-  }
-}
-@media (width >= 64rem) {
-  .pixel-hero-foot {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    column-gap: 3rem;
-  }
-}
-/* Phones: both actions side by side, labels may wrap to two lines inside the button. */
-@media (width < 40rem) {
-  .pixel-hero-actions > a {
-    padding-inline: 0.5rem;
-    letter-spacing: 0.04em;
-    text-align: center;
-  }
-}
-
-/* Backdrop pixels drifting a few pixels up and down, twinkling (still with reduced motion). */
-.hero-pixels {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.hero-pixels > span {
-  position: absolute;
-  background: var(--color-cream);
-  opacity: 0.55;
-  animation: px-drift 7s steps(7) infinite;
-}
-.hero-pixels > [data-tone="lavender"] {
-  background: var(--color-lavender);
-}
-.hero-pixels > [data-tone="rule"] {
-  background: var(--color-rule);
-  opacity: 0.9;
-}
-@media (width < 48rem) {
-  .hero-pixels > span:nth-child(n + 9) {
-    display: none;
-  }
-}
-@keyframes px-drift {
-  0%,
-  100% {
-    translate: 0 0;
-    opacity: 0.55;
-  }
-  50% {
-    translate: 0 -8px;
-    opacity: 0.2;
-  }
-}
-
-/* The typed sentence: RetroUI-style pixel terminal type, the box sized by its longest sentence. */
-.typewriter {
-  display: grid;
-  font-family: var(--font-typewriter);
-  font-size: min(clamp(1.875rem, 1.35rem + 2.1vw, 3.5rem), 6.4svh);
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: 0.02em;
-  color: var(--color-cream);
-  text-transform: none;
-}
-@media (width >= 64rem) {
-  .typewriter {
-    max-width: 28ch;
-  }
-}
-.typewriter > * {
-  grid-area: 1 / 1;
-}
-.typewriter-ghost {
-  visibility: hidden;
-}
-.typewriter-ghost::before {
-  content: attr(data-text);
-}
-.typewriter-cursor {
-  display: inline-block;
-  width: 0.55em;
-  height: 1.05em;
-  margin-left: 0.1em;
-  vertical-align: -0.2em;
-  background: var(--color-lavender);
-  animation: cursor-blink 1s steps(1) infinite;
-}
-
-/*
- * Illustration canvases (components/visuals/pixel/PixelArt.tsx): `--w` × `--h` em, with the
- * largest font size that fits the space (at most 18px). Desktop canvases from 768px, phone
- * canvases below.
- */
-.px-canvas {
-  position: relative;
-  flex-shrink: 0;
-  font-size: min(var(--max, 1.125rem), calc(100cqw / var(--w)), calc(100cqh / var(--h)));
-  width: calc(var(--w) * 1em);
-  height: calc(var(--h) * 1em);
-}
-/*
- * Desktop (1024px+): About, Services and Work draw at about 85% of the largest fit, so each
- * picture sits shorter and centred in its space with air around it. Home keeps its own size;
- * tablets and phones are unchanged.
- */
-@media (width >= 64rem) {
-  .px-canvas.px-desk:not(.px-home) {
-    font-size: min(
-      calc(var(--max, 1.125rem) * 0.85),
-      calc(85cqw / var(--w)),
-      calc(85cqh / var(--h))
-    );
-  }
-}
-/* Two classes, so the switch wins over any canvas layout rule. */
-.px-canvas.px-mob {
-  display: none;
-  /* Phones let the drawing grow past 18px per em: it is the main focus of the screen. */
-  --max: 1.5rem;
-}
-@media (width < 48rem) {
-  .px-canvas.px-desk {
-    display: none;
-  }
-  .px-canvas.px-mob {
-    display: block;
-  }
-}
-
-/*
- * Motion (Dec 2026 hero refinement): each canvas body floats as one 3D object, with its own
- * personality: Home only floats up and down, About tilts like a card held up, Services sways
- * gently, Work rocks and turns. Inside, windows keep their own small float and interface details
- * move; the ground shadow shrinks and fades as the body rises; loose pixels drift on their own.
- * Only transform and opacity animate, so nothing reflows.
- */
-.px-canvas {
-  --dur: 10s;
-  perspective: 60em;
-}
-.px-canvas[data-motion="home"] {
-  --dur: 9s;
-}
-.px-canvas[data-motion="about"] {
-  --dur: 11s;
-}
-.px-canvas[data-motion="services"] {
-  --dur: 13s;
-}
-.px-canvas[data-motion="work"] {
-  --dur: 12s;
-}
-.px-canvas[data-motion="contact"] {
-  --dur: 10s;
-}
-.px-body {
-  position: absolute;
-  inset: 0;
-  transform-origin: 50% 60%;
-  animation: var(--dur) ease-in-out infinite;
-  will-change: transform;
-}
-[data-motion="home"] .px-body {
-  animation-name: px-m-home;
-}
-[data-motion="about"] .px-body {
-  animation-name: px-m-about;
-}
-[data-motion="services"] .px-body {
-  animation-name: px-m-services;
-}
-[data-motion="work"] .px-body {
-  animation-name: px-m-work;
-}
-[data-motion="contact"] .px-body {
-  animation-name: px-m-contact;
-}
-/* Home: the logo only floats up and down (client request): no turn, tilt or sway. */
-@keyframes px-m-home {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(0, -0.8em, 0);
-  }
-}
-@keyframes px-m-about {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotateX(6deg) rotateY(-8deg) rotateZ(-0.6deg);
-  }
-  33% {
-    transform: translate3d(0.35em, -0.45em, 0) rotateX(2deg) rotateY(2deg) rotateZ(0.4deg);
-  }
-  66% {
-    transform: translate3d(-0.25em, -0.7em, 0) rotateX(-3deg) rotateY(7deg) rotateZ(0.9deg);
-  }
-}
-@keyframes px-m-services {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotateY(-5deg) rotateX(3deg);
-  }
-  50% {
-    transform: translate3d(0.3em, -0.55em, 0) rotateY(5deg) rotateX(-2deg);
-  }
-}
-@keyframes px-m-work {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotateY(6deg) rotateZ(-1.2deg);
-  }
-  40% {
-    transform: translate3d(-0.35em, -0.6em, 0) rotateY(-3deg) rotateZ(0.8deg) rotateX(3deg);
-  }
-  70% {
-    transform: translate3d(0.25em, -0.35em, 0) rotateY(-6deg) rotateZ(1.2deg);
-  }
-}
-
-/* Contact: the envelope drifts like a letter in the air, rocking a little side to side. */
-@keyframes px-m-contact {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotateZ(-2deg) rotateX(4deg);
-  }
-  50% {
-    transform: translate3d(0.2em, -0.7em, 0) rotateZ(1.5deg) rotateX(-2deg) rotateY(4deg);
-  }
-}
-
-/* Mouse hover (components/motion/HoverTilt.tsx): the idle motion pauses where it is and the
-   drawing tilts and shifts toward the pointer; it eases back on leave. */
-.px-tilt {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-[data-hover] .px-tilt {
-  transform: translate3d(calc(var(--tx, 0) * 0.8em), calc(var(--ty, 0) * 0.6em), 0)
-    rotateY(calc(var(--tx, 0) * 16deg)) rotateX(calc(var(--ty, 0) * -12deg));
-  transition-duration: 160ms;
-}
-[data-hover] :is(.px-body, .px-shadow, .px-float) {
-  animation-play-state: paused;
-}
-/* The homepage logo ignores the pointer and keeps floating. */
-[data-hover] [data-motion="home"] .px-tilt {
-  transform: none;
-}
-[data-hover] [data-motion="home"] :is(.px-body, .px-shadow) {
-  animation-play-state: running;
-  translate: none;
-}
-[data-hover] .px-shadow {
-  translate: calc(var(--tx, 0) * 1em) 0;
-}
-.px-shadow {
-  transition: translate 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-/* The ground shadow under the object, smallest when the body is highest. */
-.px-shadow {
-  position: absolute;
-  left: 22%;
-  right: 22%;
-  bottom: -1.25em;
-  height: 0.5em;
-  background:
-    linear-gradient(var(--color-rule), var(--color-rule)) center / 70% 100% no-repeat,
-    linear-gradient(rgb(107 53 168 / 0.45), rgb(107 53 168 / 0.45)) center / 100% 50% no-repeat;
-  animation: px-shadow var(--dur) ease-in-out infinite;
-}
-[data-motion="home"] > .px-shadow {
-  bottom: 0.5em;
-  height: 0.75em;
-}
-@keyframes px-shadow {
-  0%,
-  100% {
-    transform: scaleX(1);
-    opacity: 0.9;
-  }
-  50% {
-    transform: scaleX(0.78);
-    opacity: 0.5;
-  }
-}
-
-/* Loose pixels around the object: a little L of three squares, each on its own small loop. */
-.px-bit {
-  position: absolute;
-  width: 0.45em;
-  height: 0.45em;
-  background: var(--color-lavender);
-  box-shadow:
-    0.45em 0 0 var(--color-lavender),
-    0 0.45em 0 var(--color-cream);
-  animation: px-bit 7s steps(14) infinite;
-  animation-delay: calc(var(--d, 0s) * -1);
-}
-.px-bit:nth-of-type(even) {
-  animation-duration: 9s;
-  animation-direction: reverse;
-}
-@keyframes px-bit {
-  0%,
-  100% {
-    transform: translate(0, 0);
-    opacity: 0.85;
-  }
-  25% {
-    transform: translate(0.4em, -0.5em);
-  }
-  50% {
-    transform: translate(0, -0.9em);
-    opacity: 0.35;
-  }
-  75% {
-    transform: translate(-0.4em, -0.4em);
-  }
-}
-
-/* Windows inside a canvas: their own small float (`--d`), optionally tilted (`--r`). */
-.px-float {
-  animation: px-float 6s ease-in-out infinite;
-  animation-delay: calc(var(--d, 0s) * -1);
-  rotate: var(--r, 0deg);
-}
-@keyframes px-float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -0.4em;
-  }
-}
-
-/*
- * Home: the client's pixel mark and its purple platform, one centred piece (`--L` = mark height
- * in em). Desktop: sized by the height left for it (mark and platform about 85% of it), at
- * most 24px per em. Phones: 16–22px per em with the screen height, about 60% of the width.
- */
-.px-canvas.px-desk.px-home {
-  --max: 1.5rem;
-}
-.px-canvas.px-mob.px-home {
-  --max: clamp(1rem, 2.6svh, 1.375rem);
-}
-.px-home .px-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.px-home > .px-shadow {
-  display: none;
-}
-.px-logo-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--L) * 0.08em);
-}
-.px-mark {
-  display: block;
-  height: calc(var(--L) * 1em);
-  width: auto;
-  filter: drop-shadow(0.375em 0.375em 0 rgb(8 6 13 / 0.6));
-}
-.px-platform {
-  width: calc(var(--L) * 0.62em);
-  height: calc(var(--L) * 0.05em);
-  background:
-    linear-gradient(var(--color-rule), var(--color-rule)) center / 72% 100% no-repeat,
-    linear-gradient(rgb(107 53 168 / 0.5), rgb(107 53 168 / 0.5)) center / 100% 50% no-repeat;
-}
-
-/* Small windows on the canvases: the site's window, drawn in em. */
-.pw {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-cream);
-  color: var(--color-cream-ink);
-  box-shadow: 0.375em 0.375em 0 0 var(--color-rule);
-}
-.pw-dark {
-  background: var(--color-panel);
-  color: var(--color-cream);
-}
-.pw-bar {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.375em;
-  height: 1.375em;
-  padding-inline: 0.3125em;
-  border-bottom: 0.125em solid var(--color-outline);
-  background: var(--color-titlebar);
-}
-.pw-box {
-  flex-shrink: 0;
-  width: 0.5em;
-  height: 0.5em;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-cream);
-}
-.pw-box-end {
-  background: var(--color-lavender);
-}
-.pw-tab {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  padding: 0.0625em 0.375em;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-cream);
-  color: var(--color-cream-ink);
-  font-family: var(--font-pixel);
-  font-size: 0.5em;
-  line-height: 1.4;
-  letter-spacing: 0.08em;
-  text-align: center;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.pw-body {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  padding: 0.625em;
-}
-
-/* Bar chart, the bars rising and settling in turn. */
-.pw-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.375em;
-  height: 100%;
-  padding-bottom: 0.125em;
-  border-bottom: 0.125em solid var(--color-outline);
-}
-.pw-bars > span {
-  flex: 1;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-lavender-fill);
-  transform-origin: bottom;
-  animation: px-bar 4.8s steps(4) infinite;
-  animation-delay: calc(var(--i) * -0.6s);
-}
-.pw-bars > span:nth-child(even) {
-  background: var(--color-titlebar);
-}
-@keyframes px-bar {
-  0%,
-  100% {
-    scale: 1 1;
-  }
-  50% {
-    scale: 1 0.78;
-  }
-}
-
-/* Dashed wires between the services windows; the dashes march slowly. */
-.px-wires {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.px-wires path {
-  fill: none;
-  stroke: var(--color-lavender);
-  stroke-width: 2;
-  stroke-dasharray: 4 5;
-  opacity: 0.7;
-  animation: px-wire 2.7s steps(9) infinite;
-}
-@keyframes px-wire {
-  to {
-    stroke-dashoffset: -18;
-  }
-}
-
-/* Workflow window: step boxes joined by a line. */
-.px-flow {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5em 1em;
-  height: 100%;
-  align-content: center;
-  background: linear-gradient(var(--color-outline), var(--color-outline)) center / 0.125em 70%
-    no-repeat;
-}
-.px-flow > span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 1.5em;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-cream);
-  font-family: var(--font-pixel);
-  font-size: 0.5em;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.px-flow > span:nth-child(1),
-.px-flow > span:nth-child(4) {
-  background: var(--color-lavender-fill);
-}
-.px-flow-compact {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5em;
-  background-size: 80% 0.125em;
-}
-.px-flow-compact > span {
-  min-height: 2.25em;
-  font-size: 1em;
-}
-
-/* Code window: coloured lines typing out and back. */
-.px-code {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45em;
-}
-.px-code > span {
-  height: 0.4em;
-  background: var(--color-lavender);
-  transform-origin: left;
-  animation: px-code 6s steps(6) infinite;
-  animation-delay: calc(var(--i) * -0.5s);
-}
-.px-code > [data-tone="c"] {
-  background: var(--color-cream);
-  opacity: 0.75;
-}
-@keyframes px-code {
-  0%,
-  100% {
-    scale: 1 1;
-  }
-  45%,
-  55% {
-    scale: 0.55 1;
-  }
-}
-
-/* AI assistant window: a question, an answer and an input line. */
-.px-chat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5em;
-  height: 100%;
-  font-size: 0.6875em;
-  line-height: 1.35;
-}
-.px-chat p {
-  max-width: 88%;
-  padding: 0.4em 0.55em;
-  border: 0.18em solid var(--color-outline);
-  font-weight: 700;
-}
-.px-chat-q {
-  align-self: flex-start;
-  background: var(--color-lavender-fill);
-}
-.px-chat-a {
-  align-self: flex-end;
-  background: #fff;
-}
-.px-chat-input {
-  display: flex;
-  gap: 0.4em;
-  margin-top: auto;
-}
-.px-chat-input > span:first-child {
-  flex: 1;
-  height: 1.6em;
-  border: 0.18em solid var(--color-outline);
-  background: #fff;
-}
-.px-chat-input > span:last-child {
-  width: 1.6em;
-  height: 1.6em;
-  border: 0.18em solid var(--color-outline);
-  background: var(--color-titlebar);
-}
-.px-chat-compact {
-  font-size: 0.8125em;
-}
-.px-chat-compact p {
-  max-width: 80%;
-}
-
-/* Website window: address bar, a hero block and three cards. */
-.px-web {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45em;
-  height: 100%;
-}
-.px-web > span {
-  display: block;
-  border: 0.125em solid var(--color-outline);
-}
-.px-web-url {
-  height: 0.875em;
-  background: #fff;
-}
-.px-web-hero {
-  flex: 1;
-  background:
-    linear-gradient(var(--color-cream), var(--color-cream)) 0.5em 0.5em / 45% 0.3em no-repeat,
-    linear-gradient(var(--color-lavender), var(--color-lavender)) 0.5em 1.1em / 30% 0.3em no-repeat,
-    var(--color-titlebar);
-}
-.px-web-row {
-  display: flex !important;
-  gap: 0.375em;
-  border: 0 !important;
-}
-.px-web-row > span {
-  flex: 1;
-  height: 1.25em;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-lavender-fill);
-}
-
-/*
- * Contact envelope (PixelArt.tsx ContactArt): `--E` em wide, three stacked pixel layers on a
- * 44 × 36 grid, over a purple shadow two pixels down and right. The letter rises out of the
- * pocket and settles back; the pocket hides its lower edge the whole way.
- */
-.px-env {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(var(--E) * 1em);
-  aspect-ratio: 44 / 36;
-  translate: -50% -50%;
-}
-.px-env-layer {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.px-env-shadow {
-  translate: calc(100% / 22) calc(100% / 18);
-}
-.px-env-letter {
-  animation: px-letter 5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-}
-@keyframes px-letter {
-  0%,
-  15%,
-  100% {
-    transform: translateY(0);
-  }
-  45%,
-  65% {
-    transform: translateY(-8.4%);
-  }
-}
-
-/* Folders (Work). */
-.px-folder {
-  position: absolute;
-  width: 2em;
-  height: 1.4em;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-lavender-fill);
-  box-shadow: 0.25em 0.25em 0 var(--color-rule);
-}
-.px-folder::before {
-  content: "";
-  position: absolute;
-  left: -0.125em;
-  top: -0.5em;
-  width: 0.9em;
-  height: 0.5em;
-  border: 0.125em solid var(--color-outline);
-  border-bottom: 0;
-  background: var(--color-lavender-fill);
-}
-.px-folder-sm {
-  flex-shrink: 0;
-  width: 1.4em;
-  height: 1em;
-  border: 0.2em solid var(--color-outline);
-  background: var(--color-lavender-fill);
-}
-
-/* Project library window. */
-.px-lib {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr);
-  gap: 0.625em;
-  height: 100%;
-}
-.px-lib-side {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1em;
-  padding-right: 0.5em;
-  border-right: 0.125em solid var(--color-outline);
-  font-family: var(--font-pixel);
-  font-size: 0.5em;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-.px-lib-side > li {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  padding: 0.4em;
-}
-.px-lib-side > [data-active] {
-  border: 0.2em solid var(--color-outline);
-  background: var(--color-lavender-fill);
-}
-.px-lib-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  gap: 0.5em;
-}
-.px-lib-tile {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.3em;
-  padding: 0.4em;
-  border: 0.125em solid var(--color-outline);
-  background: #fff;
-}
-.px-lib-icon {
-  width: 1.25em;
-  height: 1.25em;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-titlebar);
-  box-shadow: inset 0.25em 0.25em 0 var(--color-lavender);
-}
-.px-lib-name {
-  font-family: var(--font-pixel);
-  font-size: 0.5em;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-.px-progress {
-  display: block;
-  height: 0.5em;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-cream);
-}
-.px-progress > span {
-  display: block;
-  height: 100%;
-  background: var(--color-titlebar);
-  transform-origin: left;
-  animation: px-progress 5.6s steps(8) infinite;
-  animation-delay: calc(var(--i, 0) * -1.3s);
-}
-.px-progress-lg {
-  height: 0.875em;
-}
-@keyframes px-progress {
-  0% {
-    scale: 0.15 1;
-  }
-  80%,
-  100% {
-    scale: 1 1;
-  }
-}
-
-/* Automation and status windows (Work). */
-.px-auto {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.3em;
-  height: 100%;
-}
-.px-auto-label,
-.px-status {
-  font-family: var(--font-pixel);
-  font-size: 0.5em;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.px-auto-keys {
-  display: flex;
-  gap: 0.375em;
-}
-.px-auto-keys > span {
-  width: 1.5em;
-  height: 0.875em;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-lavender-fill);
-}
-.px-status {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  gap: 0.3em;
-  height: 100%;
-  line-height: 1.2;
-}
-.px-status > li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.35em;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-.px-status > li > span {
-  flex-shrink: 0;
-  width: 1.6em;
-  height: 1.6em;
-  border: 0.25em solid var(--color-outline);
-  background: #fff;
-}
-.px-status > li > [data-on] {
-  background: var(--color-titlebar);
-  box-shadow: inset 0 0 0 0.3em #fff;
-}
-
-/* About: the studio card window and its floppy disks. */
-.px-about-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.875em;
-  padding: 1.125em 1.25em 1em;
-}
-.px-about-head {
-  display: flex;
-  align-items: center;
-  gap: 0.875em;
-  padding-bottom: 0.875em;
-  border-bottom: 0.125em solid var(--color-outline);
-}
-.px-about-head > span:last-child {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.25em;
-}
-.px-logo-box {
-  display: block;
-  flex-shrink: 0;
-  padding: 0.4em;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-deep);
-}
-.px-about-name {
-  font-family: var(--font-display);
-  font-size: 1.5em;
-  line-height: 1;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-.px-about-sub,
-.px-about-facts dt,
-.px-about-foot {
-  font-family: var(--font-pixel);
-  font-size: 0.5625em;
-  line-height: 1.4;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.px-about-sub,
-.px-about-facts dt {
-  color: #5b4f70;
-}
-.px-about-facts {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625em;
-}
-.px-about-facts > div {
-  display: grid;
-  grid-template-columns: 7em minmax(0, 1fr);
-  gap: 1em;
-}
-.px-about-facts dt {
-  padding-top: 0.25em;
-}
-.px-about-facts dd {
-  font-size: 0.875em;
-  font-weight: 700;
-  line-height: 1.4;
-}
-.px-about-foot {
-  padding-top: 0.75em;
-  border-top: 0.125em dashed rgb(26 15 43 / 0.35);
-  color: #6a5e80;
-}
-/* Phones: each label above its fact, the facts larger. */
-.px-about-mob .px-about-body {
-  gap: 0.75em;
-  padding: 0.875em 1em 1em;
-}
-.px-about-mob .px-about-name {
-  font-size: 1.3em;
-}
-.px-about-mob .px-about-facts > div {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.2em;
-}
-.px-about-mob .px-about-facts dt {
-  padding-top: 0;
-}
-.px-about-mob .px-about-facts dd {
-  font-size: 0.9375em;
-}
-.px-floppy {
-  position: absolute;
-  width: 3.25em;
-  height: 3.25em;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-lavender-fill);
-  box-shadow: 0.25em 0.25em 0 var(--color-rule);
-}
-.px-floppy > span {
-  position: absolute;
-  border: 0.125em solid var(--color-outline);
-  background: var(--color-cream);
-}
-.px-floppy > span:first-child {
-  inset: -0.125em 0.6em auto;
-  height: 1.15em;
-}
-.px-floppy > span:last-child {
-  inset: auto 0.45em 0.35em;
-  height: 1em;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-pixels > span,
-  .typewriter-cursor,
-  .px-float,
-  .px-body,
-  .px-shadow,
-  .px-tilt,
-  .px-bit,
-  .pw-bars > span,
-  .px-wires path,
-  .px-code > span,
-  .px-progress > span,
-  .px-env-letter {
-    animation: none !important;
-  }
-}
-@media (forced-colors: active) {
-  .pw,
-  .pw-bar,
-  .pw-box,
-  .pw-tab {
-    border-color: CanvasText;
-  }
-}
-
-/*
- * RetroUI-style pixel card (contact cards and the brief popup, 26 Dec 2026): the look of
- * retroui.io's Card, built on the site's tokens instead of the package. A 4px outline with notched
- * pixel corners (a 9-slice border image: outline ring, cream inside, corner pixels cut away) and a
- * solid purple pixel shadow that follows the notches (drop-shadow, not box-shadow).
- */
-.retro-card {
-  position: relative;
-  border: 8px solid transparent;
-  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23f5eedc' d='M1 1h3v3H1z'/%3E%3Cpath fill='%230b0614' d='M1 0h3v1H1zM0 1h1v3H0zM4 1h1v3H4zM1 4h3v1H1z'/%3E%3C/svg%3E")
-    2 / 8px stretch;
-  background: var(--color-cream) padding-box;
-  filter: drop-shadow(5px 5px 0 var(--color-rule));
-}
-/* A card that opens something: lifts toward the pointer, presses flat on click. */
-.retro-card-action {
-  color: inherit;
-  text-decoration: none;
-  transition:
-    translate 120ms ease-out,
-    filter 120ms ease-out;
-}
-@media (hover: hover) {
-  .retro-card-action:hover {
-    translate: -2px -2px;
-    filter: drop-shadow(7px 7px 0 var(--color-rule));
-  }
-}
-.retro-card-action:active {
-  translate: 4px 4px;
-  filter: drop-shadow(1px 1px 0 var(--color-rule));
-}
-.retro-card-action:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 6px;
-}
-.retro-card-quiet {
-  filter: drop-shadow(5px 5px 0 rgb(107 53 168 / 0.55));
-}
-/* The "Start this brief ▸" plate at the foot of a card: a small pixel button, decoration only. */
-.retro-card-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  align-self: flex-start;
-  min-height: 2rem;
-  padding: 0.25rem 0.625rem;
-  border: 2px solid var(--color-outline);
-  background: var(--color-lavender-fill);
-  color: var(--color-lavender-ink);
-  box-shadow: 2px 2px 0 0 var(--color-outline);
-}
-/* Phones: the plate is a small ▸ square, centred at the end of the compact card row. */
-@media (width < 40rem) {
-  .retro-card-cta {
-    align-self: center;
-  }
-}
-@media (hover: hover) {
-  .retro-card-action:hover .retro-card-cta {
-    background: var(--color-titlebar);
-    color: var(--color-cream);
-  }
-}
-
-/* The brief popup: a modal <dialog> holding one retro card window, scrolling inside. */
-.retro-popup {
-  width: min(46rem, calc(100vw - 1.5rem));
-  max-width: none;
-  max-height: calc(100dvh - 1.5rem);
-  margin: auto;
-  padding: 0 6px 6px 0; /* room for the pixel shadow */
-  border: 0;
-  background: transparent;
-  color: inherit;
-  overflow: visible;
-}
-.retro-popup[open] {
-  display: flex;
-  animation: retro-pop 180ms steps(4, end) both;
-}
-.retro-popup > .retro-card {
-  width: 100%;
-  min-height: 0;
-}
-.retro-popup::backdrop {
-  background:
-    repeating-linear-gradient(0deg, rgb(8 6 13 / 0.2) 0 2px, transparent 2px 4px),
-    rgb(8 6 13 / 0.72);
-}
-@keyframes retro-pop {
-  from {
-    opacity: 0;
-    scale: 0.92;
-  }
-}
-.retro-popup-bar {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.375rem 0.375rem 0.375rem 0.625rem;
-  border-bottom: 3px solid var(--color-outline);
-  background: repeating-linear-gradient(to bottom, var(--color-titlebar) 0 3px, #5f3591 3px 6px);
-}
-.retro-popup-close {
-  display: inline-flex;
-  flex-shrink: 0;
-  width: 2.75rem;
-  height: 2.25rem;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--color-outline);
-  background: var(--color-cream);
-  color: var(--color-cream-ink);
-  box-shadow: 2px 2px 0 0 var(--color-outline);
-  cursor: pointer;
-}
-.retro-popup-close:hover {
-  background: var(--color-lavender-fill);
-}
-.retro-popup-close:active {
-  translate: 2px 2px;
-  box-shadow: none;
-}
-.retro-popup-close:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.retro-popup-body {
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-color: var(--color-primary) var(--color-cream-shade);
-  overscroll-behavior: contain;
-  padding: 1.25rem;
-}
-@media (width >= 40rem) {
-  .retro-popup-body {
-    padding: 1.5rem 1.75rem 1.75rem;
-  }
-}
-html:has(.retro-popup[open]) {
-  overflow: hidden;
-}
-@media (prefers-reduced-motion: reduce) {
-  .retro-popup[open] {
-    animation: none;
-  }
-  .retro-card-action {
-    transition: none;
-  }
-}
-@media (forced-colors: active) {
-  .retro-card {
-    border: 3px solid CanvasText;
-    border-image: none;
-  }
-}
-
-/* The contact card's brief (InquiryForm layout="card"): pixel heading, "brief ready" meter, status bar. */
-.brief-heading {
-  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
-  line-height: 1.15;
-}
-@property --p {
-  syntax: "<integer>";
-  inherits: true; /* the number is drawn by ::after, which reads it from its element */
-  initial-value: 0;
-}
-.brief-meter {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-.brief-meter-pct,
-.brief-meter-fill {
-  --p: var(--to);
-  transition: --p 640ms steps(10, end);
-}
-.brief-meter-pct::after {
-  counter-reset: pct var(--p);
-  content: counter(pct) "%";
-}
-.brief-meter-track {
-  display: block;
-  height: 1.5rem;
-  padding: 3px;
-  border: 3px solid var(--color-outline);
-  background: var(--color-raised);
-  box-shadow: 2px 2px 0 0 var(--color-outline);
-}
-.brief-meter-fill {
-  display: block;
-  height: 100%;
-  transform: scaleX(calc(var(--p) / 100));
-  transform-origin: 0 50%;
-  background: var(--color-primary);
-}
-.brief-status {
-  position: sticky;
-  bottom: -1.25rem;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 0 -1.25rem -1.25rem;
-  padding: 0.5rem 1.25rem;
-  border-top: 3px solid var(--color-outline);
-  background: var(--color-cream);
-  color: var(--color-cream-ink);
-  font-size: 0.6875rem;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-@media (width < 25rem) {
-  .brief-status {
-    font-size: 0.625rem;
-    letter-spacing: 0.04em;
-  }
-  .brief-status > span + span {
-    display: none; /* "Card 04": the title bar already names the card */
-  }
-  .retro-popup .window-tab {
-    letter-spacing: 0.02em;
-  }
-}
-@media (width >= 40rem) {
-  .brief-status {
-    bottom: -1.75rem;
-    margin: 0 -1.75rem -1.75rem;
-    padding-inline: 1.75rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .brief-meter-pct,
-  .brief-meter-fill {
-    transition: none;
-  }
-}
-
-/*
- * Phones: the brief popup is a sheet that fills the screen with an even 8px margin (and room for
- * its shadow), so the whole form, the message box included, uses the full width and the window
- * keeps its frame while the keyboard is open (dvh follows the visible area).
- */
-@media (width < 40rem) {
-  .retro-popup {
-    width: calc(100vw - 1rem);
-    height: calc(100dvh - 1rem);
-    max-height: calc(100dvh - 1rem);
-    padding: 0 4px 4px 0;
-  }
-  .retro-popup > .retro-card {
-    height: 100%;
-    filter: drop-shadow(4px 4px 0 var(--color-rule));
-  }
-  .retro-popup-body {
-    flex: 1 1 auto;
-    padding: 1rem;
-  }
-  .retro-popup-bar {
-    gap: 0.5rem;
-    padding-left: 0.5rem;
-  }
-  .retro-popup .window-tab {
-    min-width: 0;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .brief-status {
-    bottom: -1rem;
-    margin: 0 -1rem -1rem;
-    padding-inline: 1rem;
-  }
-  .retro-popup-body textarea {
-    min-height: 8.5rem;
-  }
-}
+/* The pixel hero, pixel art and contact brief styles continue in app/styles/ (see app/layout.tsx). */

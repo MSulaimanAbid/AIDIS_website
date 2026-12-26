@@ -1,5 +1,16 @@
+/**
+ * @file Playwright configuration for the browser (end-to-end) tests in tests/e2e.
+ *
+ * What it does: builds a list of browsers/devices to test, starts the
+ * production server on port 3100 with test-only settings, and points it at a
+ * throwaway database.
+ *
+ * Why it exists: checks the real site in several browsers and screen sizes
+ * without touching development or production data.
+ */
 import { defineConfig, devices } from "@playwright/test";
 
+// Own port, so tests never hit a dev server already running on 3000.
 const PORT = 3100;
 
 /** Separate throwaway database for browser tests; reset before each run. */
@@ -11,6 +22,7 @@ export default defineConfig({
   testDir: "tests/e2e",
   globalSetup: "./tests/e2e/global-setup.ts",
   fullyParallel: true,
+  // On CI: fail if a `test.only` was left in, retry once, and use GitHub-style output.
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
@@ -41,6 +53,7 @@ export default defineConfig({
     },
     { name: "iphone", use: { ...devices["iPhone 15"] } },
   ],
+  // Runs the built app (`npm run start`), so a build must exist first.
   webServer: {
     command: `npm run start -- -p ${PORT}`,
     url: `http://localhost:${PORT}`,

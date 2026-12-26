@@ -1,3 +1,12 @@
+/**
+ * @file The "Browse our software" retro desktop on the Work page (1024px and wider).
+ *
+ * What it does: shows a PROJECTS window listing every project as a tab and
+ * one open project window beside it; choosing a project swaps the window.
+ *
+ * Why it exists: it recreates the concept video's desktop feel while staying
+ * keyboard and screen-reader accessible through the tabs pattern.
+ */
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
@@ -12,16 +21,34 @@ import { ProjectIcon, ProjectWindowBody, type BrowserProject } from "./ProjectWi
  *
  * Accessibility: the list is a vertical tab list (arrow keys, Home and End move between projects
  * and open them); the open window is the tab panel.
+ *
+ * Input: `projects`, the library entries (from `libraryProjects`).
+ * Output: the desktop with a decorative menu bar, the tab list and the open window.
+ *
+ * Why: lets visitors flip through projects like apps on an old computer.
  */
 export function SoftwareBrowser({ projects }: { projects: readonly BrowserProject[] }) {
+  // Slug of the project whose window is open; the first project starts open.
   const [front, setFront] = useState<string | undefined>(projects[0]?.slug);
+  // The tab buttons, by index, so arrow keys can move focus to the next one.
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const current = projects.find((p) => p.slug === front);
 
+  /** Opens the given project's window (replacing the current one). */
   const open = (slug: string) => setFront(slug);
 
+  /**
+   * Keyboard support for the tab list.
+   *
+   * Input: `e`, the key event on a tab; `i`, that tab's index.
+   * Output: none; opens and focuses the target tab for arrow keys, Home and End.
+   *
+   * Why: the ARIA tabs pattern expects arrow-key navigation (wrapping at the
+   * ends); other keys are left alone so Tab still leaves the list.
+   */
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const last = projects.length - 1;
+    // Down/Right = next (wraps to first), Up/Left = previous (wraps to last), -1 = not handled.
     const next =
       e.key === "ArrowDown" || e.key === "ArrowRight"
         ? i === last
@@ -37,6 +64,7 @@ export function SoftwareBrowser({ projects }: { projects: readonly BrowserProjec
               ? last
               : -1;
     if (next < 0) return;
+    // Stop the arrow keys from also scrolling the page.
     e.preventDefault();
     open(projects[next].slug);
     tabs.current[next]?.focus();
@@ -84,6 +112,7 @@ export function SoftwareBrowser({ projects }: { projects: readonly BrowserProjec
                   id={`project-tab-${p.slug}`}
                   aria-selected={selected}
                   aria-controls="project-window"
+                  // Roving tabindex: only the selected tab is in the Tab order.
                   tabIndex={selected ? 0 : -1}
                   onClick={() => open(p.slug)}
                   onKeyDown={(e) => onKeyDown(e, i)}

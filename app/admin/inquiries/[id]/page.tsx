@@ -1,3 +1,15 @@
+/**
+ * @file Staff detail page for one inquiry (/admin/inquiries/[id]).
+ *
+ * What it does: shows the visitor's project brief, the notes and activity log,
+ * and forms to change the stage, owner and next action, retry a failed
+ * notification email and (owners only) delete the inquiry. Messages after a
+ * change come from the `?done=` / `?error=` query set by the server actions.
+ *
+ * Why it exists: this is where staff work an inquiry. The forms post to the
+ * server actions in app/admin/inquiries/actions.ts, so it works without
+ * JavaScript.
+ */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -29,6 +41,7 @@ import { getInquiry, listActiveStaff } from "@/lib/server/inbox";
 
 export const metadata: Metadata = { title: "Inquiry" };
 
+/** Success messages, keyed by the `?done=` code each server action redirects with. */
 const done: Record<string, string> = {
   stage: "Stage updated.",
   owner: "Owner updated.",
@@ -36,6 +49,7 @@ const done: Record<string, string> = {
   note: "Note added.",
   retry: "Notification queued to send again.",
 };
+/** Error messages, keyed by the `?error=` code each server action redirects with. */
 const errors: Record<string, string> = {
   stale:
     "This inquiry changed since you opened it, so your change was not saved. Review the latest version below and try again.",
@@ -46,6 +60,11 @@ const errors: Record<string, string> = {
   confirm: "Tick the confirmation box to delete this inquiry.",
 };
 
+/**
+ * Turns each activity-log action code into a readable line.
+ * Each entry takes the activity's old and new stage and returns the text;
+ * unknown codes fall back to the raw code where it is rendered.
+ */
 const activityText: Record<
   string,
   (a: { oldStage: string | null; newStage: string | null }) => string
@@ -61,10 +80,20 @@ const activityText: Record<
   notification_retried: () => "Notification retry requested",
 };
 
+/** Shared classes for the select and input controls in the side forms. */
 const field =
   "mt-1 block min-h-11 w-full rounded-control border border-control bg-raised px-3 text-label";
 
+/**
+ * A titled card that groups one part of the page.
+ *
+ * Input: `title`, the heading text; `children`, the panel content.
+ * Output: a <section> labelled by its <h2> heading.
+ *
+ * Why: gives every panel the same look and an accessible name for screen readers.
+ */
 function Panel({ title, children }: { title: string; children: ReactNode }) {
+  // Build a heading id from the title (e.g. "Notes and activity" -> "panel-notes-and-activity").
   const id = `panel-${title.toLowerCase().replace(/\W+/g, "-")}`;
   return (
     <section aria-labelledby={id} className="rounded-card border border-line bg-surface p-5">
@@ -76,6 +105,15 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/**
+ * Hidden form fields that tell a server action which inquiry to change.
+ *
+ * Input: `id`, the inquiry id; `version`, the inquiry's current version (optional).
+ * Output: hidden `id` and, when given, `version` inputs.
+ *
+ * Why: every form needs the id; forms that overwrite data also send the version
+ * so the server can reject the change if someone else edited the inquiry first.
+ */
 function Hidden({ id, version }: { id: string; version?: number }) {
   return (
     <>
@@ -85,6 +123,17 @@ function Hidden({ id, version }: { id: string; version?: number }) {
   );
 }
 
+/**
+ * Loads and renders one inquiry with all its panels and forms.
+ *
+ * Input: `params`, a promise of the route's `{ id }`; `searchParams`, a promise
+ * of the query string (`done` / `error` status codes).
+ * Output: the inquiry page content, a Forbidden notice if the user is not
+ * allowed in, or a 404 if the inquiry does not exist.
+ *
+ * Why: the data loading lives in its own async component so the page can wrap
+ * it in Suspense and show a loading line while it runs.
+ */
 async function Detail({
   params,
   searchParams,
@@ -92,15 +141,21 @@ async function Detail({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  // A string result is the reason access was refused, not a staff record.
   const staff = await requireStaffPage();
   if (typeof staff === "string") return <Forbidden reason={staff} />;
   const [{ id }, query] = await Promise.all([params, searchParams]);
+  // Load the inquiry and the staff list (for the owner dropdown) in parallel.
   const [inquiry, team] = await Promise.all([getInquiry(id), listActiveStaff()]);
   if (!inquiry) notFound();
 
+  // Only owners see the delete panel and the notification retry button;
+  // the server actions check the role again.
   const isOwner = staff.role === "owner";
+  // Only known codes show a message; anything else in the URL is ignored.
   const doneMsg = typeof query.done === "string" ? done[query.done] : undefined;
   const errorMsg = typeof query.error === "string" ? errors[query.error] : undefined;
+  // Show the service's title; fall back to "Not sure yet" or the raw slug.
   const service =
     services.find((s) => s.slug === inquiry.service)?.title ??
     (inquiry.service === "unsure" ? "Not sure yet" : inquiry.service);
@@ -115,7 +170,11 @@ async function Detail({
         <StatusLabel tone={stageTone[inquiry.stage]}>{stageLabel[inquiry.stage]}</StatusLabel>
       </div>
 
-      <div className="mt-4 flex flex-col gap-3" aria-live="polite">
+      <div
+        // Result of the last change, announced politely to screen readers.
+        className="mt-4 flex flex-col gap-3"
+        aria-live="polite"
+      >
         {doneMsg && (
           <Alert tone="success" role="status">
             {doneMsg}
@@ -136,6 +195,7 @@ async function Detail({
                 <dt className="text-muted">Email</dt>
                 <dd>
                   <a
+                    // Opens a reply with the inquiry reference in the subject.
                     href={`mailto:${inquiry.email}?subject=${encodeURIComponent(`Your AIDIS project brief ${inquiry.publicRef}`)}`}
                     className="font-medium break-all text-lavender underline underline-offset-4"
                   >
@@ -158,11 +218,14 @@ async function Detail({
               <div className="sm:col-span-2">
                 <dt className="text-muted">Campaign tags</dt>
                 <dd>
-                  {inquiry.attribution
-                    ? Object.entries(inquiry.attribution)
-                        .map(([k, v]) => `${k}: ${v}`)
-                        .join(" · ")
-                    : "None"}
+                  {
+                    // Campaign tags shown as "key: value · key: value".
+                    inquiry.attribution
+                      ? Object.entries(inquiry.attribution)
+                          .map(([k, v]) => `${k}: ${v}`)
+                          .join(" · ")
+                      : "None"
+                  }
                 </dd>
               </div>
             </dl>
@@ -200,7 +263,10 @@ async function Detail({
               {inquiry.activity.map((a) => (
                 <li key={a.id} className="text-sm leading-5">
                   <p className="font-medium text-ink">
-                    {(activityText[a.action] ?? (() => a.action))(a)}
+                    {
+                      // Unknown action codes are shown as-is.
+                      (activityText[a.action] ?? (() => a.action))(a)
+                    }
                   </p>
                   <p className="text-muted">
                     {formatStaffTime(a.createdAt)}
@@ -286,7 +352,10 @@ async function Detail({
             </form>
           </Panel>
 
-          <Panel title="Notification">
+          <Panel
+            // Shows one of: no event, failed for good (with retry for owners), sent, queued, or retrying.
+            title="Notification"
+          >
             {!n ? (
               <p className="text-sm leading-5 text-muted">No notification event.</p>
             ) : n.state === "exhausted" ? (
@@ -349,6 +418,16 @@ async function Detail({
   );
 }
 
+/**
+ * The route's page component.
+ *
+ * Input: `props`, Next.js page props with `params` ({ id }) and `searchParams`.
+ * Output: a back link to the inbox and the inquiry detail, with a loading line
+ * shown while the detail loads.
+ *
+ * Why: renders the static frame at once and streams the data-dependent part
+ * inside Suspense.
+ */
 export default function InquiryPage(props: PageProps<"/admin/inquiries/[id]">) {
   return (
     <div className="container-site py-10">

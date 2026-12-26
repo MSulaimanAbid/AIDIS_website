@@ -1,4 +1,11 @@
 /*
+ * @file components/motion/app-switch.css
+ *
+ * Styles for the "app switch" page transition: the current page shrinks into a window on a
+ * retro desktop (menu bar, icons, dock), the row of windows slides to the destination, which
+ * loads and zooms back to full screen. Why: the transition draws its own scene instead of a
+ * crossfade, and these rules build that scene; AppSwitch.tsx animates it with transforms.
+ *
  * App switch (AppSwitch.tsx). Fixed colours: the overlay is not inside any tone band.
  * Unscaled sizes: a focused window is drawn at about half size (two thirds on phones), so a 22px
  * title label reads as about 11px, as in the reference.
@@ -13,15 +20,18 @@
 .asw,
 html[data-app-switch] [data-site-header],
 html[data-app-switch] [data-site-header] a {
+  /* Inline SVG hourglass, hotspot at its centre (8 10); `wait` is the fallback cursor. */
   cursor:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='20' shape-rendering='crispEdges'%3E%3Cpath fill='%230b0614' d='M1 0h14v3h-1v3h-1v2h-1v4h1v2h1v3h1v3H1v-3h1v-3h1v-2h1V8H3V6H2V3H1z'/%3E%3Cpath fill='%23f5eedc' d='M3 2h10v3h-1v2h-1v2h-2v2h2v2h1v2h1v2H3v-2h1v-2h1v-2h2V9H5V7H4V5H3z'/%3E%3Cpath fill='%23b99aff' d='M5 5h6v1h-1v1H6V6H5zM5 16h6v1H5zM7 13h2v2H7z'/%3E%3C/svg%3E")
       8 10,
     wait;
 }
+/* Hide the live page (but not anything inside the overlay) once the overlay covers it. */
 html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   opacity: 0;
 }
 
+/* The overlay root; `contain` keeps its layout and painting from affecting the page. */
 .asw {
   position: fixed;
   inset-inline: 0;
@@ -30,6 +40,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   contain: layout paint;
 }
 
+/* The desktop stays opaque the whole time; only its chrome (menu, icons, label, dock) fades. */
 .asw-desk {
   position: absolute;
   inset: 0;
@@ -58,6 +69,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   letter-spacing: 0.14em;
   white-space: nowrap;
 }
+/* The short " · File" menu is for phones only; desktop shows the full menu list. */
 .asw-menu-file {
   display: none;
 }
@@ -87,6 +99,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
 .asw-icon {
   display: block;
 }
+/* Each icon is one small element; ::before and box-shadow copies draw the rest of the pixels. */
 .asw-icon-folder {
   position: relative;
   width: 34px;
@@ -103,6 +116,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   height: 5px;
   background: #b99aff;
 }
+/* "Data" icon: three bars of a chart. */
 .asw-icon-data {
   width: 8px;
   height: 14px;
@@ -112,6 +126,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
     20px -2px 0 #7442ad;
   margin-right: 20px;
 }
+/* "Tools" icon: four dots. */
 .asw-icon-tools {
   width: 4px;
   height: 4px;
@@ -123,6 +138,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   margin: 0 16px 10px 0;
 }
 
+/* The caption over the windows (e.g. "Opening ..."); the script sets its `top` and text. */
 .asw-label {
   position: absolute;
   inset-inline: 0;
@@ -154,18 +170,18 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   padding: 0.5rem 0.875rem;
   border: 2px solid #0b0614;
   box-shadow: 3px 3px 0 #6b35a8;
-}
-.asw-dock-item {
   background: #f5eedc;
   color: #0b0614;
   transition:
     background-color 140ms ease-out,
     color 140ms ease-out;
 }
+/* The page's dock item is lit; the script moves `data-active` as the switch runs. */
 .asw-dock-item[data-active] {
   background: #b99aff;
   color: #12002c;
 }
+/* Short dock names are for phones; desktop shows the long ones. */
 .asw-dock-short {
   display: none;
 }
@@ -177,6 +193,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   inset: 0;
   transform-origin: 50% 50%;
 }
+/* Window colours as variables, so the focused window can relight its frame and bar in one rule. */
 .asw-win {
   --asw-frame: #7442ad;
   --asw-bar-a: #7442ad;
@@ -199,6 +216,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   pointer-events: none;
   transition: border-color 160ms ease-out;
 }
+/* Striped title bar, placed just above the page box (bottom: 100%). */
 .asw-bar {
   position: absolute;
   inset-inline: 0;
@@ -229,6 +247,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   font-size: 22px;
   letter-spacing: 0.16em;
 }
+/* The window's page area, where the page copy or the placeholder shows. */
 .asw-body {
   position: absolute;
   inset: 0;
@@ -243,6 +262,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   border: 3px solid var(--asw-frame);
   pointer-events: none;
 }
+/* Until the page copy arrives and covers it: the program name and a blinking caret. */
 .asw-placeholder {
   position: absolute;
   inset: 0;
@@ -265,6 +285,10 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
     opacity: 0;
   }
 }
+/*
+ * `.asw-snap` is the cloned copy of the visible page (app-switch-dom.ts); `.asw-slot` holds a
+ * window's page copy. Both fill the page area and clip what overflows it.
+ */
 .asw-snap {
   background: #08060d;
 }
@@ -274,6 +298,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   inset: 0;
   overflow: hidden;
 }
+/* Dark layer the script fades in over the windows that are not the destination. */
 .asw-dim {
   position: absolute;
   inset: 0;
@@ -281,6 +306,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   opacity: 0;
   pointer-events: none;
 }
+/* Status bar just below the page box (top: 100%), with a "Ready"/"Loading" text and a load bar. */
 .asw-status {
   position: absolute;
   inset-inline: 0;
@@ -302,6 +328,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   padding: 2px;
   border: 3px solid #0b0614;
 }
+/* Starts empty; the script scales it to full in 10 steps while the destination "loads". */
 .asw-fill {
   display: block;
   height: 100%;
@@ -309,6 +336,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
   transform-origin: 0 50%;
   background: repeating-linear-gradient(90deg, #7442ad 0 8px, #b99aff 8px 16px);
 }
+/* Two lavender outlines that the script zooms from the window to full screen as it opens. */
 .asw-zoom {
   z-index: 5;
   border: 3px solid #b99aff;
@@ -339,6 +367,7 @@ html[data-app-switch-cover] :is(main, footer):not(.asw *) {
     font-size: min(20px, 4.3vw);
     letter-spacing: 0.1em;
   }
+  /* Phones: shorter menu and dock names, no desktop icons, so everything fits the narrow screen. */
   .asw-menu {
     padding-inline: 0.75rem;
     font-size: 0.625rem;

@@ -1,3 +1,12 @@
+/**
+ * @file The homepage ("/").
+ *
+ * What it does: sets the page metadata and lays out the hero followed by short preview
+ * sections that link on to the full pages.
+ *
+ * Why it exists: it is the site's landing page; it introduces AIDIS and sends visitors to
+ * the services, work, about and contact pages.
+ */
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import { site } from "@/lib/site";
@@ -11,8 +20,17 @@ import {
 } from "@/components/sections/HomeSections";
 import { PageTransition } from "@/components/motion/PageTransition";
 
+/** Page title, description and canonical path for search engines and share cards. */
 export const metadata: Metadata = pageMetadata({ description: site.summary, path: "/" });
 
+/**
+ * Renders the homepage.
+ *
+ * Input: none.
+ * Output: the hero and the homepage preview sections inside a PageTransition.
+ *
+ * Why: Next.js renders this default export for "/".
+ */
 export default function Home() {
   return (
     <PageTransition>

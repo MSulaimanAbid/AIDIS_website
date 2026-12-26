@@ -1,3 +1,12 @@
+/**
+ * @file Unit tests for the site journey helpers (lib/journey).
+ *
+ * What it does: checks link classification, which journey page a path
+ * belongs to, and the view-transition type tags for page changes.
+ *
+ * Why it exists: the page transition reads these tags to show where the
+ * visitor is coming from and going to, so wrong tags would show wrong titles.
+ */
 import { describe, expect, it } from "vitest";
 import {
   describeRouteTransition,
@@ -6,12 +15,15 @@ import {
   routeTransitionTypes,
 } from "@/lib/journey";
 
+// Covers the Home → About → Services → Work → Contact journey.
 describe("site journey", () => {
+  // Proves a "#..." link is a same-page scroll and a path is a page change.
   it("tells same-page scrolls from route changes", () => {
     expect(isSamePageHref("#catalog")).toBe(true);
     expect(isSamePageHref("/work")).toBe(false);
   });
 
+  // Proves nested paths and query strings map to their section, and other paths to nothing.
   it("finds the journey page of a path, including nested routes", () => {
     expect(journeyPageFor("/")?.title).toBe("Home");
     expect(journeyPageFor("/services/automation")?.title).toBe("Services");
@@ -20,6 +32,7 @@ describe("site journey", () => {
     expect(journeyPageFor(null)).toBeUndefined();
   });
 
+  // Each step of the journey: from path, to path, and their expected titles.
   it.each([
     ["/", "/about", "Home", "About"],
     ["/about", "/services", "About", "Services"],
@@ -32,11 +45,13 @@ describe("site journey", () => {
     expect(describeRouteTransition(types)).toEqual({ from: fromTitle, to: toTitle, href: to });
   });
 
+  // Proves untagged or unrelated transitions give null, so no route animation runs.
   it("ignores navigations that are not tagged route changes", () => {
     expect(describeRouteTransition([])).toBeNull();
     expect(describeRouteTransition(["nav-forward"])).toBeNull();
   });
 
+  // Proves leaving a page outside the journey (e.g. /privacy) still names the destination.
   it("still tags a route change from a page outside the journey", () => {
     expect(describeRouteTransition(routeTransitionTypes("/privacy", "/work"))).toEqual({
       from: undefined,

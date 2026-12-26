@@ -1,12 +1,27 @@
+/**
+ * @file End-to-end checks for the site shell: header, mobile menu, homepage
+ * structure, skip link, footer, 404 page and the axe scan.
+ *
+ * What it does: loads the homepage and a few other pages on every browser
+ * project and checks the parts every page shares, at desktop and phone widths.
+ *
+ * Why it exists: the shell appears on every page, so a broken header, menu or
+ * footer breaks the whole site; these tests guard its structure,
+ * accessibility and behaviour.
+ */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 // Projects narrower than 1024px (phones and the 768px tablet) get the compact header and the menu
 // dialog; from 1024px the header shows the links inline. Some menu checks run on phones only.
+// Input: a Playwright project name. Output: true for the phone projects.
 const isPhone = (name: string) => ["mobile", "iphone"].includes(name);
+// Input: a Playwright project name. Output: true for every project below 1024px.
 const isCompact = (name: string) => ["mobile", "iphone", "tablet"].includes(name);
 
 test.describe("site shell", () => {
+  // Proves the homepage has exactly one H1 with the headline, plus header, main and footer
+  // landmarks for screen-reader navigation.
   test("home has one H1 with the headline and landmark structure", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("h1")).toHaveCount(1);
@@ -16,6 +31,8 @@ test.describe("site shell", () => {
     await expect(page.getByRole("contentinfo")).toContainText("Smart Decisions. Smart Solutions.");
   });
 
+  // Proves the hero shows the headline, the tagline and two actions: one scrolls to the
+  // services preview, the other opens About.
   test("homepage hero: typed headline, tagline and both actions", async ({ page }) => {
     await page.goto("/");
     const hero = page.locator("section[aria-labelledby='hero-title']");
@@ -29,9 +46,12 @@ test.describe("site shell", () => {
     await expect(page).toHaveURL(/\/about$/);
   });
 
+  // Proves the homepage holds only the hero and five short previews, in order, each linking to
+  // its full page, with no contact form or tool list on the homepage itself.
   test("homepage: only previews that lead to the dedicated pages", async ({ page }) => {
     await page.goto("/");
     // Hero and five previews, in order (multi-page correction, 24 Dec 2026).
+    // Only top-level sections count; sections nested inside another are skipped.
     const sections = await page.locator("main").evaluate((main) =>
       Array.from(main.querySelectorAll("section"))
         .filter((s) => !s.parentElement?.closest("section"))
@@ -101,6 +121,8 @@ test.describe("site shell", () => {
     await expect(page.getByRole("list", { name: "Development tools" })).toHaveCount(0);
   });
 
+  // Proves keyboard users can jump past the header: the skip link comes first, shows on focus
+  // and moves focus to the main content.
   test("skip link is the first tab stop and moves focus to main", async ({ page, browserName }) => {
     await page.goto("/");
     const skip = page.getByRole("link", { name: "Skip to main content" });
@@ -117,6 +139,8 @@ test.describe("site shell", () => {
     await expect(page.locator("#main")).toBeFocused();
   });
 
+  // Proves the wide header shows the four links and the contact action, stays fixed at 64px
+  // while scrolling, and that each link opens its page and becomes current.
   test("from 1024px the header shows the links inline and the contact action", async ({
     page,
   }, info) => {
@@ -139,6 +163,7 @@ test.describe("site shell", () => {
     expect(Math.round((await header.boundingBox())!.height)).toBe(64);
     await page.mouse.wheel(0, 1200);
     await expect(header).toHaveAttribute("data-scrolled", "");
+    // Let any header movement settle before checking it is still at the top.
     await page.waitForTimeout(400);
     expect(Math.round((await header.boundingBox())!.y)).toBe(0);
     await expect(header.getByRole("link", { name: "Start a project" })).toBeInViewport();
@@ -161,6 +186,7 @@ test.describe("site shell", () => {
     }
   });
 
+  // Proves narrow screens swap the inline links for a menu button.
   test("below 1024px the header holds the logo and the menu button", async ({ page }, info) => {
     test.skip(!isCompact(info.project.name), "below 1024px");
     await page.goto("/");
@@ -169,6 +195,8 @@ test.describe("site shell", () => {
     await expect(page.locator("header nav[aria-label='Main']").first()).toBeHidden();
   });
 
+  // Proves the phone menu is a real dialog that reports its open state, closes with Escape
+  // or the Close button, and returns focus to the menu button.
   test("mobile menu is an accessible dialog with Escape, Close and focus return", async ({
     page,
   }, info) => {
@@ -187,10 +215,12 @@ test.describe("site shell", () => {
     await expect(dialog).toBeVisible();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
 
+    // Close with Escape.
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
 
+    // Open again, then close with the Close button.
     await trigger.click();
     await expect(trigger).toHaveAttribute("data-state", "open"); // icon morphs to an X
     // The X ignores taps for 600ms after opening (the second tap of a double tap lands on it).
@@ -201,6 +231,8 @@ test.describe("site shell", () => {
     await expect(trigger).toHaveAttribute("data-state", "closed");
   });
 
+  // Proves a quick double tap opens the menu and keeps it open: the second tap lands on the
+  // new Close button and must be ignored, or the menu would flash shut.
   test("a double tap on the menu button leaves the menu open", async ({ page }, info) => {
     test.skip(!isPhone(info.project.name), "phones only (below 768px)");
     await page.goto("/services");
@@ -221,6 +253,7 @@ test.describe("site shell", () => {
       w.taps = [];
       document.addEventListener("click", (e) => w.taps.push(e.timeStamp), true);
     });
+    // Up to four tries, because a busy machine may deliver the two taps too far apart.
     for (let attempt = 0; attempt < 4; attempt++) {
       await page.evaluate(() => ((window as unknown as { taps: number[] }).taps = []));
       // The second tap lands where the X appears; it must not close the menu it just opened.
@@ -231,6 +264,7 @@ test.describe("site shell", () => {
       const [first, second] = await page.evaluate(
         () => (window as unknown as { taps: number[] }).taps,
       );
+      // The taps really were a double tap, so the menu must still be open.
       if (second - first < 450) {
         await expect(dialog).toBeVisible();
         return;
@@ -242,6 +276,8 @@ test.describe("site shell", () => {
     throw new Error("Could not deliver two taps within 450ms on this machine");
   });
 
+  // Proves the phone menu marks the current page, locks page scrolling while open, has no
+  // Contact item, and its "Start a project" action opens /contact and closes the menu.
   test("mobile menu has no Contact item, leads to the inquiry page, locks scroll and closes", async ({
     page,
   }, info) => {
@@ -264,12 +300,14 @@ test.describe("site shell", () => {
     const current = dialog.getByRole("link", { name: "Services", exact: true });
     await expect(current).toHaveAttribute("aria-current", "page");
     // The current row's square marker is filled; the others are outlines only.
+    // Input: a menu link's name. Output: a promise of its ::before background colour.
     const marker = (name: string) =>
       dialog
         .getByRole("link", { name, exact: true })
         .evaluate((a) => getComputedStyle(a, "::before").backgroundColor);
     await expect.poll(() => marker("Services")).toBe("rgb(185, 154, 255)");
     expect(await marker("Work")).toBe("rgba(0, 0, 0, 0)");
+    // The page behind the open menu cannot scroll.
     await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
 
     await expect(dialog.getByRole("link", { name: "Contact", exact: true })).toHaveCount(0);
@@ -279,6 +317,8 @@ test.describe("site shell", () => {
     await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
   });
 
+  // Proves the phone header slides fully out of view while scrolling down, giving more room to
+  // read, and slides back on scroll up.
   test("mobile header hides while scrolling down and returns on scroll up", async ({
     page,
   }, info) => {
@@ -286,6 +326,7 @@ test.describe("site shell", () => {
     await page.goto("/services");
     const header = page.locator("[data-site-header]");
     await expect(header).not.toHaveAttribute("data-hidden");
+    // Scroll down in steps; retried until the client scroll handler has hydrated.
     await expect(async () => {
       for (const y of [0, 200, 500, 900]) {
         await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
@@ -295,6 +336,7 @@ test.describe("site shell", () => {
     }).toPass();
     await expect(header).toHaveAttribute("data-scrolled", "");
     // It really slides out of view (the attribute only moves it below 768px)…
+    // Input: none. Output: a promise of the header's top edge in px (negative = above the screen).
     const top = async () => Math.round((await header.boundingBox())!.y);
     // Fully out of view: the 64px bar and its 2px pixel rule.
     await expect.poll(top).toBeLessThanOrEqual(-64);
@@ -304,6 +346,7 @@ test.describe("site shell", () => {
     await expect.poll(top).toBe(0);
   });
 
+  // Proves a small phone shows the hero's first action on the first screen, without scrolling.
   test("first action is visible at 360×740 without scrolling", async ({ page }, info) => {
     test.skip(info.project.name !== "mobile", "phone layout, checked once");
     await page.setViewportSize({ width: 360, height: 740 });
@@ -313,15 +356,19 @@ test.describe("site shell", () => {
     ).toBeInViewport();
   });
 
+  // Proves the homepage fits the narrowest common phone width with no sideways scrolling.
   test("no horizontal overflow at 320px", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto("/");
+    // How many CSS px the page is wider than the window (0 or less means it fits).
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  // Proves an unknown URL returns a real 404 status and a page that helps visitors move on
+  // (home, contact and service links) instead of a dead end.
   test("404 page offers services and contact links", async ({ page }) => {
     const res = await page.goto("/this-page-does-not-exist");
     expect(res?.status()).toBe(404);
@@ -340,12 +387,15 @@ test.describe("site shell", () => {
     ).toBeVisible();
   });
 
+  // Proves the footer shows the tagline exactly once, the service and company links, one
+  // privacy link that works, the copyright line and the contact email.
   test("footer: the tagline once, company links, and the privacy notice in the bottom bar", async ({
     page,
   }) => {
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
     const text = (await footer.textContent()) ?? "";
+    // Splitting on the tagline gives one more piece than the number of times it appears.
     expect(text.split("Smart Decisions. Smart Solutions.").length - 1).toBe(1);
     // The headline belongs to the homepage hero; the footer no longer repeats it as a slogan.
     expect(text).not.toContain("We build intelligent software");
@@ -377,7 +427,9 @@ test.describe("site shell", () => {
   });
 
   for (const path of ["/", "/this-page-does-not-exist"]) {
+    // Proves the homepage and the 404 page pass axe's automatic WCAG A/AA checks.
     test(`no axe WCAG A/AA violations on ${path}`, async ({ page }) => {
+      // Reduced motion, so axe scans the settled page rather than mid-animation states.
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(path);
       const results = await new AxeBuilder({ page })

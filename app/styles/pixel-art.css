@@ -1,0 +1,931 @@
+/*
+ * @file app/styles/pixel-art.css
+ *
+ * Hero pixel illustrations (components/visuals/pixel): canvases, motion and every drawing.
+ * Why: the drawings are built from plain elements sized in em, so one font size per canvas
+ * scales the whole picture to the space it gets; their shapes and loops all live here.
+ * Loaded after app/globals.css (app/layout.tsx), so it uses the theme tokens defined there and
+ * keeps its place in the cascade. Plain CSS: no Tailwind directives.
+ */
+
+/*
+ * Illustration canvases (components/visuals/pixel/*Art.tsx): `--w` × `--h` em, with the
+ * largest font size that fits the space (at most 18px). Desktop canvases from 768px, phone
+ * canvases below.
+ */
+.px-canvas {
+  position: relative;
+  flex-shrink: 0;
+  /* cqw/cqh are the hero art container's size, so 1em = the largest pixel step that still fits. */
+  font-size: min(var(--max, 1.125rem), calc(100cqw / var(--w)), calc(100cqh / var(--h)));
+  width: calc(var(--w) * 1em);
+  height: calc(var(--h) * 1em);
+}
+/*
+ * Desktop (1024px+): About, Services and Work draw at about 85% of the largest fit, so each
+ * picture sits shorter and centred in its space with air around it. Home keeps its own size;
+ * tablets and phones are unchanged.
+ */
+@media (width >= 64rem) {
+  .px-canvas.px-desk:not(.px-home) {
+    font-size: min(
+      calc(var(--max, 1.125rem) * 0.85),
+      calc(85cqw / var(--w)),
+      calc(85cqh / var(--h))
+    );
+  }
+}
+/* Two classes, so the switch wins over any canvas layout rule. */
+.px-canvas.px-mob {
+  display: none;
+  /* Phones let the drawing grow past 18px per em: it is the main focus of the screen. */
+  --max: 1.5rem;
+}
+/* Below 768px swap the desktop canvas for the phone one. */
+@media (width < 48rem) {
+  .px-canvas.px-desk {
+    display: none;
+  }
+  .px-canvas.px-mob {
+    display: block;
+  }
+}
+
+/*
+ * Motion (Dec 2026 hero refinement): each canvas body floats as one 3D object, with its own
+ * personality: Home only floats up and down, About tilts like a card held up, Services sways
+ * gently, Work rocks and turns. Inside, windows keep their own small float and interface details
+ * move; the ground shadow shrinks and fades as the body rises; loose pixels drift on their own.
+ * Only transform and opacity animate, so nothing reflows.
+ */
+/* `--dur` is each page's loop length; the perspective gives the 3D rotations their depth. */
+.px-canvas {
+  --dur: 10s;
+  perspective: 60em;
+}
+.px-canvas[data-motion="home"] {
+  --dur: 9s;
+}
+.px-canvas[data-motion="about"] {
+  --dur: 11s;
+}
+.px-canvas[data-motion="services"] {
+  --dur: 13s;
+}
+.px-canvas[data-motion="work"] {
+  --dur: 12s;
+}
+.px-canvas[data-motion="contact"] {
+  --dur: 10s;
+}
+/* The moving body: the animation name is picked per page by `data-motion` below. */
+.px-body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 60%;
+  animation: var(--dur) ease-in-out infinite;
+  will-change: transform;
+}
+[data-motion="home"] .px-body {
+  animation-name: px-m-home;
+}
+[data-motion="about"] .px-body {
+  animation-name: px-m-about;
+}
+[data-motion="services"] .px-body {
+  animation-name: px-m-services;
+}
+[data-motion="work"] .px-body {
+  animation-name: px-m-work;
+}
+[data-motion="contact"] .px-body {
+  animation-name: px-m-contact;
+}
+/* Home: the logo only floats up and down (client request): no turn, tilt or sway. */
+@keyframes px-m-home {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -0.8em, 0);
+  }
+}
+/* About: tilts in three directions, like a card turned in the hand. */
+@keyframes px-m-about {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateX(6deg) rotateY(-8deg) rotateZ(-0.6deg);
+  }
+  33% {
+    transform: translate3d(0.35em, -0.45em, 0) rotateX(2deg) rotateY(2deg) rotateZ(0.4deg);
+  }
+  66% {
+    transform: translate3d(-0.25em, -0.7em, 0) rotateX(-3deg) rotateY(7deg) rotateZ(0.9deg);
+  }
+}
+/* Services: a gentle side-to-side sway. */
+@keyframes px-m-services {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateY(-5deg) rotateX(3deg);
+  }
+  50% {
+    transform: translate3d(0.3em, -0.55em, 0) rotateY(5deg) rotateX(-2deg);
+  }
+}
+/* Work: rocks and turns, with uneven keyframes so the loop feels less mechanical. */
+@keyframes px-m-work {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateY(6deg) rotateZ(-1.2deg);
+  }
+  40% {
+    transform: translate3d(-0.35em, -0.6em, 0) rotateY(-3deg) rotateZ(0.8deg) rotateX(3deg);
+  }
+  70% {
+    transform: translate3d(0.25em, -0.35em, 0) rotateY(-6deg) rotateZ(1.2deg);
+  }
+}
+
+/* Contact: the envelope drifts like a letter in the air, rocking a little side to side. */
+@keyframes px-m-contact {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateZ(-2deg) rotateX(4deg);
+  }
+  50% {
+    transform: translate3d(0.2em, -0.7em, 0) rotateZ(1.5deg) rotateX(-2deg) rotateY(4deg);
+  }
+}
+
+/* Mouse hover (components/motion/HoverTilt.tsx): the idle motion pauses where it is and the
+   drawing tilts and shifts toward the pointer; it eases back on leave. */
+.px-tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* `--tx`/`--ty` (-1 to 1) are the pointer position set by HoverTilt; a short transition follows it. */
+[data-hover] .px-tilt {
+  transform: translate3d(calc(var(--tx, 0) * 0.8em), calc(var(--ty, 0) * 0.6em), 0)
+    rotateY(calc(var(--tx, 0) * 16deg)) rotateX(calc(var(--ty, 0) * -12deg));
+  transition-duration: 160ms;
+}
+[data-hover] :is(.px-body, .px-shadow, .px-float) {
+  animation-play-state: paused;
+}
+/* The homepage logo ignores the pointer and keeps floating. */
+[data-hover] [data-motion="home"] .px-tilt {
+  transform: none;
+}
+[data-hover] [data-motion="home"] :is(.px-body, .px-shadow) {
+  animation-play-state: running;
+  translate: none;
+}
+/* The ground shadow slides sideways with the pointer, easing back on leave. */
+[data-hover] .px-shadow {
+  translate: calc(var(--tx, 0) * 1em) 0;
+}
+
+/*
+ * The ground shadow under the object, smallest when the body is highest. Its translate eases
+ * (600ms) so it slides back smoothly when the pointer leaves.
+ */
+.px-shadow {
+  transition: translate 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: -1.25em;
+  height: 0.5em;
+  /* Two flat gradients: a solid core and a wider, half-height lighter band for a pixel-stepped edge. */
+  background:
+    linear-gradient(var(--color-rule), var(--color-rule)) center / 70% 100% no-repeat,
+    linear-gradient(rgb(107 53 168 / 0.45), rgb(107 53 168 / 0.45)) center / 100% 50% no-repeat;
+  animation: px-shadow var(--dur) ease-in-out infinite;
+}
+[data-motion="home"] > .px-shadow {
+  bottom: 0.5em;
+  height: 0.75em;
+}
+@keyframes px-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scaleX(0.78);
+    opacity: 0.5;
+  }
+}
+
+/* Loose pixels around the object: a little L of three squares, each on its own small loop. */
+.px-bit {
+  position: absolute;
+  width: 0.45em;
+  height: 0.45em;
+  background: var(--color-lavender);
+  /* The two shadows copy the square right and below, making the L from one element. */
+  box-shadow:
+    0.45em 0 0 var(--color-lavender),
+    0 0.45em 0 var(--color-cream);
+  animation: px-bit 7s steps(14) infinite;
+  /* A negative delay starts each bit part-way through its loop, so they never move in sync. */
+  animation-delay: calc(var(--d, 0s) * -1);
+}
+/* Every other bit loops slower and backwards for more variety. */
+.px-bit:nth-of-type(even) {
+  animation-duration: 9s;
+  animation-direction: reverse;
+}
+@keyframes px-bit {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.85;
+  }
+  25% {
+    transform: translate(0.4em, -0.5em);
+  }
+  50% {
+    transform: translate(0, -0.9em);
+    opacity: 0.35;
+  }
+  75% {
+    transform: translate(-0.4em, -0.4em);
+  }
+}
+
+/* Windows inside a canvas: their own small float (`--d`), optionally tilted (`--r`). */
+.px-float {
+  animation: px-float 6s ease-in-out infinite;
+  animation-delay: calc(var(--d, 0s) * -1);
+  rotate: var(--r, 0deg);
+}
+@keyframes px-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -0.4em;
+  }
+}
+
+/*
+ * Home: the client's pixel mark and its purple platform, one centred piece (`--L` = mark height
+ * in em). Desktop: sized by the height left for it (mark and platform about 85% of it), at
+ * most 24px per em. Phones: 16–22px per em with the screen height, about 60% of the width.
+ */
+.px-canvas.px-desk.px-home {
+  --max: 1.5rem;
+}
+.px-canvas.px-mob.px-home {
+  --max: clamp(1rem, 2.6svh, 1.375rem);
+}
+/* Home centres the logo in its body and draws its own platform, so the generic ground shadow is hidden. */
+.px-home .px-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.px-home > .px-shadow {
+  display: none;
+}
+.px-logo-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--L) * 0.08em);
+}
+/* The logo image: drop-shadow (not box-shadow) so the shadow follows its pixel outline. */
+.px-mark {
+  display: block;
+  height: calc(var(--L) * 1em);
+  width: auto;
+  filter: drop-shadow(0.375em 0.375em 0 rgb(8 6 13 / 0.6));
+}
+/* The purple platform under the logo: a solid core and a lighter, wider half-height band. */
+.px-platform {
+  width: calc(var(--L) * 0.62em);
+  height: calc(var(--L) * 0.05em);
+  background:
+    linear-gradient(var(--color-rule), var(--color-rule)) center / 72% 100% no-repeat,
+    linear-gradient(rgb(107 53 168 / 0.5), rgb(107 53 168 / 0.5)) center / 100% 50% no-repeat;
+}
+
+/* Small windows on the canvases: the site's window, drawn in em. */
+.pw {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-cream);
+  color: var(--color-cream-ink);
+  box-shadow: 0.375em 0.375em 0 0 var(--color-rule);
+}
+/* Window parts: dark variant, title bar, close box (lavender at the bar's end), label tab and body. */
+.pw-dark {
+  background: var(--color-panel);
+  color: var(--color-cream);
+}
+.pw-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375em;
+  height: 1.375em;
+  padding-inline: 0.3125em;
+  border-bottom: 0.125em solid var(--color-outline);
+  background: var(--color-titlebar);
+}
+.pw-box {
+  flex-shrink: 0;
+  width: 0.5em;
+  height: 0.5em;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-cream);
+}
+.pw-box-end {
+  background: var(--color-lavender);
+}
+.pw-tab {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0.0625em 0.375em;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-cream);
+  color: var(--color-cream-ink);
+  font-family: var(--font-pixel);
+  font-size: 0.5em;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pw-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0.625em;
+}
+
+/* Bar chart, the bars rising and settling in turn. */
+.pw-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.375em;
+  height: 100%;
+  padding-bottom: 0.125em;
+  border-bottom: 0.125em solid var(--color-outline);
+}
+.pw-bars > span {
+  flex: 1;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-lavender-fill);
+  transform-origin: bottom;
+  animation: px-bar 4.8s steps(4) infinite;
+  /* Offset by bar index so the bars move one after another. */
+  animation-delay: calc(var(--i) * -0.6s);
+}
+.pw-bars > span:nth-child(even) {
+  background: var(--color-titlebar);
+}
+@keyframes px-bar {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: 1 0.78;
+  }
+}
+
+/* Dashed wires between the services windows; the dashes march slowly. */
+.px-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.px-wires path {
+  fill: none;
+  stroke: var(--color-lavender);
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+  opacity: 0.7;
+  animation: px-wire 2.7s steps(9) infinite;
+}
+/* -18 is two full dash cycles (4 + 5), so the loop restarts without a visible jump. */
+@keyframes px-wire {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+/* Workflow window: step boxes joined by a line. */
+.px-flow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5em 1em;
+  height: 100%;
+  align-content: center;
+  /* The joining line: a thin vertical gradient strip behind the boxes. */
+  background: linear-gradient(var(--color-outline), var(--color-outline)) center / 0.125em 70%
+    no-repeat;
+}
+.px-flow > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.5em;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-cream);
+  font-family: var(--font-pixel);
+  font-size: 0.5em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* The first and last steps are highlighted. */
+.px-flow > span:nth-child(1),
+.px-flow > span:nth-child(4) {
+  background: var(--color-lavender-fill);
+}
+/* Compact variant: three steps in one row, so the joining line turns horizontal. */
+.px-flow-compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5em;
+  background-size: 80% 0.125em;
+}
+.px-flow-compact > span {
+  min-height: 2.25em;
+  font-size: 1em;
+}
+
+/* Code window: coloured lines typing out and back. */
+.px-code {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+}
+.px-code > span {
+  height: 0.4em;
+  background: var(--color-lavender);
+  transform-origin: left;
+  animation: px-code 6s steps(6) infinite;
+  animation-delay: calc(var(--i) * -0.5s);
+}
+/* Cream lines mixed in with the lavender ones, like syntax colours. */
+.px-code > [data-tone="c"] {
+  background: var(--color-cream);
+  opacity: 0.75;
+}
+@keyframes px-code {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  45%,
+  55% {
+    scale: 0.55 1;
+  }
+}
+
+/* AI assistant window: a question, an answer and an input line. */
+.px-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  height: 100%;
+  font-size: 0.6875em;
+  line-height: 1.35;
+}
+.px-chat p {
+  max-width: 88%;
+  padding: 0.4em 0.55em;
+  border: 0.18em solid var(--color-outline);
+  font-weight: 700;
+}
+/* Question bubble on the left, answer on the right, like a chat app. */
+.px-chat-q {
+  align-self: flex-start;
+  background: var(--color-lavender-fill);
+}
+.px-chat-a {
+  align-self: flex-end;
+  background: #fff;
+}
+/* Input line pinned to the bottom: a text field and a send square. */
+.px-chat-input {
+  display: flex;
+  gap: 0.4em;
+  margin-top: auto;
+}
+.px-chat-input > span:first-child {
+  flex: 1;
+  height: 1.6em;
+  border: 0.18em solid var(--color-outline);
+  background: #fff;
+}
+.px-chat-input > span:last-child {
+  width: 1.6em;
+  height: 1.6em;
+  border: 0.18em solid var(--color-outline);
+  background: var(--color-titlebar);
+}
+.px-chat-compact {
+  font-size: 0.8125em;
+}
+.px-chat-compact p {
+  max-width: 80%;
+}
+
+/* Website window: address bar, a hero block and three cards. */
+.px-web {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  height: 100%;
+}
+.px-web > span {
+  display: block;
+  border: 0.125em solid var(--color-outline);
+}
+.px-web-url {
+  height: 0.875em;
+  background: #fff;
+}
+/* Two gradient strips on purple stand in for a heading and a subline. */
+.px-web-hero {
+  flex: 1;
+  background:
+    linear-gradient(var(--color-cream), var(--color-cream)) 0.5em 0.5em / 45% 0.3em no-repeat,
+    linear-gradient(var(--color-lavender), var(--color-lavender)) 0.5em 1.1em / 30% 0.3em no-repeat,
+    var(--color-titlebar);
+}
+/* The card row is also a `.px-web > span`: !important overrides that block display and border. */
+.px-web-row {
+  display: flex !important;
+  gap: 0.375em;
+  border: 0 !important;
+}
+.px-web-row > span {
+  flex: 1;
+  height: 1.25em;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-lavender-fill);
+}
+
+/*
+ * Contact envelope (components/visuals/pixel/ContactArt.tsx): `--E` em wide, three stacked pixel layers on a
+ * 44 × 36 grid, over a purple shadow two pixels down and right. The letter rises out of the
+ * pocket and settles back; the pocket hides its lower edge the whole way.
+ */
+.px-env {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--E) * 1em);
+  aspect-ratio: 44 / 36;
+  translate: -50% -50%;
+}
+.px-env-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Two grid pixels right and down: 2/44 of the width and 2/36 of the height. */
+.px-env-shadow {
+  translate: calc(100% / 22) calc(100% / 18);
+}
+.px-env-letter {
+  animation: px-letter 5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+/* Rest, rise about three grid pixels (8.4% of 36), hold, then settle back in. */
+@keyframes px-letter {
+  0%,
+  15%,
+  100% {
+    transform: translateY(0);
+  }
+  45%,
+  65% {
+    transform: translateY(-8.4%);
+  }
+}
+
+/* Folders (Work). */
+.px-folder {
+  position: absolute;
+  width: 2em;
+  height: 1.4em;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-lavender-fill);
+  box-shadow: 0.25em 0.25em 0 var(--color-rule);
+}
+/* The folder's tab, drawn on top of its left edge. */
+.px-folder::before {
+  content: "";
+  position: absolute;
+  left: -0.125em;
+  top: -0.5em;
+  width: 0.9em;
+  height: 0.5em;
+  border: 0.125em solid var(--color-outline);
+  border-bottom: 0;
+  background: var(--color-lavender-fill);
+}
+/* Small inline folder icon for the library sidebar. */
+.px-folder-sm {
+  flex-shrink: 0;
+  width: 1.4em;
+  height: 1em;
+  border: 0.2em solid var(--color-outline);
+  background: var(--color-lavender-fill);
+}
+
+/* Project library window: a folder sidebar (active row highlighted) and a 2-column tile grid. */
+.px-lib {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr);
+  gap: 0.625em;
+  height: 100%;
+}
+.px-lib-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  padding-right: 0.5em;
+  border-right: 0.125em solid var(--color-outline);
+  font-family: var(--font-pixel);
+  font-size: 0.5em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.px-lib-side > li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.4em;
+}
+.px-lib-side > [data-active] {
+  border: 0.2em solid var(--color-outline);
+  background: var(--color-lavender-fill);
+}
+.px-lib-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.5em;
+}
+.px-lib-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.3em;
+  padding: 0.4em;
+  border: 0.125em solid var(--color-outline);
+  background: #fff;
+}
+.px-lib-icon {
+  width: 1.25em;
+  height: 1.25em;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-titlebar);
+  box-shadow: inset 0.25em 0.25em 0 var(--color-lavender);
+}
+.px-lib-name {
+  font-family: var(--font-pixel);
+  font-size: 0.5em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+/* Progress bars that fill from the left in 8 steps and restart, offset per bar by `--i`. */
+.px-progress {
+  display: block;
+  height: 0.5em;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-cream);
+}
+.px-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--color-titlebar);
+  transform-origin: left;
+  animation: px-progress 5.6s steps(8) infinite;
+  animation-delay: calc(var(--i, 0) * -1.3s);
+}
+.px-progress-lg {
+  height: 0.875em;
+}
+@keyframes px-progress {
+  0% {
+    scale: 0.15 1;
+  }
+  80%,
+  100% {
+    scale: 1 1;
+  }
+}
+
+/* Automation and status windows (Work). */
+.px-auto {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.3em;
+  height: 100%;
+}
+.px-auto-label,
+.px-status {
+  font-family: var(--font-pixel);
+  font-size: 0.5em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.px-auto-keys {
+  display: flex;
+  gap: 0.375em;
+}
+.px-auto-keys > span {
+  width: 1.5em;
+  height: 0.875em;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-lavender-fill);
+}
+/* Status list: each row is a label and a square check box. */
+.px-status {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.3em;
+  height: 100%;
+  line-height: 1.2;
+}
+.px-status > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.px-status > li > span {
+  flex-shrink: 0;
+  width: 1.6em;
+  height: 1.6em;
+  border: 0.25em solid var(--color-outline);
+  background: #fff;
+}
+/* A checked box: purple centre inside a white inner ring. */
+.px-status > li > [data-on] {
+  background: var(--color-titlebar);
+  box-shadow: inset 0 0 0 0.3em #fff;
+}
+
+/* About: the studio card window and its floppy disks. */
+.px-about-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875em;
+  padding: 1.125em 1.25em 1em;
+}
+.px-about-head {
+  display: flex;
+  align-items: center;
+  gap: 0.875em;
+  padding-bottom: 0.875em;
+  border-bottom: 0.125em solid var(--color-outline);
+}
+.px-about-head > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25em;
+}
+.px-logo-box {
+  display: block;
+  flex-shrink: 0;
+  padding: 0.4em;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-deep);
+}
+.px-about-name {
+  font-family: var(--font-display);
+  font-size: 1.5em;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.px-about-sub,
+.px-about-facts dt,
+.px-about-foot {
+  font-family: var(--font-pixel);
+  font-size: 0.5625em;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.px-about-sub,
+.px-about-facts dt {
+  color: #5b4f70;
+}
+.px-about-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625em;
+}
+/* Desktop facts: a fixed 7em label column beside each value. */
+.px-about-facts > div {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  gap: 1em;
+}
+.px-about-facts dt {
+  padding-top: 0.25em;
+}
+.px-about-facts dd {
+  font-size: 0.875em;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.px-about-foot {
+  padding-top: 0.75em;
+  border-top: 0.125em dashed rgb(26 15 43 / 0.35);
+  color: #6a5e80;
+}
+/* Phones: each label above its fact, the facts larger. */
+.px-about-mob .px-about-body {
+  gap: 0.75em;
+  padding: 0.875em 1em 1em;
+}
+.px-about-mob .px-about-name {
+  font-size: 1.3em;
+}
+.px-about-mob .px-about-facts > div {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.2em;
+}
+.px-about-mob .px-about-facts dt {
+  padding-top: 0;
+}
+.px-about-mob .px-about-facts dd {
+  font-size: 0.9375em;
+}
+/* Floppy disk: a lavender square with a cream shutter (top) and label (bottom). */
+.px-floppy {
+  position: absolute;
+  width: 3.25em;
+  height: 3.25em;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-lavender-fill);
+  box-shadow: 0.25em 0.25em 0 var(--color-rule);
+}
+.px-floppy > span {
+  position: absolute;
+  border: 0.125em solid var(--color-outline);
+  background: var(--color-cream);
+}
+.px-floppy > span:first-child {
+  inset: -0.125em 0.6em auto;
+  height: 1.15em;
+}
+.px-floppy > span:last-child {
+  inset: auto 0.45em 0.35em;
+  height: 1em;
+}
+
+/* Reduced motion: every hero loop stops, so the drawings and backdrop pixels stand still. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-pixels > span,
+  .typewriter-cursor,
+  .px-float,
+  .px-body,
+  .px-shadow,
+  .px-tilt,
+  .px-bit,
+  .pw-bars > span,
+  .px-wires path,
+  .px-code > span,
+  .px-progress > span,
+  .px-env-letter {
+    animation: none !important;
+  }
+}
+/* Forced colours: window outlines use the system text colour so they stay visible. */
+@media (forced-colors: active) {
+  .pw,
+  .pw-bar,
+  .pw-box,
+  .pw-tab {
+    border-color: CanvasText;
+  }
+}

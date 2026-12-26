@@ -1,3 +1,13 @@
+/**
+ * @file Notification outbox processing used by the worker (roadmap §9.3).
+ *
+ * What it does: claims due outbox events, emails the studio about each new
+ * inquiry, records success, schedules retries or marks events exhausted, and
+ * provides the heartbeat, queue-health and rate-limit cleanup jobs.
+ *
+ * Why it exists: inquiries are saved first and notified afterwards, so a mail
+ * outage never loses an inquiry; failed sends are retried on a schedule.
+ */
 import "server-only";
 import type { Pool } from "pg";
 import { services } from "@/content/services";
@@ -9,16 +19,25 @@ import { MailError, type Mailer } from "./mailer";
 export const RETRY_DELAYS_MINUTES = [1, 5, 30, 120] as const;
 /** First try + one per scheduled retry. */
 export const MAX_ATTEMPTS = RETRY_DELAYS_MINUTES.length + 1;
+/** How long a worker may hold a claimed event before another worker can take it. */
 export const LEASE_SECONDS = 120;
+/** Alert when the oldest unsent event is older than this. */
 export const QUEUE_AGE_ALERT_MINUTES = 15;
 
+/** Sender, studio recipient and site origin (for the inbox link) used in each email. */
 export type NotificationConfig = { from: string; to: string; appOrigin: string };
 
+/** A claimed outbox event; `attempts` already includes the current attempt. */
 type Claimed = { id: string; inquiry_id: string; attempts: number };
 
 /**
  * Claims due events with a short lease. FOR UPDATE SKIP LOCKED + the lease mean two workers never
  * hold the same event; a crashed worker's lease simply expires and the event is reclaimed.
+ *
+ * Input: `pool`; `limit`, the most events to claim (default 10); `now` (for tests).
+ * Output: the claimed events, now in state "processing" with attempts incremented.
+ *
+ * Why: picks up pending events that are due plus "processing" ones whose lease ran out.
  */
 export async function claimDue(pool: Pool, limit = 10, now = new Date()): Promise<Claimed[]> {
   const { rows } = await pool.query<Claimed>(
@@ -38,11 +57,21 @@ export async function claimDue(pool: Pool, limit = 10, now = new Date()): Promis
   return rows;
 }
 
+/**
+ * Writes the notification email for one inquiry.
+ *
+ * Input: `inquiry` (reference, service slug, received time); `inquiryId`; `cfg`.
+ * Output: `{ subject, text }`.
+ *
+ * Why: tells the studio a new inquiry arrived and links to it, without putting
+ * the visitor's personal data in email.
+ */
 function compose(
   inquiry: { public_ref: string; service: string; created_at: Date },
   inquiryId: string,
   cfg: NotificationConfig,
 ) {
+  // Service title for display; "unsure" reads as "Not sure yet", unknown slugs show as they are.
   const service =
     services.find((s) => s.slug === inquiry.service)?.title ??
     (inquiry.service === "unsure" ? "Not sure yet" : inquiry.service);
@@ -57,14 +86,24 @@ function compose(
       `Received: ${formatStaffTime(inquiry.created_at)}`,
       "",
       "Open it in the private inbox:",
+      // Strip a trailing "/" from the origin to avoid a double slash.
       `${cfg.appOrigin.replace(/\/$/, "")}/admin/inquiries/${inquiryId}`,
     ].join("\n"),
   };
 }
 
+/** Counts from one worker pass, for logging. */
 export type ProcessSummary = { claimed: number; sent: number; retried: number; exhausted: number };
 
-/** One worker pass: claim, send, and record success, retry or exhaustion for each event. */
+/**
+ * One worker pass: claim, send, and record success, retry or exhaustion for each event.
+ *
+ * Input: `pool`; `mailer`; `cfg`; `now` (for tests).
+ * Output: a ProcessSummary with how many events were claimed, sent, retried and exhausted.
+ *
+ * Why: the core of the worker loop; each outcome is written with a fence so a
+ * worker that lost its lease cannot overwrite a newer attempt.
+ */
 export async function processDueNotifications(
   pool: Pool,
   mailer: Mailer,
@@ -90,6 +129,7 @@ export async function processDueNotifications(
         ...message,
         to: cfg.to,
         from: cfg.from,
+        // The outbox id is stable across retries, so providers can drop duplicate sends.
         idempotencyKey: event.id,
       });
       // One statement: outcome and its audit event commit together.
@@ -104,7 +144,9 @@ export async function processDueNotifications(
         summary.sent += 1;
       }
     } catch (error) {
+      // Unknown errors are treated as temporary.
       const category = error instanceof MailError ? error.category : "transient";
+      // Out of attempts: mark exhausted and alert. Otherwise schedule the next retry.
       if (event.attempts >= MAX_ATTEMPTS) {
         const res = await pool.query(
           `WITH u AS (
@@ -120,6 +162,7 @@ export async function processDueNotifications(
           summary.exhausted += 1;
         }
       } else {
+        // Attempt 1 failed → wait 1 minute, attempt 2 → 5 minutes, and so on.
         const delayMinutes = RETRY_DELAYS_MINUTES[event.attempts - 1];
         await pool.query(
           `UPDATE outbox SET state = 'pending', error_category = $3, lease_expires_at = NULL,
@@ -138,6 +181,14 @@ export async function processDueNotifications(
   return summary;
 }
 
+/**
+ * Records that the worker is alive.
+ *
+ * Input: `pool`; `worker`, the worker's name (default "notifications").
+ * Output: a promise; upserts the worker's row with the current time.
+ *
+ * Why: monitoring can alert when the heartbeat stops updating.
+ */
 export async function heartbeat(pool: Pool, worker = "notifications") {
   await pool.query(
     `INSERT INTO worker_heartbeats (worker, beat_at) VALUES ($1, now())
@@ -146,7 +197,15 @@ export async function heartbeat(pool: Pool, worker = "notifications") {
   );
 }
 
-/** Alerts when work has waited too long (roadmap §9.3: pending older than 15 minutes). */
+/**
+ * Alerts when work has waited too long (roadmap §9.3: pending older than 15 minutes).
+ *
+ * Input: `pool`.
+ * Output: `{ pending, oldestMinutes }` for unsent events (oldestMinutes is null
+ * when there are none); logs an ALERT line when the oldest is too old.
+ *
+ * Why: catches a stuck worker or a mail outage before inquiries go unnoticed.
+ */
 export async function checkQueueHealth(pool: Pool) {
   const { rows } = await pool.query<{ oldest_minutes: number | null; pending: number }>(
     `SELECT (EXTRACT(EPOCH FROM now() - min(created_at)) / 60)::float8 AS oldest_minutes, count(*)::int AS pending
@@ -162,6 +221,12 @@ export async function checkQueueHealth(pool: Pool) {
   return { pending, oldestMinutes: oldest_minutes };
 }
 
+/**
+ * Deletes rate-limit windows older than one day.
+ *
+ * Input: `pool`. Output: a promise.
+ * Why: old windows are never read again, so this keeps the table small.
+ */
 export async function pruneRateLimits(pool: Pool) {
   await pool.query("DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'");
 }

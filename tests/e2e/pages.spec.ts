@@ -1,7 +1,20 @@
+/**
+ * @file End-to-end checks for every public page.
+ *
+ * What it does: loads each route and checks its structure, links, axe results
+ * and reflow; then checks the service, work, about and contact pages in
+ * detail, the interactive demos, the contact cards and form (with and
+ * without JavaScript), the favicon, the full-screen pixel heroes and the
+ * hero-to-page journey through the site.
+ *
+ * Why it exists: these tests lock in the agreed content and behaviour of each
+ * page, so a later change cannot silently break a page, a link or a demo.
+ */
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+// Every public page; each must load, pass axe and contain all internal links that are checked.
 const routes = [
   "/",
   "/services",
@@ -21,8 +34,17 @@ const routes = [
 
 /** Phone projects: below 640px, where the card rail hides its arrow buttons. */
 const isCompactProject = (name: string) => name === "mobile" || name === "iphone";
+// Input: a project name. Output: none; skips the current test unless it runs on desktop.
 const desktopOnly = (name: string) => test.skip(name !== "desktop", "behaviour, not layout");
 
+/**
+ * Runs axe with the WCAG A/AA rule sets on the current page.
+ *
+ * Input: `page`, a loaded Playwright page.
+ * Output: a promise of "rule: help (count)" strings, one per violation (empty when clean).
+ *
+ * Why: short strings make a failing test show exactly which rules broke.
+ */
 async function axe(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -32,7 +54,9 @@ async function axe(page: Page) {
 
 test.describe("public routes", () => {
   for (const route of routes) {
+    // Proves the page loads (200), has exactly one H1, no sideways scroll and no axe violations.
     test(`${route} renders with one H1, no overflow and no axe violations`, async ({ page }) => {
+      // Reduced motion, so axe sees the settled page and not elements mid-animation.
       await page.emulateMedia({ reducedMotion: "reduce" });
       const res = await page.goto(route);
       expect(res?.status()).toBe(200);
@@ -45,8 +69,10 @@ test.describe("public routes", () => {
     });
   }
 
+  // Proves no internal link on any public page leads to a missing page.
   test("every internal link resolves", async ({ page, request }, info) => {
     desktopOnly(info.project.name);
+    // Collect every unique internal link target (without its #fragment) across all pages.
     const hrefs = new Set<string>();
     for (const route of routes) {
       await page.goto(route);
@@ -62,6 +88,7 @@ test.describe("public routes", () => {
     }
   });
 
+  // Proves every email link uses the one studio address, so no visitor writes to a wrong one.
   test("every mailto link targets the studio address", async ({ page }, info) => {
     desktopOnly(info.project.name);
     for (const route of ["/", "/contact", "/privacy"]) {
@@ -74,6 +101,7 @@ test.describe("public routes", () => {
     }
   });
 
+  // Proves the pages with the most content still fit a 320px-wide phone.
   test("320px reflow on the busiest pages", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     for (const route of ["/", "/work/retail-analytics", "/contact"]) {
@@ -96,6 +124,7 @@ test.describe("service links", () => {
     ["/services", "#catalog", "Learn more about "],
   ] as const;
   for (const [start, list, prefix] of lists) {
+    // Proves each service name in the list links to and opens the right service page.
     test(`on ${start}, each service name links to its own service page`, async ({ page }) => {
       test.setTimeout(60_000); // five page journeys in one test
       const pages: [string, string][] = [
@@ -119,6 +148,7 @@ test.describe("service links", () => {
 });
 
 test.describe("page structure", () => {
+  // Proves service pages show a breadcrumb back to /services and no longer show the old counter pill.
   test("service pages show where they sit with a breadcrumb", async ({ page }, info) => {
     desktopOnly(info.project.name);
     for (const [path, title] of [
@@ -139,12 +169,15 @@ test.describe("page structure", () => {
     }
   });
 
+  // [slug, title, related service name, service slug, demo heading id] for each project page.
   const projectPages = [
     ["scenthunt", "ScentHunt", "AI Development", "ai", "scenthunt-demo-title"],
     ["bookflow", "BookFlow", "Custom Software Development", "software", "bookflow-demo-title"],
     ["retail-analytics", "Retail analytics", "Data Analytics", "analytics", "retail-demo-title"],
   ] as const;
   for (const [slug, title, service, serviceSlug, demoTitle] of projectPages) {
+    // Proves each project page shows a hero with breadcrumb and fictional-data labels, then the demo,
+    // "How it works" and a call to action, in that order; and that "Try the prototype" jumps to the demo.
     test(`/work/${slug}: an interface preview, then the live demo, then how it works`, async ({
       page,
     }) => {
@@ -202,6 +235,7 @@ test.describe("page structure", () => {
  * homepage only previews it.
  */
 test.describe("dedicated pages", () => {
+  // Input: `page`. Output: a promise of the ids (or aria-labelledby) of main's top-level sections, in order.
   const topSections = (page: import("@playwright/test").Page) =>
     page.locator("main").evaluate((main) =>
       Array.from(main.querySelectorAll("section"))
@@ -209,6 +243,8 @@ test.describe("dedicated pages", () => {
         .map((s) => s.id || s.getAttribute("aria-labelledby")),
     );
 
+  // Proves /services has its sections in order, a hero without a service list, five complete
+  // catalogue entries that open their pages, and a link to /contact.
   test("/services: hero, the numbered list, the full catalogue, the paid pilot and a call to action", async ({
     page,
   }) => {
@@ -242,17 +278,21 @@ test.describe("dedicated pages", () => {
     ).toHaveCount(1);
   });
 
+  // Proves the catalogue rows zig-zag (image right, then left) on wide screens and stack image
+  // above text on phones.
   test("/services catalogue alternates image and text sides; phones stack image first", async ({
     page,
   }, info) => {
     await page.goto("/services");
     const rows = page.locator("#catalog > div > ol > li");
     await expect(rows).toHaveCount(5);
+    // Phones stack each row instead of placing image and text side by side.
     const stacked = info.project.name === "mobile" || info.project.name === "iphone";
     for (let i = 0; i < 5; i++) {
       const row = rows.nth(i);
       const image = (await row.locator(".window").boundingBox())!;
       const text = (await row.locator("h3").boundingBox())!;
+      // Phones: image above text. Wider: even rows have the image on the right, odd rows on the left.
       if (stacked) {
         expect(image.y + image.height, `row ${i + 1}: image above text`).toBeLessThanOrEqual(
           text.y,
@@ -263,7 +303,7 @@ test.describe("dedicated pages", () => {
         expect(image.x + image.width, `row ${i + 1}: image left`).toBeLessThanOrEqual(text.x + 1);
       }
     }
-    // Same image size on every row.
+    // Image sizes stay consistent: rows on the same side share one size.
     const sizes = await rows
       .locator(".window")
       .evaluateAll((els) =>
@@ -272,9 +312,12 @@ test.describe("dedicated pages", () => {
             `${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`,
         ),
       );
+    // Each side (even or odd rows) may have one size, so at most two distinct sizes in total.
     if (!stacked) expect(new Set(sizes.map((s, i) => `${i % 2}:${s}`)).size).toBeLessThanOrEqual(2);
   });
 
+  // Proves each catalogue preview casts its shadow away from the text and lifts with its
+  // bar animation on hover.
   test("/services previews: shadow on the outer side, and hover animates them", async ({
     page,
   }, info) => {
@@ -301,6 +344,8 @@ test.describe("dedicated pages", () => {
     await expect(left.locator("[data-grow='y']").first()).toHaveCSS("animation-name", "card-bar-y");
   });
 
+  // Proves service pages have every agreed section in order, four "what we build" items, and that
+  // the AI page links its ScentHunt example.
   test("service pages: problem, approach, what we build, example, deliverables", async ({
     page,
   }) => {
@@ -328,6 +373,9 @@ test.describe("dedicated pages", () => {
     ).toHaveAttribute("href", "/work/scenthunt");
   });
 
+  // Proves /work lists all six projects: on wide screens as a retro desktop with keyboard-usable
+  // tabs that open one window at a time, on narrow screens as a list; the three name-only projects
+  // are labelled cards without links.
   test("/work: the project library with all six projects", async ({ page }, info) => {
     await page.goto("/work");
     expect(await topSections(page)).toEqual([
@@ -364,6 +412,7 @@ test.describe("dedicated pages", () => {
       ).toHaveAttribute("href", "/work/bookflow");
       await tabs.nth(4).click();
       await expect(page.getByRole("tabpanel")).toContainText("listed by name only");
+      // Arrow keys move between tabs (the tab pattern), selecting as they go.
       await page.keyboard.press("ArrowDown");
       await expect(tabs.nth(5)).toBeFocused();
       await expect(tabs.nth(5)).toHaveAttribute("aria-selected", "true");
@@ -374,6 +423,7 @@ test.describe("dedicated pages", () => {
         "Retail analytics",
       ]);
     }
+    // Record which layout ran, to help when reading the test report.
     info.annotations.push({ type: "layout", description: wide ? "desktop library" : "stacked" });
     // The three projects without approved details: labelled cards, no pages.
     const progress = page.locator("#in-progress li");
@@ -385,6 +435,9 @@ test.describe("dedicated pages", () => {
     await expect(progress.locator("a")).toHaveCount(0);
   });
 
+  // Proves /about has its agreed sections (no process timeline), the five capabilities and the
+  // tool list, and that the capability row scrolls sideways with snapping, arrow buttons and a
+  // working custom scrollbar.
   test("/about: capabilities row, audiences, approach, technology (no process, no facts)", async ({
     page,
   }) => {
@@ -393,7 +446,7 @@ test.describe("dedicated pages", () => {
       "page-title",
       "capabilities-title",
       "who-title",
-      "approach-title",
+      "approach", // the hero's "Explore our approach" target (#approach)
       "stack-title",
       "about-cta-title",
     ]);
@@ -422,6 +475,7 @@ test.describe("dedicated pages", () => {
     // The capability cards sit side by side in one horizontal row that scrolls and snaps.
     const rail = page.getByRole("list", { name: "AIDIS services" });
     await expect(rail).toHaveCSS("scroll-snap-type", /x mandatory/);
+    // Each card's top, width and left edge, to check they form one row of equal cards.
     const boxes = await rail
       .locator(":scope > li")
       .evaluateAll((els) =>
@@ -440,6 +494,7 @@ test.describe("dedicated pages", () => {
     expect(scrollWidth).toBeGreaterThan(clientWidth);
     // The next card peeks in: the second card starts inside the visible row.
     expect(boxes[1].x).toBeLessThan((await rail.boundingBox())!.x + clientWidth);
+    // The arrow buttons exist only above the phone width.
     if (!isCompactProject(test.info().project.name)) {
       const next = page.getByRole("button", { name: "Show next cards" });
       await expect(page.getByRole("button", { name: "Show previous cards" })).toBeDisabled();
@@ -457,6 +512,7 @@ test.describe("dedicated pages", () => {
     await page.waitForTimeout(300); // let the phone header settle after the page scroll
     const t = (await thumb.boundingBox())!;
     const track = (await bar.boundingBox())!;
+    // Drag the scrollbar thumb all the way to the right end of its track.
     await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
     await page.mouse.down();
     await page.mouse.move(track.x + track.width, t.y + t.height / 2, { steps: 8 });
@@ -475,6 +531,8 @@ test.describe("dedicated pages", () => {
 
 test.describe("order review demo (roadmap §8.2)", () => {
   // The live demo lives on the Automation service page; the homepage shows an excerpt of it.
+  // Proves the order review demo starts with sample data, reveals orders to review, expands an
+  // order's explanation, resets, and never calls a missing payment a confirmed loss.
   test("initial state, try the demo, view all, reset and explanations", async ({ page }) => {
     await page.goto("/services/automation");
     const demo = page.locator("section[aria-labelledby='order-review-title']");
@@ -486,6 +544,7 @@ test.describe("order review demo (roadmap §8.2)", () => {
     await expect(rows.first()).toContainText("Order 1042");
     await expect(rows.first()).toContainText("Short by PKR 500");
 
+    // "Try the demo" moves focus to the demo and shows the orders that need review.
     await page.getByRole("link", { name: "Try the demo" }).click();
     await expect(page.locator("#order-review-title")).toBeFocused();
     await expect(rows).toHaveCount(2);
@@ -514,6 +573,7 @@ test.describe("order review demo (roadmap §8.2)", () => {
     await expect(demo).not.toContainText(/\bconfirmed loss\b(?!.*not)/);
   });
 
+  // Proves the demo's call to action opens /contact with the automation brief already chosen.
   test("CTA opens the automation brief card", async ({ page }) => {
     await page.goto("/services/automation");
     await page.getByRole("link", { name: "Discuss my order workflow" }).first().click();
@@ -522,8 +582,10 @@ test.describe("order review demo (roadmap §8.2)", () => {
     await expect(page.locator("#brief-form input[name=service]")).toHaveValue("automation");
   });
 
+  // Proves visitors without JavaScript still see the demo's figures, the key finding and the call to action.
   test("static fallback without JavaScript", async ({ browser }, info) => {
     desktopOnly(info.project.name);
+    // A new context, because JavaScript can only be switched off when the context is created.
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto("http://localhost:3100/services/automation");
@@ -536,6 +598,8 @@ test.describe("order review demo (roadmap §8.2)", () => {
 });
 
 test.describe("sample workflow demos", () => {
+  // Proves the BookFlow demo accepts an order once, blocks a duplicate, pauses an order with no cover,
+  // queues it once a cover is added, and resets.
   test("BookFlow blocks duplicates and pauses a missing cover", async ({ page }) => {
     await page.goto("/work/bookflow");
     const status = page.locator("section[aria-labelledby='bookflow-demo-title'] [role=status]");
@@ -553,6 +617,8 @@ test.describe("sample workflow demos", () => {
     await expect(status).toHaveText("No orders submitted yet.");
   });
 
+  // Proves the retail demo's filters change the order count and the CSV download holds exactly
+  // the filtered orders (header + 6 rows).
   test("Retail analytics filters and downloads the selected orders", async ({ page }) => {
     await page.goto("/work/retail-analytics");
     await expect(page.getByText("Orders selected", { exact: true }).locator("..")).toContainText(
@@ -571,6 +637,7 @@ test.describe("sample workflow demos", () => {
       page.getByRole("button", { name: /Download CSV/ }).click(),
     ]);
     expect(download.suggestedFilename()).toBe("aidis-sample-orders-lahore-whatsapp.csv");
+    // Read the downloaded file and split it into lines (CSV uses Windows line endings).
     const csv = readFileSync((await download.path())!, "utf8")
       .trimEnd()
       .split("\r\n");
@@ -578,6 +645,8 @@ test.describe("sample workflow demos", () => {
     expect(csv.slice(1).every((l) => l.includes(",Lahore,WhatsApp,"))).toBe(true);
   });
 
+  // Proves the ScentHunt demo explains why its top match was chosen, keeps results within the
+  // chosen price limit and says so when nothing fits.
   test("ScentHunt explains the top match and respects the price limit", async ({ page }) => {
     await page.goto("/work/scenthunt");
     const result = page.locator("section[aria-labelledby='scenthunt-demo-title'] [role=status]");
@@ -595,6 +664,8 @@ test.describe("sample workflow demos", () => {
 });
 
 test.describe("contact form", () => {
+  // Proves an empty brief shows a focused error summary and no success mark; a valid brief
+  // returns a reference and the success mark; "Send another brief" clears the form.
   test("shows an error summary, then sends and returns a reference", async ({ page }, info) => {
     test.slow(); // two server round trips; Firefox and WebKit are slower under parallel load
     // Unique address per worker keeps the shared rate limit from interfering.
@@ -643,6 +714,7 @@ test.describe("contact cards", () => {
     ["unsure", "Discuss a project"],
   ] as const;
 
+  // Proves the contact page starts with only the cards: the form and popup stay hidden until a card is chosen.
   test("the form is not shown until a card opens its popup", async ({ page }) => {
     await page.goto("/contact");
     await page.locator("form[data-ready]").waitFor({ state: "attached" });
@@ -651,6 +723,8 @@ test.describe("contact cards", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
   });
 
+  // Proves each card opens a popup with its own heading and service, the popup fits the screen,
+  // and Escape closes it and returns focus to the card.
   test("each card opens its own brief with the service chosen", async ({ page }) => {
     test.slow(); // six popups in a row
     await page.goto("/contact");
@@ -675,6 +749,8 @@ test.describe("contact cards", () => {
     }
   });
 
+  // Proves typed details survive closing the popup and choosing another service, so visitors
+  // never lose their draft.
   test("the draft is kept when the popup closes or the service changes", async ({ page }) => {
     await page.goto("/contact");
     await page.locator("form[data-ready]").waitFor({ state: "attached" });
@@ -688,12 +764,15 @@ test.describe("contact cards", () => {
     await expect(page.locator("#brief-form input[name=service]")).toHaveValue("ai");
   });
 
+  // Proves a `?service=` link (from a service page) opens that service's popup straight away.
   test("a service page link opens that service's popup", async ({ page }) => {
     await page.goto("/contact?service=analytics");
     await expect(page.getByRole("dialog", { name: "Discuss a reporting dashboard" })).toBeVisible();
     await expect(page.locator("#brief-form input[name=service]")).toHaveValue("analytics");
   });
 
+  // Proves the "Brief ready" meter reports the real share of required fields to screen readers,
+  // while its on-screen figure climbs to 100 on hover or scroll and drops back afterwards.
   test("the brief-ready meter follows the fields and climbs while the send button is hovered", async ({
     page,
   }) => {
@@ -709,8 +788,10 @@ test.describe("contact cards", () => {
     await expect(meter).toHaveAttribute("aria-valuenow", "67");
     await expect(status).toContainText(/waiting for 1 field/i);
     // The figure on screen (drawn by CSS) moves to this value in ten steps.
+    // Input: none. Output: a promise of the figure currently drawn on screen.
     const shown = () => page.locator(".brief-meter-pct").getAttribute("data-shown");
     const body = page.locator(".retro-popup-body");
+    // Input: none. Output: a promise that resolves after scrolling the popup body to its top.
     const toTop = () => body.evaluate((b) => b.scrollTo(0, 0));
     await toTop();
     await expect.poll(shown).toBe("67");
@@ -737,7 +818,9 @@ test.describe("contact cards", () => {
 test.describe("contact form without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
+  // Proves the form still sends without JavaScript through the server action (with a visible service field).
   test("submits through the server action", async ({ page }, info) => {
+    // A unique fake client IP per run keeps this test clear of the form's rate limit.
     await page.setExtraHTTPHeaders({
       "x-forwarded-for": `10.252.${info.workerIndex % 250}.${Date.now() % 250}`,
     });
@@ -755,12 +838,15 @@ test.describe("contact form without JavaScript", () => {
 
 /* Browser-tab icon (24 Dec 2026): the AIDIS mark alone on a transparent background. */
 test.describe("favicon", () => {
+  // Proves the page links the mark-only icons in every size, the SVG is a true vector with no
+  // background, and the old full-logo PNG is gone (404).
   test("serves the mark-only icons and no longer the full-logo PNG", async ({
     page,
     request,
   }, info) => {
     test.skip(info.project.name !== "desktop", "markup and files, once");
     await page.goto("/");
+    // Each icon link as "rel type sizes", in page order.
     const icons = await page
       .locator("link[rel='icon'], link[rel='apple-touch-icon']")
       .evaluateAll((ls) =>
@@ -801,11 +887,13 @@ test.describe("first screen fits", () => {
     "/work/retail-analytics",
     "/contact",
   ];
+  // Proves on every project's screen size that nothing in the first section reaches below the screen.
   test("every page's hero fits without scrolling", async ({ page }) => {
     test.setTimeout(90_000);
     const { width, height } = page.viewportSize()!;
     for (const route of firstScreens) {
       await page.goto(route);
+      // The lowest bottom edge of any visible element inside the first section.
       const m = await page.evaluate(() => {
         const s = document.querySelector("main section")!;
         let all = 0;
@@ -819,6 +907,8 @@ test.describe("first screen fits", () => {
     }
   });
 
+  // Proves the main pages' heroes fill exactly one screen, the next section starts below it, and
+  // the pixel illustration is shown.
   test("main pages have a full-screen hero with its picture", async ({ page }) => {
     const { width, height } = page.viewportSize()!;
     for (const route of ["/", "/about", "/services", "/work", "/contact"]) {
@@ -826,6 +916,7 @@ test.describe("first screen fits", () => {
       const m = await page.evaluate(() => {
         const s = document.querySelector("main section")!;
         const next = s.nextElementSibling ?? document.querySelector("main section ~ section");
+        // The illustration that is actually displayed (desktop or phone version).
         const visual = [...s.querySelectorAll(".px-canvas")].find(
           (c) => getComputedStyle(c).display !== "none",
         );
@@ -845,11 +936,12 @@ test.describe("first screen fits", () => {
 });
 
 /*
- * Pixel-art heroes (Dec 2026 hero brief): each of the four main pages types its own sentences one
+ * Pixel-art heroes (Dec 2026 hero brief): each main page (plus /contact) types its own sentences one
  * at a time, offers two actions (down this page, then the next page), and shows the illustration
  * composed for the screen (desktop from 768px, phone below).
  */
 test.describe("pixel heroes", () => {
+  // For each page: the H1 sentence, the second typed sentence and the two [name, href] actions.
   const heroes = [
     {
       path: "/",
@@ -899,6 +991,8 @@ test.describe("pixel heroes", () => {
   ] as const;
 
   for (const h of heroes) {
+    // Proves the hero keeps the first sentence in the H1, types the second sentence in the VT323
+    // face, links its two actions, and shows the right illustration with its own motion.
     test(`${h.path}: typed sentences, two actions and the illustration for this screen`, async ({
       page,
     }) => {
@@ -934,10 +1028,12 @@ test.describe("pixel heroes", () => {
     });
   }
 
+  // Proves reduced-motion visitors see the first sentence without typing and no endless animation.
   test("reduced motion: the first sentence stays still and nothing floats", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/services");
     const hero = page.locator("main section").first();
+    // Wait longer than the typewriter would need, to be sure it never starts.
     await page.waitForTimeout(4000);
     await expect(hero.locator("[data-typed]")).toHaveText("We build tools around your workflow.");
     const moving = await hero.evaluate((s) =>
@@ -955,6 +1051,7 @@ test.describe("pixel heroes", () => {
  * of the header); the second moves to the next page, and browser history goes back and forth.
  */
 test.describe("site journey", () => {
+  // For each page: [name, #target, heading id] for the scroll action and [name, path, next H1] for the next-page action.
   const journey = [
     {
       path: "/",
@@ -978,6 +1075,12 @@ test.describe("site journey", () => {
     },
   ] as const;
 
+  /**
+   * The heading sits fully on screen, below the header, near the top (no long scroll past it).
+   *
+   * Input: `page`; `selector`, a CSS selector for the heading.
+   * Output: a promise that resolves once the heading is in place (fails the test otherwise).
+   */
   /** The heading sits fully on screen, below the header, near the top (no long scroll past it). */
   async function expectHeadingClear(page: Page, selector: string) {
     const heading = page.locator(selector);
@@ -995,6 +1098,8 @@ test.describe("site journey", () => {
   }
 
   for (const step of journey) {
+    // Proves the first hero action scrolls this page without a reload, the second opens the next
+    // page in the journey, and back/forward history works between them.
     test(`${step.path}: first action scrolls this page, second opens the next`, async ({
       page,
     }) => {
@@ -1030,6 +1135,7 @@ test.describe("site journey", () => {
     });
   }
 
+  // Proves a URL with a #section (direct visit or refresh) lands with that section's heading in view.
   test("direct visits and refreshes land on the section in the address", async ({ page }) => {
     for (const { path, scroll } of journey) {
       await page.goto(`${path}${scroll[1]}`);
@@ -1047,6 +1153,7 @@ test.describe("site journey", () => {
     }
   });
 
+  // Proves the contact hero's first action scrolls to the cards without a reload and the second is an email link.
   test("contact: the first action scrolls to the brief form, the second opens email", async ({
     page,
   }) => {
@@ -1066,6 +1173,7 @@ test.describe("site journey", () => {
     );
   });
 
+  // Proves each service in the /services list jumps to its own catalogue row, which links to its full page.
   test("services: each listed service jumps to its catalogue entry", async ({ page }) => {
     await page.goto("/services");
     await page
@@ -1095,6 +1203,7 @@ test.describe("site journey", () => {
     );
   });
 
+  // Proves reduced-motion visitors get instant jumps instead of smooth scrolling, still landing correctly.
   test("reduced motion: section links jump without smooth scrolling", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/services");

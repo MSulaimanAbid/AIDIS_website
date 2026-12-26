@@ -1,9 +1,33 @@
+/**
+ * @file The "app switch" page transition between the five main pages.
+ *
+ * What it does: when a visitor moves between Home, About, Services, Work and the inquiry page,
+ * the current page shrinks into a window on a retro "AIDIS OS" desktop, the windows slide to the
+ * destination, and its window zooms back up into the new live page.
+ *
+ * Why it exists: the client chose this transition (reference video "Option 4 · App switch"); it
+ * intercepts link clicks, runs the animation and navigates behind it. DOM copying and geometry
+ * helpers live in app-switch-dom.ts.
+ */
 "use client";
 
 import "./app-switch.css";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { APP_SWITCH, appSwitchIndex, journeyPages, routeTransitionTypes } from "@/lib/journey";
+import {
+  FULL,
+  headerHeight,
+  measure,
+  mountSnapshot,
+  reducedMotion,
+  slot,
+  snapshotViewport,
+  uncover,
+  type AnimPair,
+  type Geometry,
+  type Snapshot,
+} from "./app-switch-dom";
 
 /*
  * App switch (retro edition; client reference video "Option 4 · App switch", 26 Dec 2026): moving
@@ -47,178 +71,53 @@ const EASE_SHRINK = "cubic-bezier(0.25, 0.6, 0.6, 0.9)";
 const EASE_SLIDE = "cubic-bezier(0.4, 0.15, 0.3, 1)";
 const EASE_ZOOM = "cubic-bezier(0.6, 0, 0.25, 1)";
 
-/** Unscaled heights of a window's title and status bars (px). */
-const BAR = 44;
-const STATUS = 40;
-
-type Snapshot = { host: HTMLElement; records: AnimRecord[] };
-type AnimRecord = {
-  tag: string;
-  name: string;
-  pseudo: string | null;
-  time: number;
-  /** The running original, to line the frozen copy up with it later. */
-  live: Animation;
-};
-/** A frozen copy's animation and the live one it was copied from. */
-type AnimPair = { copy: Animation; live: Animation };
+/** One running switch. */
 type Run = {
+  // Increases with every switch, so each run is a distinct object.
   id: number;
+  // Indexes into journeyPages of the page left and the page opened.
   from: number;
   to: number;
+  // Destination path, with any query and hash.
   href: string;
-  from_snapshot: Snapshot;
+  // Copy of the current page taken at the click.
+  fromSnapshot: Snapshot;
+  // Window geometry measured at the click.
   g: Geometry;
 };
-type Geometry = {
-  /** Header height: the layer starts below it. */
-  top: number;
-  w: number;
-  h: number;
-  k: number;
-  kn: number;
-  dy: number;
-  gap: number;
-  labelTop: number;
-};
-
+// Lets automated tests opt in to the switch (it is skipped in automated browsers otherwise).
 declare global {
   interface Window {
     __AIDIS_APP_SWITCH__?: boolean;
   }
 }
 
+/** The mounted AppSwitch's `begin`, or null when none is mounted (set in its effect). */
 let handOver: ((href: string) => boolean) | null = null;
 
 /**
  * For links that navigate on their own (the phone menu closes first, then navigates): plays the
  * app switch to `href` if it applies and returns true; false means "navigate as usual".
+ *
+ * Input: `href`, the destination link.
+ * Output: true if the app switch started (it navigates), false if the caller should navigate.
+ *
+ * Why: the phone menu cannot rely on the global click handler because it navigates later, once
+ * its close animation has finished.
  */
 export function startAppSwitch(href: string): boolean {
   return handOver?.(href) ?? false;
 }
 
-function headerHeight() {
-  return document.querySelector<HTMLElement>("[data-site-header]")?.offsetHeight ?? 64;
-}
-
 /**
- * Clones the part of the page between `top` and the bottom of the viewport: each top-level section
- * (and the footer) that shows there, placed exactly where it is on screen. Running CSS animations
- * are recorded so the copies can resume at the same point.
+ * The app-switch overlay and its controller, mounted once in the site layout.
+ *
+ * Input: none (no props).
+ * Output: null when idle; during a switch, the desktop overlay with one window per main page.
+ *
+ * Why: owns the click interception, the navigation and the animation timeline so a switch is
+ * seamless from the first frame to the hand-over to the live page.
  */
-function snapshotViewport(top: number): Snapshot {
-  const host = document.createElement("div");
-  host.className = "asw-snap";
-  const records: AnimRecord[] = [];
-  const tagged: Element[] = [];
-  const bottom = window.innerHeight;
-  const blocks = Array.from(
-    document.querySelectorAll<HTMLElement>("main section, body footer"),
-  ).filter((el) => !el.closest(".asw") && !el.parentElement?.closest("main section, footer"));
-  for (const el of blocks) {
-    const r = el.getBoundingClientRect();
-    if (r.bottom <= top || r.top >= bottom || r.height === 0) continue;
-    for (const a of el.getAnimations({ subtree: true })) {
-      if (!(a instanceof CSSAnimation) || !(a.effect instanceof KeyframeEffect)) continue;
-      const target = a.effect.target;
-      if (!target || a.currentTime == null) continue;
-      let tag = target.getAttribute("data-asw");
-      if (!tag) {
-        tag = String(tagged.length);
-        target.setAttribute("data-asw", tag);
-        tagged.push(target);
-      }
-      records.push({
-        tag,
-        name: a.animationName,
-        pseudo: a.effect.pseudoElement,
-        time: Number(a.currentTime),
-        live: a,
-      });
-    }
-    const copy = el.cloneNode(true) as HTMLElement;
-    copy.removeAttribute("id");
-    copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
-    Object.assign(copy.style, {
-      position: "absolute",
-      left: `${r.left}px`,
-      top: `${r.top - top}px`,
-      width: `${r.width}px`,
-      height: `${r.height}px`,
-      margin: "0",
-      boxSizing: "border-box",
-    });
-    host.appendChild(copy);
-  }
-  tagged.forEach((t) => t.removeAttribute("data-asw"));
-  return { host, records };
-}
-
-/**
- * Puts a snapshot into a window with its animations frozen exactly where the originals were: a
- * still copy costs one paint, where moving ones would repaint the window on every frame.
- */
-function mountSnapshot(slot: HTMLElement, { host, records }: Snapshot): AnimPair[] {
-  slot.replaceChildren(host);
-  const pairs: AnimPair[] = [];
-  for (const rec of records) {
-    const el = host.querySelector(`[data-asw="${rec.tag}"]`);
-    const anim = el
-      ?.getAnimations()
-      .find(
-        (a) =>
-          a instanceof CSSAnimation &&
-          a.animationName === rec.name &&
-          ((a.effect as KeyframeEffect | null)?.pseudoElement ?? null) === rec.pseudo,
-      );
-    if (!anim) continue;
-    anim.pause();
-    anim.currentTime = rec.time;
-    pairs.push({ copy: anim, live: rec.live });
-  }
-  // Animations the originals did not have yet (none expected) stay still too.
-  host.getAnimations({ subtree: true }).forEach((a) => a.playState === "running" && a.pause());
-  host.querySelectorAll("[data-asw]").forEach((n) => n.removeAttribute("data-asw"));
-  return pairs;
-}
-
-/** Shows the live page under the overlay again (it is hidden while fully covered). */
-function uncover() {
-  delete document.documentElement.dataset.appSwitchCover;
-}
-
-/** Window sizes for the current viewport (the layer under the header). */
-function measure(): Geometry {
-  const top = headerHeight();
-  const w = document.documentElement.clientWidth;
-  const h = window.innerHeight - top;
-  const phone = w < 768;
-  const menu = 28;
-  const label = phone ? 44 : 48;
-  const dock = phone ? 64 : 84;
-  const band = h - menu - label - dock;
-  const k = Math.min(phone ? 0.74 : 0.6, band / (h + BAR + STATUS));
-  const kn = k * 0.84;
-  const centre = menu + label + band / 2 + ((BAR - STATUS) * k) / 2;
-  const dy = centre - h / 2;
-  const labelTop = centre - (k * h) / 2 - BAR * k - 30;
-  return { top, w, h, k, kn, dy, gap: w * (phone ? 0.05 : 0.06), labelTop };
-}
-
-/** The transform of a window `offset` places from the focused one. */
-function slot(g: Geometry, offset: number) {
-  if (offset === 0) return `translate(0px, ${g.dy}px) scale(${g.k})`;
-  const first = (g.k * g.w) / 2 + g.gap + (g.kn * g.w) / 2;
-  const x = Math.sign(offset) * (first + (Math.abs(offset) - 1) * (g.kn * g.w + g.gap));
-  return `translate(${x}px, ${g.dy}px) scale(${g.kn})`;
-}
-const FULL = "translate(0px, 0px) scale(1)";
-
-function reducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 export function AppSwitch() {
   const router = useRouter();
   // Read through a ref: the timeline must not restart if the router object changes mid-switch.
@@ -227,15 +126,24 @@ export function AppSwitch() {
     routerRef.current = router;
   }, [router]);
   const pathname = usePathname();
+  // `run` renders the overlay; `runRef` is the same value for event handlers and async steps.
   const [run, setRun] = useState<Run | null>(null);
   const runRef = useRef<Run | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  // One window element and one content slot per journey page.
   const winRefs = useRef<(HTMLDivElement | null)[]>([]);
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
+  // Resolves true once the destination page has rendered and been copied, false to give up.
   const ready = useRef<{ promise: Promise<boolean>; resolve: (ok: boolean) => void } | null>(null);
   const counter = useRef(0);
+  // The destination copy's animations paired with the live page's, to keep them in step.
   const targetPairs = useRef<AnimPair[]>([]);
 
+  /**
+   * Ends the switch and removes the overlay.
+   * Input: none. Output: nothing.
+   * Why: one cleanup for every ending (normal, aborted, timed out).
+   */
   const finish = useCallback(() => {
     runRef.current = null;
     ready.current?.resolve(false);
@@ -246,7 +154,11 @@ export function AppSwitch() {
     setRun(null);
   }, []);
 
-  /** Stops a running switch: the overlay fades out quickly over whatever page is now showing. */
+  /**
+   * Stops a running switch: the overlay fades out quickly over whatever page is now showing.
+   * Input: none. Output: nothing.
+   * Why: used when the visitor navigates elsewhere mid-switch or the new page is too slow.
+   */
   const abort = useCallback(() => {
     const root = rootRef.current;
     if (!runRef.current || !root) return finish();
@@ -261,11 +173,21 @@ export function AppSwitch() {
       .finished.then(finish, finish);
   }, [finish]);
 
+  /**
+   * Starts a switch to `href` if it applies.
+   *
+   * Input: `href`, the destination link.
+   * Output: true if the switch started, false if the link should navigate normally.
+   *
+   * Why: checks every skip rule (running switch, reduced motion, test browser, other site,
+   * non-journey pages, same page), then snapshots the screen and renders the overlay.
+   */
   const begin = useCallback((href: string) => {
     if (runRef.current || reducedMotion()) return false;
     if (navigator.webdriver && !window.__AIDIS_APP_SWITCH__) return false;
     const url = new URL(href, window.location.href);
     if (url.origin !== window.location.origin) return false;
+    // Both pages must be journey pages (index -1 means "not one of the five").
     const from = appSwitchIndex(window.location.pathname);
     const to = appSwitchIndex(url.pathname);
     if (from < 0 || to < 0 || from === to) return false;
@@ -273,6 +195,7 @@ export function AppSwitch() {
     // Phones: bring the header back at once (it hides while scrolling down).
     const header = document.querySelector<HTMLElement>("[data-site-header]");
     if (header?.hasAttribute("data-hidden")) {
+      // Turn off the transition, show it, force a layout so the change applies now, then restore.
       header.style.transition = "none";
       header.removeAttribute("data-hidden");
       void header.offsetHeight;
@@ -283,9 +206,10 @@ export function AppSwitch() {
       from,
       to,
       href: url.pathname + url.search + url.hash,
-      from_snapshot: snapshotViewport(headerHeight()),
+      fromSnapshot: snapshotViewport(headerHeight()),
       g: measure(),
     };
+    // A promise the route-change effect resolves once the new page is copied into its window.
     let resolve!: (ok: boolean) => void;
     const promise = new Promise<boolean>((r) => (resolve = r));
     ready.current = { promise, resolve };
@@ -299,11 +223,22 @@ export function AppSwitch() {
   // `window` in the capture phase, so it decides before Next.js's own link handling.
   useEffect(() => {
     handOver = begin;
+    /**
+     * Global link click handler (capture phase).
+     *
+     * Input: `event`, the click.
+     * Output: nothing.
+     *
+     * Why: starts the switch for plain left clicks on journey links and stops Next.js from
+     * handling them; anything else is left to the browser and Next.js.
+     */
     const onClick = (event: MouseEvent) => {
+      // Middle clicks and modifier clicks (new tab, new window) keep the default behaviour.
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
         return;
       }
       const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
+      // Links that open elsewhere or download a file are not page changes.
       if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download"))
         return;
       if (link.closest("#mobile-menu")) return; // the menu hands over itself, after closing
@@ -329,6 +264,7 @@ export function AppSwitch() {
     const current = runRef.current;
     if (!current) return;
     if (pathname === journeyPages[current.to].href) {
+      // Wait two frames so the new page has laid out and painted before it is copied.
       let frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
           if (runRef.current !== current) return;
@@ -341,12 +277,14 @@ export function AppSwitch() {
             if (live.currentTime != null) copy.currentTime = Number(live.currentTime);
             copy.play();
           }
+          // Fade the copy in over the placeholder, then tell the timeline the page is ready.
           target.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, fill: "both" });
           ready.current?.resolve(true);
         });
       });
       return () => cancelAnimationFrame(frame);
     }
+    // Still on the starting page means navigation has not happened yet; anything else aborts.
     if (pathname !== journeyPages[current.from].href) abort();
   }, [pathname, abort]);
 
@@ -357,9 +295,12 @@ export function AppSwitch() {
     const root = rootRef.current!;
     const wins = winRefs.current;
     const fromSlot = slotRefs.current[run.from];
-    if (fromSlot) mountSnapshot(fromSlot, run.from_snapshot);
+    // Put the click-time copy of the current page into its window.
+    if (fromSlot) mountSnapshot(fromSlot, run.fromSnapshot);
     // Hold the page still while the switch runs (cheaper than restyling the root).
+    /** Blocks wheel and touch scrolling. Input: the event. Output: nothing. */
     const hold = (event: Event) => event.preventDefault();
+    /** Blocks scrolling keys. Input: the keydown event. Output: nothing. */
     const holdKeys = (event: KeyboardEvent) => {
       if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) {
         event.preventDefault();
@@ -376,10 +317,21 @@ export function AppSwitch() {
       transitionTypes: [APP_SWITCH, ...routeTransitionTypes(journeyPages[run.from].href, run.href)],
     });
 
+    /** True while this run is still the active one (not finished, aborted or replaced). */
     const alive = () => runRef.current === run;
     const total = SHRINK + SLIDE;
+    /** Turns a time in ms into a keyframe offset (0–1) within the shrink-and-slide. */
     const at = (ms: number) => ms / total;
+    // Every animation started here, so the cleanup can cancel them all.
     const anims: Animation[] = [];
+    /**
+     * Starts a Web Animation and records it.
+     *
+     * Input: `el`, the element (nothing happens if missing); `frames`; `options`.
+     * Output: the Animation, or null when there was no element.
+     *
+     * Why: every step uses fill "both" and must be cancellable in the cleanup.
+     */
     const play = (
       el: Element | null | undefined,
       frames: Keyframe[],
@@ -400,8 +352,10 @@ export function AppSwitch() {
     let slide: Animation | null = null; // the current page's window marks the timeline
     journeyPages.forEach((_, i) => {
       const el = wins[i];
+      // Where this window sits when the current page is centred (a) and when the destination is (b).
       const a = slot(g, i - run.from);
       const b = slot(g, i - run.to);
+      // The current page starts full size and shrinks; the others start in place. Then all slide.
       const frames: Keyframe[] =
         i === run.from
           ? [
@@ -431,6 +385,7 @@ export function AppSwitch() {
     });
 
     // Halfway through the slide the dock and window frames light the destination.
+    // An empty animation is used as a timer, so it follows the same (slowable) timeline.
     const midway = play(root, [], { duration: SHRINK + SLIDE / 2 });
     midway?.finished.then(
       () => {
@@ -459,11 +414,13 @@ export function AppSwitch() {
       () => undefined,
     );
     const target = wins[run.to];
+    // The loading bar fills in ten pixel steps.
     const bar = play(
       target?.querySelector(".asw-fill"),
       [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
       { duration: LOAD, delay: LOAD_AT, easing: "steps(10, end)" },
     );
+    // Two outlines grow from the centre window to full size, 80ms apart.
     root.querySelectorAll<HTMLElement>(".asw-zoom").forEach((rect, n) => {
       play(
         rect,
@@ -480,11 +437,13 @@ export function AppSwitch() {
       );
     });
 
+    // If the new page has not rendered in time, resolve "not ready" so the switch aborts.
     const timeout = window.setTimeout(() => {
       if (alive()) ready.current?.resolve(false);
     }, READY_TIMEOUT);
 
     (async () => {
+      // Wait for the slide, the loading bar and the destination copy; `ok` is the ready result.
       const [, , ok] = await Promise.all([
         (slide as Animation | null)?.finished.catch(() => undefined),
         bar?.finished.catch(() => undefined),
@@ -500,6 +459,7 @@ export function AppSwitch() {
       for (const { copy, live } of targetPairs.current) {
         if (live.currentTime != null) copy.currentTime = Number(live.currentTime);
       }
+      // Fade the desktop chrome and every other window while the destination grows.
       play(root.querySelector(".asw-chrome"), [{ opacity: 1 }, { opacity: 0 }], {
         duration: ZOOM * 0.6,
         easing: "ease-in",
@@ -526,6 +486,7 @@ export function AppSwitch() {
         const live = typed[i];
         if (live && el.textContent !== live.textContent) el.textContent = live.textContent;
       });
+      // Show the live page underneath and fade the overlay away.
       uncover();
       const out = root.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: FADE,
@@ -537,6 +498,7 @@ export function AppSwitch() {
       if (alive()) finish();
     })();
 
+    // Cleanup (run ends or is replaced): stop the timer, unblock scrolling, cancel animations.
     return () => {
       window.clearTimeout(timeout);
       window.removeEventListener("wheel", hold);
@@ -546,10 +508,12 @@ export function AppSwitch() {
     };
   }, [run, abort, finish]);
 
+  // Nothing is rendered between switches.
   if (!run) return null;
   const g = run.g;
 
   return (
+    // Decorative and non-interactive (aria-hidden, inert); placed under the header.
     <div
       ref={rootRef}
       className="asw"
@@ -562,14 +526,20 @@ export function AppSwitch() {
           only its chrome fades in and out. */}
       <div className="asw-desk screen-grid">
         <div className="asw-chrome">
-          <div className="asw-menu pixel">
+          <div
+            // Fake OS menu bar along the top of the desktop.
+            className="asw-menu pixel"
+          >
             <span>
               ◆ AIDIS OS<span className="asw-menu-extra"> · File · Edit · View · Special</span>
               <span className="asw-menu-file"> · File</span>
             </span>
             <span>Switch</span>
           </div>
-          <ul className="asw-icons pixel">
+          <ul
+            // Decorative desktop icons.
+            className="asw-icons pixel"
+          >
             <li>
               <span className="asw-icon asw-icon-folder" />
               <span className="asw-icon-label">Projects</span>
@@ -586,7 +556,10 @@ export function AppSwitch() {
           <p className="asw-label pixel" style={{ top: g.labelTop }}>
             Switch to…
           </p>
-          <div className="asw-dock pixel">
+          <div
+            // Dock with one item per journey page; the current page starts highlighted.
+            className="asw-dock pixel"
+          >
             {journeyPages.map((p, i) => (
               <span
                 key={p.slug}
@@ -602,10 +575,15 @@ export function AppSwitch() {
       </div>
 
       {[0, 1].map((n) => (
-        <span key={n} className="asw-zoom" />
+        <span
+          // The two zoom outlines used in the opening phase.
+          key={n}
+          className="asw-zoom"
+        />
       ))}
 
       {journeyPages.map((p, i) => {
+        // One window per journey page, laid out in a row around the current page.
         const state = i === run.from ? "focus" : "side";
         return (
           <div
@@ -618,6 +596,7 @@ export function AppSwitch() {
             data-from={i === run.from || undefined}
             style={{
               transform: slot(g, i - run.from),
+              // Current page on top, destination next, the rest behind.
               zIndex: i === run.from ? 3 : i === run.to ? 2 : 1,
             }}
           >
@@ -638,9 +617,15 @@ export function AppSwitch() {
                 }}
                 className="asw-slot"
               />
-              <span className="asw-dim" />
+              <span
+                // Dark layer that dims side windows.
+                className="asw-dim"
+              />
             </div>
-            <div className="asw-status pixel">
+            <div
+              // Status bar with the loading bar that fills on the destination.
+              className="asw-status pixel"
+            >
               <span className="asw-status-text">Ready</span>
               <span className="asw-track">
                 <span className="asw-fill" />

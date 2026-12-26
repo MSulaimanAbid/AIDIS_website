@@ -1,6 +1,17 @@
+/**
+ * @file The "you may not enter the inbox" screen for signed-in staff.
+ *
+ * What it does: shows a heading and an error alert explaining why a valid
+ * sign-in was still refused (not invited / deactivated, or no two-step
+ * verification).
+ *
+ * Why it exists: the admin pages need one consistent 403-style message that
+ * tells the person what to do next instead of a blank or generic error.
+ */
 import { Alert } from "@/components/ui/Alert";
 import type { Denied } from "@/lib/server/auth";
 
+// One title and explanation per refusal reason, so each case tells the person how to fix it.
 const copy: Record<Denied, { title: string; body: string }> = {
   forbidden: {
     title: "Access not allowed",
@@ -12,7 +23,15 @@ const copy: Record<Denied, { title: string; body: string }> = {
   },
 };
 
-/** Signed in, but kept out of the inbox (HTTP 403 semantics). */
+/**
+ * Signed in, but kept out of the inbox (HTTP 403 semantics).
+ *
+ * Input: `reason`, why access was denied ("forbidden" or "mfa-required").
+ * Output: a page heading plus an error alert with the matching explanation.
+ *
+ * Why: the person is signed in correctly, so they need to know the exact
+ * reason they were refused and how to get access.
+ */
 export function Forbidden({ reason }: { reason: Denied }) {
   const { title, body } = copy[reason];
   return (

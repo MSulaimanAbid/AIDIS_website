@@ -1,3 +1,11 @@
+/**
+ * @file The Contact page ("/contact").
+ *
+ * What it does: shows the envelope pixel hero, the service cards that each open a short brief
+ * form, what happens after a brief is sent, and the email address and location.
+ *
+ * Why it exists: it is where visitors start a project inquiry, by form or by email.
+ */
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import { ServiceBriefs } from "@/components/forms/ServiceBriefs";
@@ -12,6 +20,7 @@ import { site } from "@/lib/site";
 import { cn } from "@/lib/cn";
 import { PageTransition } from "@/components/motion/PageTransition";
 
+/** Page title, description and canonical path for search engines and share cards. */
 export const metadata: Metadata = pageMetadata({
   title: "Discuss a project",
   description:
@@ -36,8 +45,13 @@ const nextSteps = [
 ] as const;
 
 /**
- * "What happens next": pixel squares 01–03 on hairlines, the same language as the site's numbered
- * steps, under the service cards.
+ * Lists the three steps after a brief is sent.
+ *
+ * Input: `id`, the id given to the heading so the section can be labelled by it.
+ * Output: a section with the "What happens next" heading and a numbered list of steps.
+ *
+ * Why: sets expectations before the visitor writes. Shown as pixel squares 01–03 on hairlines,
+ * the same language as the site's numbered steps, under the service cards.
  */
 function NextSteps({ id }: { id: string }) {
   return (
@@ -51,7 +65,10 @@ function NextSteps({ id }: { id: string }) {
             key={step.title}
             className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 border-t border-line py-4"
           >
-            <span className="inline-flex size-9 items-center justify-center border-2 border-outline bg-lavender-fill pixel text-pixel text-lavender-ink shadow-px-sm">
+            <span
+              // Screen readers hear "Step 01"; sighted visitors see just the number.
+              className="inline-flex size-9 items-center justify-center border-2 border-outline bg-lavender-fill pixel text-pixel text-lavender-ink shadow-px-sm"
+            >
               <span className="sr-only">Step </span>
               {String(i + 1).padStart(2, "0")}
             </span>
@@ -66,7 +83,14 @@ function NextSteps({ id }: { id: string }) {
   );
 }
 
-/** Email and location, beside "What happens next". */
+/**
+ * Shows the studio's email link and location.
+ *
+ * Input: none (reads `site`).
+ * Output: a list with a mailto link and the location.
+ *
+ * Why: gives visitors who prefer email a direct route, beside "What happens next".
+ */
 function ContactDetails() {
   return (
     <ul className="flex w-full flex-col gap-1 text-body">
@@ -76,6 +100,7 @@ function ContactDetails() {
           href={`mailto:${site.email}`}
           className={cn(
             textLinkClasses(),
+            // At least 44px tall for touch; long addresses may wrap anywhere instead of overflowing.
             "inline-flex min-h-11 min-w-0 items-center [overflow-wrap:anywhere]",
           )}
         >
@@ -98,11 +123,18 @@ const contactSentences = [
   "Start small: a paid pilot on one workflow.",
 ] as const;
 
-/*
- * First screen (26 Dec 2026): the same full-screen pixel hero as Home, About, Services and Work,
- * with an open envelope in the middle, the typed sentences lower left and the two actions lower
- * right. Below it the service contact cards (each opens its own brief in a popup), then "What
- * happens next" and the contact details.
+/**
+ * Renders the Contact page.
+ *
+ * Input: none.
+ * Output: the hero, the brief cards, the next steps and the contact details inside a
+ * PageTransition.
+ *
+ * Why: Next.js renders this default export for "/contact". First screen (26 Dec 2026): the
+ * same full-screen pixel hero as Home, About, Services and Work, with an open envelope in the
+ * middle, the typed sentences lower left and the two actions lower right. Below it the service
+ * contact cards (each opens its own brief in a popup), then "What happens next" and the contact
+ * details.
  */
 export default function ContactPage() {
   return (

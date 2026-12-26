@@ -1,7 +1,18 @@
+/**
+ * @file The four-step "From first call to launch" timeline.
+ *
+ * What it does: shows Discover, Plan, Develop and Deliver as numbered pixel
+ * squares on a line that fills and lights up each time it scrolls into view.
+ *
+ * Why it exists: it explains the AIDIS process at a glance on the homepage,
+ * with a small animation that draws attention without being required to
+ * understand the content.
+ */
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
 
+/** The four process steps, in order. */
 export const processSteps = [
   { title: "Discover", text: "We learn the workflow and where it slows your team down." },
   { title: "Plan", text: "We agree on scope, data and what a good result looks like." },
@@ -15,6 +26,12 @@ export const processSteps = [
  * (globals.css .timeline, `data-lit`). From 768px the steps sit side by side on the line; on
  * phones they stack, centred. The `data-lit` attribute is set by this component only, so React
  * and the observer never disagree about it.
+ *
+ * Input: optional `className` for the list.
+ * Output: an ordered list of the four steps with the connecting line.
+ *
+ * Why: the scroll-triggered lighting makes the sequence feel like progress,
+ * while reduced-motion users simply see the finished state.
  */
 export function ProcessTimeline({ className }: { className?: string }) {
   const ref = useRef<HTMLOListElement>(null);
@@ -22,6 +39,7 @@ export function ProcessTimeline({ className }: { className?: string }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // With reduced motion (or no observer support) show the lit state straight away.
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced || !("IntersectionObserver" in window)) {
       el.setAttribute("data-lit", "");
@@ -53,12 +71,16 @@ export function ProcessTimeline({ className }: { className?: string }) {
         aria-hidden="true"
         className="absolute top-7 right-[12.5%] left-[12.5%] hidden h-1 -translate-y-1/2 bg-line-strong md:block"
       >
-        <span className="timeline-fill absolute inset-0 bg-lavender-fill" />
+        <span
+          // The lavender fill that grows along the line when the timeline is lit.
+          className="timeline-fill absolute inset-0 bg-lavender-fill"
+        />
       </span>
       {processSteps.map((step, i) => (
         <li
           key={step.title}
           className="timeline-step relative flex flex-col items-center gap-3 text-center"
+          // --i lets the CSS delay each step's light-up by its position.
           style={{ "--i": i } as CSSProperties}
         >
           <span
@@ -67,12 +89,16 @@ export function ProcessTimeline({ className }: { className?: string }) {
           >
             {String(i + 1).padStart(2, "0")}
           </span>
-          <h3 className="mt-2 pixel text-pixel-lg text-ink">
+          <h3
+            // The visible numbers are aria-hidden, so the sr-only prefix inside announces the step number.
+            className="mt-2 pixel text-pixel-lg text-ink"
+          >
             <span className="sr-only">Step {i + 1}: </span>
             {step.title}
           </h3>
           <p className="max-w-[16rem] text-small text-muted">{step.text}</p>
           <span
+            // Decorative "Step 01" tag; already announced by the heading.
             aria-hidden="true"
             className="border-2 border-outline bg-cream px-2 py-0.5 pixel text-[0.625rem] leading-4 text-cream-ink"
           >

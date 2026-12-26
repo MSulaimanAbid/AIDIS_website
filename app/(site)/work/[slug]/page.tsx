@@ -1,3 +1,12 @@
+/**
+ * @file One project page ("/work/[slug]").
+ *
+ * What it does: looks up the published project from the URL, builds its metadata, and renders
+ * the first screen, the live prototype (if there is one), how it works and a closing panel.
+ *
+ * Why it exists: each published project needs its own page; one template fills them all from
+ * content/projects.
+ */
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import { notFound } from "next/navigation";
@@ -25,10 +34,28 @@ import { PageTransition } from "@/components/motion/PageTransition";
  */
 export const instant = false;
 
+/**
+ * Lists every published project slug for prerendering.
+ *
+ * Input: none.
+ * Output: an array of `{ slug }` objects, one per published project.
+ *
+ * Why: Next.js builds a static page for each slug at build time, so these pages load instantly.
+ */
 export function generateStaticParams() {
   return publishedProjects.map((p) => ({ slug: p.slug }));
 }
 
+/**
+ * Builds the page metadata for one project.
+ *
+ * Input: `params`, a Promise holding the route's `slug`.
+ * Output: a Promise of the Metadata (title, description, canonical path), or `{}` for an
+ * unknown slug.
+ *
+ * Why: each project page needs its own title and description in search results and share
+ * cards; an unknown slug gets nothing because the page itself returns a 404.
+ */
 export async function generateMetadata({ params }: PageProps<"/work/[slug]">): Promise<Metadata> {
   const project = getPublishedProject((await params).slug);
   if (!project) return {};
@@ -39,6 +66,10 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
   });
 }
 
+/**
+ * The live prototype for each demo id, as a function that renders it.
+ * Typing it as a Record over every demo id makes TypeScript flag a demo with no component.
+ */
 const demos: Record<NonNullable<PublishedProject["demo"]>, () => ReactNode> = {
   bookflow: () => <BookFlowDemo />,
   "retail-analytics": () => <RetailAnalyticsDemo />,
@@ -46,9 +77,16 @@ const demos: Record<NonNullable<PublishedProject["demo"]>, () => ReactNode> = {
 };
 
 /**
- * Project page (retro redesign): the first screen with the interface preview, then the live demo
- * (up to 1024px wide), then how it works (problem and solution windows, limitations, what it is
- * built with, the related service), then the closing panel.
+ * Renders one project page.
+ *
+ * Input: `params`, a Promise holding the route's `slug`.
+ * Output: a Promise of the project page inside a PageTransition; an unknown slug shows the 404
+ * page instead.
+ *
+ * Why: one template for every published project. Project page (retro redesign): the first
+ * screen with the interface preview, then the live demo (up to 1024px wide), then how it works
+ * (problem and solution windows, limitations, what it is built with, the related service), then
+ * the closing panel.
  */
 export default async function ProjectPage({ params }: PageProps<"/work/[slug]">) {
   const project = getPublishedProject((await params).slug);
@@ -67,6 +105,7 @@ export default async function ProjectPage({ params }: PageProps<"/work/[slug]">)
       term: "Built with",
       detail: "TypeScript and React. The prototype runs in your browser on fictional sample data.",
     },
+    // Add the related service row only when the project names a known service.
     ...(service
       ? [
           {

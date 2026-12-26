@@ -1,4 +1,12 @@
 /**
+ * @file Company facts and site-wide navigation.
+ *
+ * Why it exists: one source for the studio's name, tagline, contact email and
+ * the header/footer links, so pages never hard-code them. Approved company
+ * facts only (source: AIDIS Company Profile).
+ */
+
+/**
  * Approved company facts (source: AIDIS Company Profile). Do not add facts here that are not in an
  * approved document.
  */
@@ -16,6 +24,7 @@ export const site = {
   tools: ["Python", "FastAPI", "Flask", "SQL", "Docker", "Next.js", "Power BI"],
 } as const;
 
+/** One navigation link. */
 export type NavItem = { href: string; label: string };
 
 /**

@@ -1,5 +1,8 @@
-/*
- * ScentHunt (company profile): explicit, explainable rules rank eight fictional blends.
+/**
+ * @file Logic and data for the ScentHunt demo (company profile): explicit,
+ * explainable rules rank eight fictional blends.
+ *
+ * Why it exists: keeps the ranking rules pure and unit-tested, separate from the UI.
  *
  * Scoring:   scent family matches → +3   ·   occasion matches → +2
  * Budget:    blends above the price limit are ranked after every blend within it and can never be
@@ -15,6 +18,7 @@ export const priceLimits = [3000, 5000, 8000] as const;
 export type Family = (typeof families)[number];
 export type Occasion = (typeof occasions)[number];
 
+/** One fictional fragrance blend (price in PKR). */
 export type Blend = {
   name: string;
   family: Family;
@@ -82,8 +86,10 @@ export const sampleBlends: readonly Blend[] = [
   },
 ];
 
+/** What the visitor chose. */
 export type Preferences = { family: Family; occasion: Occasion; maxPrice: number };
 
+/** A blend with its score and the reasons behind it. */
 export type RankedBlend = {
   blend: Blend;
   score: number;
@@ -92,6 +98,14 @@ export type RankedBlend = {
   reasons: string[];
 };
 
+/**
+ * Scores and sorts blends by the rules in the file docstring.
+ *
+ * Input: `blends`; `prefs`, the visitor's choices.
+ * Output: every blend with score, budget flag and reasons, best first.
+ *
+ * Why: transparent rules so the demo can explain exactly why a blend ranks where it does.
+ */
 export function rankBlends(blends: readonly Blend[], prefs: Preferences): RankedBlend[] {
   return blends
     .map((blend) => {
@@ -114,6 +128,7 @@ export function rankBlends(blends: readonly Blend[], prefs: Preferences): Ranked
       return { blend, score, withinBudget, reasons };
     })
     .sort(
+      // Within budget first, then higher score, then cheaper, then name A–Z.
       (a, b) =>
         Number(b.withinBudget) - Number(a.withinBudget) ||
         b.score - a.score ||
@@ -122,6 +137,14 @@ export function rankBlends(blends: readonly Blend[], prefs: Preferences): Ranked
     );
 }
 
+/**
+ * Picks the recommended blend.
+ *
+ * Input: `ranked`, the output of rankBlends.
+ * Output: the first blend if it is within budget and scores above zero, otherwise null.
+ *
+ * Why: the demo should say "no match" rather than recommend something that fits nothing.
+ */
 export function topMatch(ranked: readonly RankedBlend[]): RankedBlend | null {
   const first = ranked[0];
   return first && first.withinBudget && first.score > 0 ? first : null;

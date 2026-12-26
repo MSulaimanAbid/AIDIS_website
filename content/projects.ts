@@ -1,3 +1,14 @@
+/**
+ * @file The project library shown on the Work pages and homepage.
+ *
+ * What it does: lists every project record, validates them with the content
+ * schema when the module loads, and exports filtered lists, a lookup, a URL
+ * helper and the status labels visitors see.
+ *
+ * Why it exists: one checked source of project content; a bad record (unknown
+ * service, repeated slug, missing field) fails the build instead of reaching
+ * the site.
+ */
 import { z } from "@/lib/zod";
 import { assertUniqueSlugs, projectSchema, type Project, type ProjectStatus } from "./schema";
 import { isServiceSlug } from "./services";
@@ -9,6 +20,7 @@ import { isServiceSlug } from "./services";
  * - Job Skill Gap Analyzer, SENTINEL and AIOps Monitoring & Incident Intelligence are named in the
  *   implementation roadmap without approved details, so they are listed by name and status only.
  */
+// Raw records; `kind: "named"` entries carry only slug, title and status.
 const records: Array<z.input<typeof projectSchema>> = [
   {
     kind: "published",
@@ -94,21 +106,39 @@ const records: Array<z.input<typeof projectSchema>> = [
   },
 ];
 
+// Validate (and fill defaults for) every record at load time.
 export const projects: readonly Project[] = records.map((r) => projectSchema.parse(r));
 assertUniqueSlugs(projects, "project");
+// Each published project must point at a service that really exists.
 for (const p of projects) {
   if (p.kind === "published" && !isServiceSlug(p.relatedService)) {
     throw new Error(`Project ${p.slug} references unknown service ${p.relatedService}`);
   }
 }
 
+/** Projects with a full write-up (and a detail page). */
 export const publishedProjects = projects.filter((p) => p.kind === "published");
+/** Published projects marked for the homepage preview. */
 export const featuredProjects = publishedProjects.filter((p) => p.featured);
 
+/**
+ * Finds a published project by slug.
+ *
+ * Input: `slug`, e.g. "bookflow".
+ * Output: the project, or undefined if there is no published project with that slug.
+ *
+ * Why: the /work/[slug] page uses it to render a project or show "not found".
+ */
 export function getPublishedProject(slug: string) {
   return publishedProjects.find((p) => p.slug === slug);
 }
 
+/**
+ * Builds a project's page URL.
+ *
+ * Input: `slug`. Output: e.g. "/work/bookflow".
+ * Why: keeps the route shape in one place.
+ */
 export const projectHref = (slug: string) => `/work/${slug}`;
 
 /** Status wording shown to visitors (roadmap §8.3 labels for SENTINEL and AIOps). */

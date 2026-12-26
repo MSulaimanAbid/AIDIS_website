@@ -1,11 +1,21 @@
+/**
+ * @file Small status tags (e.g. "Prototype", "In research", inbox stages).
+ *
+ * What it does: renders a short text tag in one of five tones, with an icon
+ * for the semantic tones.
+ *
+ * Why it exists: statuses appear on project cards and in the admin inbox;
+ * one component keeps them consistent and never relies on colour alone.
+ */
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "./Icon";
 
+/** The available tag colours. */
 export type StatusTone = "neutral" | "brand" | "success" | "warning" | "danger";
 
 /*
- * Quiet tags: 4px corners, DM Mono meta, sentence case. Neutral is a hairline outline, brand a
+ * Quiet tags: 4px corners, Space Mono meta, sentence case. Neutral is a hairline outline, brand a
  * raised fill; the semantic tones use their toned foreground on their own dark background and
  * always carry an icon, so colour is never the only signal (roadmap §2).
  */
@@ -17,7 +27,14 @@ const tones: Record<StatusTone, { classes: string; icon?: IconName }> = {
   danger: { classes: "border-danger-fg/20 bg-danger-bg text-danger-fg", icon: "error" },
 };
 
-/** Small status tag. The text is always present; colour is never the only signal. */
+/**
+ * Small status tag. The text is always present; colour is never the only signal.
+ *
+ * Input: `children` (the status text), optional `tone` (default "neutral") and `className`.
+ * Output: an inline `<span>` tag, with an icon for success, warning and danger.
+ *
+ * Why: readable for colour-blind visitors because the meaning is in the text and icon.
+ */
 export function StatusLabel({
   tone = "neutral",
   children,

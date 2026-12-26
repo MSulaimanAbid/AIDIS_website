@@ -1,3 +1,13 @@
+/**
+ * @file The Services overview page ("/services").
+ *
+ * What it does: shows the pixel hero, a numbered index of the five services, a catalogue row
+ * for each service with its preview and details, the paid-pilot process and a closing call to
+ * action.
+ *
+ * Why it exists: it lets visitors compare all services in one place and go on to a service page,
+ * a prototype or the contact page.
+ */
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import { CtaPanel } from "@/components/blocks/CtaPanel";
@@ -17,6 +27,7 @@ import { PageTransition } from "@/components/motion/PageTransition";
 import { cn } from "@/lib/cn";
 import { primaryAction } from "@/lib/site";
 
+/** Page title, description and canonical path for search engines and share cards. */
 export const metadata: Metadata = pageMetadata({
   title: "Services",
   description:
@@ -27,11 +38,17 @@ export const metadata: Metadata = pageMetadata({
 /** Heading spacing to the content: 32px on phones, 40px from 768px, 48px from 1024px. */
 const afterHeading = "mt-8 md:mt-10 lg:mt-12";
 
+/** One entry of the services list, taken from its type so it always matches the content. */
 type Service = (typeof services)[number];
 
 /**
- * The prototype to try for a service: Automation's order review lives on its own service page;
- * the others link to their project's live demo. Web Development has none.
+ * Finds the prototype a visitor can try for a service.
+ *
+ * Input: `s`, one service.
+ * Output: `{ label, href }` for the prototype link, or null when there is none.
+ *
+ * Why: Automation's order review lives on its own service page; the others link to their
+ * project's live demo. Web Development has none.
  */
 function prototypeFor(s: Service): { label: string; href: string } | null {
   if (s.demo === "order-review") {
@@ -41,7 +58,14 @@ function prototypeFor(s: Service): { label: string; href: string } | null {
   return project ? { label: project.title, href: `${projectHref(project.slug)}#demo` } : null;
 }
 
-/** "Try ScentHunt": the prototype for a service, or a note that there is none yet. */
+/**
+ * The "Try ..." link for a service.
+ *
+ * Input: `s`, one service.
+ * Output: a link such as "Try ScentHunt", or a "No prototype yet" note.
+ *
+ * Why: points visitors to a working prototype when one exists.
+ */
 function TryIt({ s }: { s: Service }) {
   const prototype = prototypeFor(s);
   if (!prototype) return <p className="pixel text-pixel text-faint">No prototype yet</p>;
@@ -53,9 +77,15 @@ function TryIt({ s }: { s: Service }) {
 }
 
 /**
- * The five services as a numbered list (the About page's principle list design), right under the
- * first screen: "Explore services" lands here, and each row jumps to that service's entry in the
- * catalogue below (`#service-<slug>`; same page, no transition). The whole row is the link.
+ * The numbered index of the five services.
+ *
+ * Input: none (reads `services`).
+ * Output: a Section with one numbered row per service, each linking down to its catalogue entry.
+ *
+ * Why: the five services as a numbered list (the About page's principle list design), right
+ * under the first screen: "Explore services" lands here, and each row jumps to that service's
+ * entry in the catalogue below (`#service-<slug>`; same page, no transition). The whole row is
+ * the link.
  */
 function ServiceIndex() {
   return (
@@ -71,6 +101,8 @@ function ServiceIndex() {
           <li key={s.slug} className="group relative border-t border-line">
             <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-4 py-6 md:py-8">
               <span
+                // Row number shown as two digits: 01 to 05.
+
                 aria-hidden="true"
                 className="inline-flex size-9 items-center justify-center border-2 border-outline bg-lavender-fill pixel text-pixel text-lavender-ink shadow-px-sm"
               >
@@ -79,6 +111,8 @@ function ServiceIndex() {
               <div>
                 <h3 className="text-h3 text-ink">
                   <a
+                    // The link's ::after covers the whole row, so the row is clickable and shows the focus outline.
+
                     href={`#service-${s.slug}`}
                     className="transition-colors duration-150 group-hover:text-lavender after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-lavender"
                   >
@@ -97,11 +131,17 @@ function ServiceIndex() {
 }
 
 /**
- * The service catalogue: one wide row per service, the preview (the service page's fictional-data
- * illustration in a retro window) on one side and the description on the other, alternating:
- * first service text left and image right, the second the other way round, and so on. Rows are
- * joined by pixel rules so the five read as one catalogue. From 768px the two sides sit next to
- * each other (wider text column from 1024px); on phones the image comes first, then the text.
+ * The service catalogue.
+ *
+ * Input: none (reads `services`).
+ * Output: a Section with one wide row per service: preview, summary, problems, what we build
+ * and links.
+ *
+ * Why: one wide row per service, the preview (the service page's fictional-data illustration in
+ * a retro window) on one side and the description on the other, alternating: first service text
+ * left and image right, the second the other way round, and so on. Rows are joined by pixel
+ * rules so the five read as one catalogue. From 768px the two sides sit next to each other
+ * (wider text column from 1024px); on phones the image comes first, then the text.
  */
 function ServiceCatalog() {
   return (
@@ -209,7 +249,12 @@ function ServiceCatalog() {
                     </ul>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2">
-                    <ButtonLink href={serviceHref(s.slug)} variant="cream" arrow>
+                    <ButtonLink
+                      // Screen readers hear which service the link is for.
+                      href={serviceHref(s.slug)}
+                      variant="cream"
+                      arrow
+                    >
                       Learn more<span className="sr-only"> about {s.title}</span>
                     </ButtonLink>
                     <TryIt s={s} />
@@ -220,7 +265,10 @@ function ServiceCatalog() {
           );
         })}
       </ol>
-      <CardTouchMotion selector=".preview-hover" />
+      <CardTouchMotion
+        // On touch screens, animates each preview as it scrolls into view (no hover there).
+        selector=".preview-hover"
+      />
     </Section>
   );
 }
@@ -233,6 +281,15 @@ const servicesSentences = [
   "We create software that works for your team.",
 ] as const;
 
+/**
+ * Renders the Services overview page.
+ *
+ * Input: none.
+ * Output: the hero, service index, catalogue, pilot process and closing panel inside a
+ * PageTransition.
+ *
+ * Why: Next.js renders this default export for "/services".
+ */
 export default function ServicesPage() {
   return (
     <PageTransition>

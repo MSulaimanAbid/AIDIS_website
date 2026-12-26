@@ -1,3 +1,13 @@
+/**
+ * @file The interactive retail analytics demo.
+ *
+ * What it does: filters 72 fictional orders by city and channel, shows headline figures, a
+ * bar chart of delivered sales vs returns per city, a full table, and downloads the selection
+ * as CSV.
+ *
+ * Why it exists: it shows the kind of reporting AIDIS builds using fictional data. The maths
+ * lives in lib/demos/retail; this file is only the UI. Runs fully in the browser.
+ */
 "use client";
 
 import { useMemo, useState } from "react";
@@ -26,30 +36,50 @@ import { DemoFrame, rowInset, rowsBleed, selectClasses } from "./DemoFrame";
 /** Table cells: the first and last line up with the frame's content edge. */
 const cell = "px-2 py-2 first:pl-5 last:pr-5 sm:px-3 md:first:pl-6 md:last:pr-6";
 
+/** The two chart series: legend label and bar colour class for each. */
 const SERIES = {
   delivered: { label: "Delivered sales", bar: "bg-ink/50" },
   returned: { label: "Returned value", bar: "bg-ink/25" },
 } as const;
 
+/**
+ * Renders the retail analytics demo.
+ *
+ * Input: none (uses the built-in sample orders).
+ * Output: a DemoFrame with filters, a CSV button, figures, a bar chart and an order table.
+ *
+ * Why: lets visitors explore a small dashboard and see that every figure traces back to orders.
+ */
 export function RetailAnalyticsDemo() {
   const [filter, setFilter] = useState<RetailFilter>({ city: "all", channel: "all" });
+  // Orders matching the current filters; everything below is derived from this.
   const selection = useMemo(() => filterOrders(sampleRetailOrders, filter), [filter]);
   const summary = summarize(selection);
   const byCity = summarizeByCity(selection);
+  // Largest value across both series, so all bars share one scale; at least 1 to avoid
+  // dividing by zero when nothing is selected.
   const max = Math.max(1, ...byCity.map((r) => Math.max(r.deliveredSales, r.returnedValue)));
+  // The city with the highest delivered sales (ignoring cities with none) gets the highlight.
   const leading = byCity.reduce<(typeof byCity)[number] | undefined>(
     (best, r) =>
       r.deliveredSales > 0 && (!best || r.deliveredSales > best.deliveredSales) ? r : best,
     undefined,
   );
 
+  /**
+   * Downloads the selected orders as a CSV file. Input: none. Output: none.
+   * Why: builds the file in the browser so no data is sent anywhere; the file name records the
+   * filters used.
+   */
   const download = () => {
     const blob = new Blob([toCsv(selection)], { type: "text/csv;charset=utf-8" });
+    // A temporary object URL plus a hidden link click triggers the browser's download.
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = `aidis-sample-orders-${filter.city}-${filter.channel}.csv`.toLowerCase();
     a.click();
+    // Free the memory held by the object URL.
     URL.revokeObjectURL(url);
   };
 
@@ -115,7 +145,7 @@ export function RetailAnalyticsDemo() {
         {`${summary.orderCount} orders selected. Delivered sales ${formatPKR(summary.deliveredSales)}; returns ${formatPKR(summary.returnedValue)}.`}
       </p>
 
-      {/* Figures on hairlines, DM Mono values. */}
+      {/* Figures on hairlines, Space Mono values. */}
       <dl className="mt-8 grid grid-cols-2 gap-x-4 sm:gap-x-6 lg:grid-cols-4">
         {[
           ["Orders selected", formatNumber(summary.orderCount)],
@@ -181,6 +211,8 @@ export function RetailAnalyticsDemo() {
                               "block h-full rounded-r-tag",
                               key === "delivered" && lead ? "bg-lavender" : SERIES[key].bar,
                             )}
+                            // Width as a share of the largest value; a non-zero value keeps at
+                            // least 2px so it never looks like zero.
                             style={{
                               width: `${(value / max) * 100}%`,
                               minWidth: value ? 2 : 0,
@@ -248,7 +280,15 @@ export function RetailAnalyticsDemo() {
   );
 }
 
-/** Decorative chevron for the native selects (their own arrow is hidden by appearance-none). */
+/**
+ * Decorative chevron for the native selects.
+ *
+ * Input: none.
+ * Output: an aria-hidden SVG arrow placed over the right side of the select.
+ *
+ * Why: the selects' own arrow is hidden by appearance-none, so this draws a matching one; it
+ * ignores pointer events so clicks still reach the select.
+ */
 function SelectChevron() {
   return (
     <svg

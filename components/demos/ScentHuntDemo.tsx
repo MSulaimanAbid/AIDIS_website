@@ -1,3 +1,12 @@
+/**
+ * @file The interactive ScentHunt blend finder demo.
+ *
+ * What it does: the visitor picks a scent family, occasion and price limit; eight fictional
+ * blends are scored by explicit rules, the top match is explained, and the full ranking shown.
+ *
+ * Why it exists: it shows a transparent, rule-based recommender using fictional data. The
+ * scoring lives in lib/demos/scenthunt; this file is only the UI. Runs fully in the browser.
+ */
 "use client";
 
 import { useMemo, useState } from "react";
@@ -16,6 +25,16 @@ import {
 import { formatPKR } from "@/lib/format";
 import { choiceClasses, DemoFrame, rowInset, rowsBleed } from "./DemoFrame";
 
+/**
+ * A group of radio choices styled as buttons.
+ *
+ * Input: `legend` (group label), `name` (radio group name), `options`, the selected `value`,
+ * `onChange` (called with the picked option) and optional `format` (option to label text).
+ * Output: a <fieldset> of labelled, visually hidden radio inputs.
+ *
+ * Why: real radios keep keyboard and screen reader behaviour, while the labels look like the
+ * demo's choice buttons. The label shows the focus ring when its hidden radio is focused.
+ */
 function ChoiceGroup<T extends string | number>({
   legend,
   name,
@@ -60,15 +79,26 @@ function ChoiceGroup<T extends string | number>({
   );
 }
 
+/**
+ * Renders the ScentHunt blend finder demo.
+ *
+ * Input: none (uses the built-in sample blends).
+ * Output: a DemoFrame with three choice groups, the top match with reasons, and the ranking.
+ *
+ * Why: lets visitors see how a recommendation is reached and why, rather than a black box.
+ */
 export function ScentHuntDemo() {
+  // Starting choices, so a result is shown before the visitor picks anything.
   const [family, setFamily] = useState<Family>("Woody");
   const [occasion, setOccasion] = useState<Occasion>("Office");
   const [maxPrice, setMaxPrice] = useState<number>(5000);
 
+  // Re-rank only when a choice changes.
   const ranked = useMemo(
     () => rankBlends(sampleBlends, { family, occasion, maxPrice }),
     [family, occasion, maxPrice],
   );
+  // The best blend within budget, or nothing if none fits.
   const top = topMatch(ranked);
 
   return (

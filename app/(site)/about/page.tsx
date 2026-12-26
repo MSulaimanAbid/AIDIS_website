@@ -1,3 +1,12 @@
+/**
+ * @file The About page ("/about").
+ *
+ * What it does: shows a pixel-art hero with typed sentences, then the five services, who AIDIS
+ * helps, its working approach, the technology it uses and a closing call to action.
+ *
+ * Why it exists: it explains who AIDIS is and how it works, using only approved company-profile
+ * facts.
+ */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/metadata";
@@ -17,6 +26,7 @@ import { serviceHref, services } from "@/content/services";
 import { primaryAction, site } from "@/lib/site";
 import { PageTransition } from "@/components/motion/PageTransition";
 
+/** Page title, description and canonical path for search engines and share cards. */
 export const metadata: Metadata = pageMetadata({
   title: "About AIDIS",
   description: site.summary,
@@ -50,8 +60,14 @@ const principles = [
 ] as const;
 
 /**
- * What AIDIS does: the five approved services, each with its company-profile summary and the
- * things we build for it (the service pages' "What we build" items), as equal cream cards in one
+ * Shows what AIDIS does as a row of service cards.
+ *
+ * Input: none (reads `services` from content/services).
+ * Output: a CardRail with one card per service: icon, title link, summary, the "What we build"
+ * items and a "Learn more" cue.
+ *
+ * Why: lists the five approved services, each with its company-profile summary and the things
+ * we build for it (the service pages' "What we build" items), as equal cream cards in one
  * horizontal row that scrolls and snaps (CardRail).
  */
 function Capabilities() {
@@ -69,7 +85,11 @@ function Capabilities() {
                 <Icon name={serviceIcons[s.slug]} className="size-5" />
               </span>
               <h3 className="mt-5 text-h3 text-ink">
-                <Link href={serviceHref(s.slug)} className={stretchedLinkClasses}>
+                <Link
+                  // The stretched link makes the whole card clickable.
+                  href={serviceHref(s.slug)}
+                  className={stretchedLinkClasses}
+                >
                   {s.title}
                 </Link>
               </h3>
@@ -107,10 +127,18 @@ const audiences = [
   },
 ] as const;
 
-// Team details are intentionally omitted until the founder approves them (roadmap Phase 0).
-// Structure (refined 24 Dec 2026): the type-led "AIDIS", the summary and the studio card · what
-// AIDIS does (the five services in a scrolling row) · who we help · our approach · technology · a
-// closing panel. The studio-facts list and the process timeline (kept on the homepage) were removed.
+/**
+ * Renders the About page.
+ *
+ * Input: none.
+ * Output: the hero and the About sections inside a PageTransition.
+ *
+ * Why: Next.js renders this default export for "/about". Team details are intentionally
+ * omitted until the founder approves them (roadmap Phase 0). Structure (refined 24 Dec 2026):
+ * the type-led "AIDIS", the summary and the studio card · what AIDIS does (the five services in
+ * a scrolling row) · who we help · our approach · technology · a closing panel. The studio-facts
+ * list and the process timeline (kept on the homepage) were removed.
+ */
 export default function AboutPage() {
   return (
     <PageTransition>
@@ -165,6 +193,8 @@ export default function AboutPage() {
                 className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 border-t border-line py-6 md:py-8"
               >
                 <span
+                  // Step number shown as two digits: 01, 02, 03.
+
                   aria-hidden="true"
                   className="inline-flex size-9 items-center justify-center border-2 border-outline bg-lavender-fill pixel text-pixel text-lavender-ink shadow-px-sm"
                 >

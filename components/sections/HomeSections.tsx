@@ -1,3 +1,12 @@
+/**
+ * @file The homepage's sections below the hero (plus the paid-pilot steps reused on Services).
+ *
+ * What it does: exports one component per homepage band (services, featured
+ * projects, process, about, contact) and the `PilotProcess` section.
+ *
+ * Why it exists: the homepage only previews AIDIS and links to the full pages,
+ * so these short sections are kept together and the page file stays small.
+ */
 import Image from "next/image";
 import Link from "next/link";
 import { serviceIcons } from "@/components/blocks/service-icons";
@@ -30,7 +39,15 @@ import { ProcessTimeline } from "./ProcessTimeline";
 /** Heading spacing to the content: 32px on phones, 40px from 768px, 48px from 1024px. */
 const afterHeading = "mt-8 md:mt-10 lg:mt-12";
 
-/** What we do: the five services as small cream windows, five across from 1280px. */
+/**
+ * What we do: the five services as small cream windows, five across from 1280px.
+ *
+ * Input: none (reads `services` from content).
+ * Output: the "#services" section with one linked card per service.
+ *
+ * Why: gives a quick overview of every service and a path to each service page;
+ * the hero's "Explore AIDIS" button scrolls here.
+ */
 export function ServicesSection() {
   return (
     <Section id="services" tone="deep" labelledBy="services-title" className="section-anchor">
@@ -55,6 +72,7 @@ export function ServicesSection() {
         )}
       >
         {services.map((s, i) => (
+          // The fifth card spans both columns on the two-column layout so no gap is left.
           <li key={s.slug} className={cn(i === 4 && "sm:max-xl:col-span-2 lg:max-xl:col-span-1")}>
             <article className="window card-interactive relative flex h-full flex-col on-cream">
               <CardBar />
@@ -66,7 +84,11 @@ export function ServicesSection() {
                   <Icon name={serviceIcons[s.slug]} className="size-5" />
                 </span>
                 <h3 className="mt-4 text-h3 text-ink">
-                  <Link href={serviceHref(s.slug)} className={stretchedLinkClasses}>
+                  <Link
+                    // Stretched link: the whole card is clickable through this one link.
+                    href={serviceHref(s.slug)}
+                    className={stretchedLinkClasses}
+                  >
                     {s.title}
                   </Link>
                 </h3>
@@ -85,8 +107,15 @@ export function ServicesSection() {
  * Featured projects: the three interactive prototypes as dark project windows, each opening
  * its own page, and a line pointing to the full library on /work (which also lists the projects
  * still in research).
+ *
+ * Input: none (reads `publishedProjects` and `projects` from content).
+ * Output: the "#work" section with the prototype cards and a library link.
+ *
+ * Why: shows real, openable work on the homepage while being clear that the
+ * remaining projects are still in research.
  */
 export function FeaturedPrototypes() {
+  // Name-only projects (not yet openable) are counted for the "N more in research" line.
   const named = projects.filter((p) => p.kind === "named").length;
   return (
     <Section id="work" tone="night" labelledBy="work-title" className="scroll-mt-16">
@@ -109,8 +138,10 @@ export function FeaturedPrototypes() {
         className={cn(afterHeading, "grid gap-6 md:grid-cols-2 lg:grid-cols-3")}
       >
         {publishedProjects.map((p, i) => {
+          // The illustration component for this project, if one exists.
           const Visual = projectVisuals[p.slug];
           return (
+            // The third card spans the full width on the two-column tablet layout.
             <li key={p.slug} className={cn(i === 2 && "md:max-lg:col-span-2")}>
               <ProjectCard
                 featured
@@ -151,7 +182,15 @@ export const pilotSteps = [
   },
 ] as const;
 
-/** Services page: how a paid pilot works, as numbered pixel steps. */
+/**
+ * Services page: how a paid pilot works, as numbered pixel steps.
+ *
+ * Input: optional `headingId` (default "pilot-title") for the section heading.
+ * Output: the "#how-we-work" section with the three pilot steps.
+ *
+ * Why: explains the low-risk way to start working with AIDIS; the id is
+ * configurable so the section can be reused without duplicate ids.
+ */
 export function PilotProcess({ headingId = "pilot-title" }: { headingId?: string }) {
   return (
     <Section labelledBy={headingId} id="how-we-work" tone="deep" className="scroll-mt-16">
@@ -174,7 +213,14 @@ export function PilotProcess({ headingId = "pilot-title" }: { headingId?: string
   );
 }
 
-/** How we work: "From first call to launch", the four-step timeline. */
+/**
+ * How we work: "From first call to launch", the four-step timeline.
+ *
+ * Input: none.
+ * Output: the homepage "#how-we-work" section with `ProcessTimeline`.
+ *
+ * Why: shows visitors what working with AIDIS looks like from start to finish.
+ */
 export function ProcessSection() {
   return (
     <Section id="how-we-work" tone="deep" labelledBy="process-title" className="scroll-mt-16">
@@ -188,6 +234,11 @@ export function ProcessSection() {
  * About AIDIS: the approved summary and a short pointer to the About page, beside a small
  * cream window with the supplied logo and the official tagline. The studio card, approach,
  * capabilities and tools are on /about.
+ *
+ * Input: none (reads `site` details).
+ * Output: a section with the summary, an About link and the logo window.
+ *
+ * Why: a brief introduction on the homepage that leads to the full About page.
  */
 export function AboutStrip() {
   return (
@@ -211,7 +262,14 @@ export function AboutStrip() {
         >
           <span className="relative block size-16 shrink-0 border-2 border-outline bg-deep p-2">
             <span className="relative block size-full">
-              <Image src={mark} alt="" fill sizes="48px" className="object-contain" />
+              <Image
+                // Empty alt: the logo is decorative because the studio name follows as text.
+                src={mark}
+                alt=""
+                fill
+                sizes="48px"
+                className="object-contain"
+              />
             </span>
           </span>
           <span className="flex min-w-0 flex-col gap-1">
@@ -227,6 +285,11 @@ export function AboutStrip() {
 /**
  * Contact: "Let's build something useful." A short invitation in a cream window that leads
  * to the Contact page, where the inquiry form lives.
+ *
+ * Input: none (reads `primaryAction`).
+ * Output: the "#contact" section with the primary contact button and a services link.
+ *
+ * Why: ends the homepage with a clear next step without embedding the full form.
  */
 export function ContactSection() {
   return (

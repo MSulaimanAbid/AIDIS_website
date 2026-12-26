@@ -1,17 +1,29 @@
+/**
+ * @file Illustrations for the three prototypes (BookFlow, ScentHunt, retail analytics), plus
+ * small helpers used to build and scale them.
+ *
+ * What it does: each picture is drawn from the prototype's own fictional sample data, so the
+ * picture always matches what the demo shows. Flat: rows on hairlines, neutral steps of the
+ * text colour, one lavender highlight (the marker bar or the leading bar), Space Mono figures.
+ *
+ * Why it exists: project cards need a picture of each prototype without screenshots that go
+ * stale. Decorative: hidden from assistive technology, because the text beside it describes
+ * the project.
+ */
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { sampleBookOrders } from "@/lib/demos/bookflow";
 import { sampleRetailOrders, summarizeByCity } from "@/lib/demos/retail";
 import { rankBlends, sampleBlends } from "@/lib/demos/scenthunt";
 
-/*
- * Illustrations for the three prototypes. Each is drawn from the prototype's own fictional sample
- * data, so the picture always matches what the demo shows. Flat: rows on hairlines, neutral steps
- * of the text colour, one lavender highlight (the marker bar or the leading bar), DM Mono figures.
- * Decorative: hidden from assistive technology, because the text beside it describes the project.
+/**
+ * The illustration's own box: it takes the fill of the frame around it.
+ *
+ * Input: `children` (the drawing) and optional `className`.
+ * Output: an aria-hidden container query box.
+ *
+ * Why: every illustration shares the same padding, hiding and container queries.
  */
-
-/** The illustration's own box: it takes the fill of the frame around it. */
 export function Canvas({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
@@ -26,7 +38,12 @@ export function Canvas({ children, className }: { children: ReactNode; className
   );
 }
 
-/** A quiet tag inside an illustration: neutral for settled states, warning for open ones. */
+/**
+ * A quiet tag inside an illustration: neutral for settled states, warning for open ones.
+ *
+ * Input: `tone` ("ok" neutral, "warn" warning, "brand" stronger fill) and `children` (text).
+ * Output: a small bordered <span>.
+ */
 export function Chip({ tone, children }: { tone: "ok" | "warn" | "brand"; children: ReactNode }) {
   return (
     <span
@@ -42,7 +59,13 @@ export function Chip({ tone, children }: { tone: "ok" | "warn" | "brand"; childr
   );
 }
 
-/** A row on a hairline. `marked` adds the marker bar for the one row that needs attention. */
+/**
+ * A row on a hairline.
+ *
+ * Input: `marked` (adds the marker bar for the one row that needs attention), `muted` (fainter
+ * text), `index` (position, for the hover stagger) and `children`.
+ * Output: a flex row <div> with a bottom border.
+ */
 function Row({
   marked = false,
   muted = false,
@@ -57,6 +80,7 @@ function Row({
 }) {
   return (
     <div
+      // `data-card-row` and `--i` let globals.css animate rows one after another on hover.
       data-card-row
       style={{ "--i": index } as CSSProperties}
       className={cn(
@@ -70,8 +94,13 @@ function Row({
   );
 }
 
-/** BookFlow: an order accepted, its repeat blocked, and an order paused for a missing cover. */
+/**
+ * BookFlow: an order accepted, its repeat blocked, and an order paused for a missing cover.
+ *
+ * Input: none. Output: a Canvas with three rows.
+ */
 export function BookFlowVisual() {
+  // The first sample order, and the first one with no cover (falling back to the second).
   const [first, missingCover] = [
     sampleBookOrders[0],
     sampleBookOrders.find((o) => !o.hasCover) ?? sampleBookOrders[1],
@@ -106,8 +135,13 @@ export function BookFlowVisual() {
   );
 }
 
-/** ScentHunt: chosen preferences and the top three blends with their rule scores. */
+/**
+ * ScentHunt: chosen preferences and the top three blends with their rule scores.
+ *
+ * Input: none. Output: a Canvas with preference chips and three scored rows with bars.
+ */
 export function ScentHuntVisual() {
+  // Fixed example preferences; the "Under PKR 8,000" chip below must match maxPrice.
   const prefs = { family: "Woody", occasion: "Evening", maxPrice: 8000 } as const;
   const top = rankBlends(sampleBlends, prefs).slice(0, 3);
   const max = 5; // family (+3) + occasion (+2)
@@ -159,12 +193,17 @@ export function ScentHuntVisual() {
  * Retail analytics: delivered and returned orders for each city in the 72-order sample. Columns
  * from a 19rem-wide canvas, where every city name fits under its bars; narrower (phones up to
  * about 400px), one row per city with the name beside two horizontal bars, so no name is cut off.
+ *
+ * Input: none. Output: a Canvas with a legend and both bar layouts (CSS shows one).
  */
 export function RetailVisual() {
   const rows = summarizeByCity(sampleRetailOrders);
+  // Bars are scaled to the city with the most delivered orders, which also gets the highlight.
   const max = Math.max(...rows.map((r) => r.deliveredCount));
   const leading = rows.find((r) => r.deliveredCount === max);
+  /** A count as a percentage of `max`, for bar widths and heights. */
   const pct = (n: number) => `${(n / max) * 100}%`;
+  /** Delivered bar colour: lavender for the leading city, neutral for the rest. */
   const deliveredTone = (r: (typeof rows)[number]) => (r === leading ? "bg-lavender" : "bg-ink/45");
   return (
     <Canvas className="gap-4">
@@ -226,13 +265,18 @@ export function RetailVisual() {
   );
 }
 
+/** The illustration for each project slug that has a prototype; others use ResearchVisual. */
 export const projectVisuals: Record<string, () => ReactNode> = {
   bookflow: BookFlowVisual,
   scenthunt: ScentHuntVisual,
   "retail-analytics": RetailVisual,
 };
 
-/** Placeholder art for projects whose details are not yet published: a document being drafted. */
+/**
+ * Placeholder art for projects whose details are not yet published: a document being drafted.
+ *
+ * Input: none. Output: a Canvas with a dashed box of grey text lines.
+ */
 export function ResearchVisual() {
   return (
     <Canvas className="items-center">
@@ -246,7 +290,15 @@ export function ResearchVisual() {
   );
 }
 
-/** Renders a picture at a smaller scale inside a fixed box, so nothing is cropped. */
+/**
+ * Renders a picture at a smaller scale inside a fixed box, so nothing is cropped.
+ *
+ * Input: `scale` (e.g. 0.6 for 60%) and `children` (the picture).
+ * Output: an absolutely positioned, CSS-scaled wrapper.
+ *
+ * Why: the picture is laid out at full size (100% / scale) then shrunk, so it looks the same
+ * as the large version, just smaller.
+ */
 export function Scaled({ scale, children }: { scale: number; children: ReactNode }) {
   const size = `${100 / scale}%`;
   return (
@@ -259,7 +311,11 @@ export function Scaled({ scale, children }: { scale: number; children: ReactNode
   );
 }
 
-/** The three prototype pictures as one collage (kept for older callers; flat tiles). */
+/**
+ * The three prototype pictures as one collage (kept for older callers; flat tiles).
+ *
+ * Input: none. Output: an aria-hidden two-column grid: BookFlow wide on top, the other two below.
+ */
 export function WorkCollage() {
   const tile = "relative overflow-hidden rounded-card border border-line bg-surface";
   return (

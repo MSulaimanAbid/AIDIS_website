@@ -1,3 +1,9 @@
+/**
+ * @file Vitest configuration for the integration tests (tests/integration).
+ *
+ * Why it exists: these tests need a real PostgreSQL database and must run one
+ * file at a time, so they get their own config separate from the unit tests.
+ */
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
@@ -9,6 +15,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./", import.meta.url)),
+      // Stub `server-only` so server modules load outside React Server Components.
       "server-only": fileURLToPath(new URL("./tests/support/empty.ts", import.meta.url)),
     },
   },
@@ -16,7 +23,9 @@ export default defineConfig({
     environment: "node",
     include: ["tests/integration/**/*.test.ts"],
     globalSetup: ["tests/integration/global-setup.ts"],
+    // Files share one database, so run them one after another.
     fileParallelism: false,
+    // Database round-trips are slower than unit tests.
     testTimeout: 20_000,
   },
 });

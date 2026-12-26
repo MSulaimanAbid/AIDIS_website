@@ -1,3 +1,12 @@
+/**
+ * @file Next.js configuration: security headers, Content-Security-Policy,
+ * PostHog proxy rewrites and build options.
+ *
+ * Why it exists: sets the site-wide security headers (stricter for the private
+ * admin and API routes), proxies analytics through this origin, and turns on
+ * the Next.js features the site relies on (Cache Components, Tailwind via
+ * Turbopack).
+ */
 import type { NextConfig } from "next";
 import { clerkFrontendApiHost } from "./lib/clerk-config";
 
@@ -15,6 +24,14 @@ const isHttps = (process.env.APP_ORIGIN ?? "").startsWith("https://");
  * Prerendering (used here) cannot provide. Scripts are limited to this origin; 'unsafe-inline' is
  * required for Next's inline bootstrap scripts. Everything else is locked down.
  */
+/**
+ * Builds a Content-Security-Policy header value.
+ *
+ * Input: `extra`, optional extra sources per directive (script, connect, img, frame, worker).
+ * Output: the policy string, directives separated by "; ".
+ *
+ * Why: public and admin pages share one base policy; the admin adds Clerk's hosts.
+ */
 function contentSecurityPolicy(
   extra: {
     script?: string[];
@@ -24,14 +41,17 @@ function contentSecurityPolicy(
     worker?: string[];
   } = {},
 ) {
+  // Joins a directive with any extra sources.
   const list = (base: string, more: string[] = []) => [base, ...more].join(" ");
   return [
+    // 'unsafe-eval' only in development, where React needs it for debugging features.
     "default-src 'self'",
     list(`script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`, extra.script),
     "style-src 'self' 'unsafe-inline'",
     list("img-src 'self' data: blob:", extra.img),
     "font-src 'self'",
     list("connect-src 'self'", extra.connect),
+    // frame-src and worker-src are added only when a caller needs them.
     ...(extra.frame ? [list("frame-src 'self'", extra.frame)] : []),
     ...(extra.worker ? [list("worker-src 'self'", extra.worker)] : []),
     "object-src 'none'",
@@ -51,6 +71,7 @@ const csp = contentSecurityPolicy();
  * Turnstile). Nothing else.
  */
 const clerkHost = clerkFrontendApiHost(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+// Without a Clerk key (e.g. local dev sign-in) the admin uses the public policy.
 const adminCsp = clerkHost
   ? contentSecurityPolicy({
       script: [
@@ -74,6 +95,7 @@ const posthogHost = (process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://us.i.posth
   /\/$/,
   "",
 );
+// e.g. https://us.i.posthog.com → https://us-assets.i.posthog.com
 const posthogAssetsHost = posthogHost.replace(/^https:\/\/([a-z]+)\.i\./, "https://$1-assets.i.");
 
 const nextConfig: NextConfig = {
@@ -81,6 +103,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // PostHog is reached through this origin (/ingest), so the CSP stays 'self' (lib/analytics.ts).
   skipTrailingSlashRedirect: true,
+  /**
+   * Proxies /ingest/* to PostHog.
+   *
+   * Input: none. Output: the rewrite rules (static assets first, then the API).
+   * Why: the browser only talks to this origin, so the CSP does not need PostHog's hosts.
+   */
   async rewrites() {
     return [
       {
@@ -91,6 +119,7 @@ const nextConfig: NextConfig = {
     ];
   },
   partialPrefetching: true,
+  // Run CSS files through Tailwind's Turbopack loader.
   turbopack: {
     rules: {
       "*.css": {
@@ -99,6 +128,13 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  /**
+   * Response headers per route.
+   *
+   * Input: none. Output: header rules for all pages, the admin area and the API.
+   * Why: every page gets the security headers; admin and API responses are
+   * also never cached or indexed, and the admin gets the Clerk-aware CSP.
+   */
   async headers() {
     const security = [
       { key: "Content-Security-Policy", value: csp },
@@ -107,6 +143,7 @@ const nextConfig: NextConfig = {
       { key: "X-Frame-Options", value: "DENY" },
       { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+      // HSTS only on a real HTTPS production site; noindex everywhere else.
       ...(isProduction && isHttps
         ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
         : []),

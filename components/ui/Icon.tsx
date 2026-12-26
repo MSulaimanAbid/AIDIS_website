@@ -1,5 +1,14 @@
+/**
+ * @file The site's single set of line icons.
+ *
+ * What it does: stores each icon as one SVG path and renders it by name.
+ *
+ * Why it exists: one consistent icon style (2px square-capped strokes) with
+ * no icon library to download; `IconName` makes unknown names a type error.
+ */
 import type { SVGProps } from "react";
 
+// Each icon's SVG path on a 24x24 grid, keyed by name.
 const paths = {
   "arrow-right": "M5 12h14M13 6l6 6-6 6",
   menu: "M4 7h16M4 12h16M4 17h16",
@@ -33,12 +42,18 @@ const paths = {
     "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
 } as const;
 
+/** Any icon name defined above. */
 export type IconName = keyof typeof paths;
 
 /**
  * Decorative stroke icon: one set, a 2px square-capped stroke (pixel feel), 18px by default, in the
  * colour of its text role.
  * Always paired with visible text, so hidden from assistive tech.
+ *
+ * Input: `name` (which icon), optional `className` and other SVG props.
+ * Output: an aria-hidden `<svg>` drawing the icon in `currentColor`.
+ *
+ * Why: icons support the text; they never carry meaning on their own.
  */
 export function Icon({
   name,
@@ -56,6 +71,7 @@ export function Icon({
       strokeLinecap="square"
       strokeLinejoin="miter"
       aria-hidden="true"
+      // Stops old IE/Edge from putting the SVG in the Tab order.
       focusable="false"
       className={sized ? className : `size-4.5 ${className}`.trim()}
       {...rest}

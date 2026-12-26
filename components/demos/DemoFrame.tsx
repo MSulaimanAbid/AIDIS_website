@@ -1,10 +1,24 @@
+/**
+ * @file The shared window shell and class helpers for every interactive demo.
+ *
+ * What it does: exports DemoFrame (the retro window with title, "Sample data" note and footer)
+ * plus class strings for choices, selects and full-width row lists used inside demos.
+ *
+ * Why it exists: all demos look and behave the same, and the "sample data / nothing leaves
+ * your browser" notes are always shown, without each demo repeating that markup.
+ */
 import type { ReactNode, Ref } from "react";
 import { WindowBar } from "@/components/ui/Window";
 import { cn } from "@/lib/cn";
 
 /**
- * A filter or choice inside a demo (a toggle button or a radio label). 44px tall, 10px corners;
- * the selected one steps up to the overlay fill with a stronger hairline and primary text.
+ * Classes for a filter or choice inside a demo (a toggle button or a radio label).
+ *
+ * Input: `selected`, whether this choice is the active one.
+ * Output: a class string.
+ *
+ * Why: 44px tall, 10px corners; the selected one steps up to the overlay fill with a stronger
+ * hairline and primary text, so every demo's choices look the same.
  */
 export const choiceClasses = (selected: boolean) =>
   cn(
@@ -27,8 +41,15 @@ export const selectClasses =
   "block min-h-11 w-full appearance-none rounded-control border border-control bg-raised pr-10 pl-4 text-label text-ink transition-colors duration-150 hover:bg-overlay";
 
 /**
- * Shared shell for every interactive demo: a dark retro window with a title bar. The header row carries the title and the "Sample data" note in DM Mono, which stays visible in every
- * state (roadmap §5.3); the footer states that nothing leaves the browser.
+ * Shared shell for every interactive demo: a dark retro window with a title bar.
+ *
+ * Input: `demo` (slug, used for data-demo and the window label), `titleId` and `title` (the
+ * heading), optional `headingLevel` (h2 or h3) and `headingRef` (makes the heading focusable),
+ * `description`, `children` (the demo body), optional `footer` and `className`.
+ * Output: a labelled <section> with header, body and footer.
+ *
+ * Why: the header row carries the title and the "Sample data" note in Space Mono, which stays
+ * visible in every state (roadmap §5.3); the footer states that nothing leaves the browser.
  */
 export function DemoFrame({
   demo,
@@ -64,6 +85,7 @@ export function DemoFrame({
           <H
             id={titleId}
             ref={headingRef}
+            // Only focusable by script, and only when a caller wants to move focus here.
             tabIndex={headingRef ? -1 : undefined}
             className="text-h3 text-ink focus:outline-none"
           >

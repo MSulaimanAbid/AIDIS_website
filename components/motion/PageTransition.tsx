@@ -1,3 +1,9 @@
+/**
+ * @file The page-to-page fade transition, built on React's ViewTransition.
+ *
+ * Why it exists: it is the single place that defines how ordinary page changes animate, and it
+ * steps aside when the app-switch transition is used instead.
+ */
 import { ViewTransition, type ReactNode } from "react";
 import { APP_SWITCH } from "@/lib/journey";
 
@@ -13,9 +19,16 @@ import { APP_SWITCH } from "@/lib/journey";
  * `describeRouteTransition(types)` reads back, e.g. { from: "Home", to: "About", href: "/about" }.
  * Moves between the five main pages play the app switch instead (components/motion/AppSwitch.tsx,
  * tagged `app-switch`): it draws its own motion over the page, so this fade stands aside for them.
+ *
+ * Input: `children`, the page content.
+ * Output: the children inside a ViewTransition wrapper.
+ *
+ * Why: gives navigations a short, consistent animation without each page setting it up.
  */
 export function PageTransition({ children }: { children: ReactNode }) {
   return (
+    // Per transition type: "none" for app-switch moves, the fade classes for everything else.
+    // default="none" means updates that are not enter or exit do not animate.
     <ViewTransition
       enter={{ [APP_SWITCH]: "none", default: "page-enter" }}
       exit={{ [APP_SWITCH]: "none", default: "page-exit" }}

@@ -1,3 +1,12 @@
+/**
+ * @file The shared full-screen pixel-art hero used by Home, About, Services and Work.
+ *
+ * What it does: lays out the page's pixel illustration, floating backdrop
+ * pixels, a typed sentence (the page's h1), a footnote and two journey buttons.
+ *
+ * Why it exists: the four main pages share one hero design; each page only
+ * passes its own art, sentences and actions.
+ */
 import type { ReactNode } from "react";
 import { Stage } from "@/components/layout/Stage";
 import { HoverTilt } from "@/components/motion/HoverTilt";
@@ -31,6 +40,14 @@ const pixels: readonly [number, number, number, "cream" | "lavender" | "rule", n
   [48, 64, 4, "lavender", 3.3],
 ];
 
+/**
+ * The small drifting pixels behind the hero art.
+ *
+ * Input: none (uses the `pixels` table above).
+ * Output: an aria-hidden layer of absolutely placed squares.
+ *
+ * Why: adds gentle motion and depth to the backdrop; purely decorative.
+ */
 function FloatingPixels() {
   return (
     <div aria-hidden="true" className="hero-pixels">
@@ -38,6 +55,7 @@ function FloatingPixels() {
         <span
           key={`${left}-${top}`}
           data-tone={tone}
+          // Position, size and a per-pixel delay so they do not all drift in step.
           style={{
             left: `${left}%`,
             top: `${top}%`,
@@ -57,6 +75,13 @@ function FloatingPixels() {
  * page's h1) and a quiet footnote on the left, and the two actions on the right. Phones keep the
  * same order with the illustration drawn for the phone screen and the actions side by side under
  * the sentence. Each illustration ships a desktop and a phone composition (components/visuals/pixel).
+ *
+ * Input: `page` (this route), `labelledBy` (h1 id), `tone`, `eyebrow`, `sentences`,
+ * `footnote`, `primary` and `secondary` actions, and `art` (the illustration).
+ * Output: a full-screen `<Stage>` section labelled by the h1.
+ *
+ * Why: one implementation of the hero's layout, accessibility (real h1 behind the
+ * typewriter) and motion for all main pages.
  */
 export function PixelHero({
   page,
@@ -88,6 +113,7 @@ export function PixelHero({
   return (
     <Stage
       labelledBy={labelledBy}
+      // Stage only knows "deep"; "night" uses Stage's default surface plus the screen grid below.
       tone={tone === "deep" ? "deep" : undefined}
       fullScreen
       className={cn("overflow-hidden", tone === "night" && "screen-grid")}
@@ -107,7 +133,10 @@ export function PixelHero({
             <Typewriter sentences={sentences} className="w-full" />
             <p className="pixel text-pixel text-faint">{footnote}</p>
           </div>
-          <div className="pixel-hero-actions animate-rise [animation-delay:200ms]">
+          <div
+            // `from` tells each button which page it starts on, for the page-to-page transition.
+            className="pixel-hero-actions animate-rise [animation-delay:200ms]"
+          >
             <JourneyButton from={page} href={primary.href} magnetic={primary.magnetic}>
               {primary.label}
             </JourneyButton>

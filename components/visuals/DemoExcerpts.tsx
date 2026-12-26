@@ -1,3 +1,13 @@
+/**
+ * @file Static result "excerpts" of the three prototypes, shown on service pages.
+ *
+ * What it does: runs each demo's own logic on its sample data and renders the result as a
+ * small read-only window (ScentHunt top match, BookFlow intake log, retail table by city),
+ * each linking to the full demo.
+ *
+ * Why it exists: service pages get a real-looking example with no client JavaScript, and the
+ * figures always match the live demo because they come from the same code and data.
+ */
 import type { ReactNode } from "react";
 import { TextLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
@@ -26,10 +36,19 @@ import { WindowBar } from "@/components/ui/Window";
 /*
  * Each service page's moment: the result state of its prototype, computed at build time from the
  * demo's own fictional sample data (lib/demos/*), so every name and figure is one the live demo
- * shows. Server components, no client JavaScript. Flat surface card, DM Mono for IDs and figures,
+ * shows. Server components, no client JavaScript. Flat surface card, Space Mono for IDs and figures,
  * the marker bar on the row that needs attention, then "Open the full demo".
  */
 
+/**
+ * The shared window around each excerpt.
+ *
+ * Input: `title` (caption), `meta` (short summary line), `project` (project slug) and
+ * `children` (the excerpt body).
+ * Output: a <figure> window with a title bar, header, body and an "Open the full demo" link.
+ *
+ * Why: keeps the three excerpts looking the same and always labelled as fictional data.
+ */
 function Excerpt({
   title,
   meta,
@@ -70,11 +89,19 @@ const scentPrefs: Preferences = {
   maxPrice: priceLimits[1],
 };
 
-/** ScentHunt: the top match with the rules that ranked it first, then the next two blends. */
+/**
+ * ScentHunt: the top match with the rules that ranked it first, then the next two blends.
+ *
+ * Input: none.
+ * Output: an Excerpt window, or null if no blend matches (cannot happen with the sample data).
+ *
+ * Why: shows the AI service's "explained recommendation" result without running the demo.
+ */
 export function ScentHuntExcerpt() {
   const ranked = rankBlends(sampleBlends, scentPrefs);
   const top = topMatch(ranked);
   if (!top) return null;
+  // Second and third place (so each row's rank number is its index + 2).
   const next = ranked.slice(1, 3);
 
   return (
@@ -121,6 +148,7 @@ export function ScentHuntExcerpt() {
   );
 }
 
+/** Short label for each BookFlow log outcome, shown at the right of each row. */
 const outcomeLabel: Record<IntakeLog["kind"], string> = {
   accepted: "Queued",
   paused: "Cover missing",
@@ -128,8 +156,16 @@ const outcomeLabel: Record<IntakeLog["kind"], string> = {
   resumed: "Cover added",
 };
 
-/** describeLog's sentence without the leading order reference (the row already shows it). */
+/**
+ * describeLog's sentence without the leading order reference (the row already shows it).
+ *
+ * Input: `entry`, one intake log entry.
+ * Output: the sentence with the reference removed and its first letter capitalised.
+ *
+ * Why: avoids showing the order reference twice in the same row.
+ */
 function logSentence(entry: IntakeLog) {
+  // Drop the reference and the character after it.
   const text = describeLog(entry).slice(entry.ref.length + 1);
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -137,8 +173,14 @@ function logSentence(entry: IntakeLog) {
 /**
  * BookFlow: the three sample orders submitted, then the first one again. The repeat is blocked and
  * the order without a cover is paused: those two rows need a person and carry the marker bar.
+ *
+ * Input: none.
+ * Output: an Excerpt window listing each log entry with its outcome.
+ *
+ * Why: shows the software service's duplicate blocking and pause result without the demo.
  */
 export function BookFlowExcerpt() {
+  // Feed every sample order, then the first again, through the real intake logic.
   const state = [...sampleBookOrders, sampleBookOrders[0]].reduce(submitOrder, emptyIntake);
   const queued = state.entries.filter((e) => e.state === "queued-for-printing").length;
   const paused = state.entries.length - queued;
@@ -182,11 +224,17 @@ export function BookFlowExcerpt() {
 /**
  * Retail analytics: delivered sales and returns for each city in the 72-order sample. The city
  * with the highest returned value carries the marker bar (one highlighted row).
+ *
+ * Input: none.
+ * Output: an Excerpt window with a city table and a line naming the highest returns.
+ *
+ * Why: shows the analytics service's result without the demo.
  */
 export function RetailExcerpt() {
   const rows = summarizeByCity(sampleRetailOrders);
+  // The city with the highest returned value.
   const flagged = rows.reduce((a, b) => (b.returnedValue > a.returnedValue ? b : a));
-  // 20px at the card's edges, 12px between columns. The return rate shows from a 320px-wide card.
+  // 20px at the card's edges, 12px between columns. The return rate column shows from a 384px-wide card (@sm).
   const cell = "px-3 py-3 text-right font-mono";
   const head = "px-3 py-3 align-bottom font-normal";
 
@@ -247,7 +295,10 @@ export function RetailExcerpt() {
   );
 }
 
-/** The example for each service that has a static prototype excerpt. */
+/**
+ * The example for each service that has a static prototype excerpt.
+ * Service pages look up their slug here; services without an entry show no excerpt.
+ */
 export const serviceExcerpts: Partial<Record<ServiceSlug, () => ReactNode>> = {
   ai: ScentHuntExcerpt,
   software: BookFlowExcerpt,

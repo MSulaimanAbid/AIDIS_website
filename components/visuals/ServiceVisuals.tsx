@@ -1,3 +1,14 @@
+/**
+ * @file Page-header illustrations for the five services.
+ *
+ * What it does: drawn flat: neutral surface steps and hairlines, figures and IDs in Space Mono,
+ * no glow or gradient. Three reuse the matching prototype's picture; Automation is drawn from
+ * the order-review sample data; Web Development is a fictional order status screen. Also a
+ * fictional store screen (WebStoreVisual).
+ *
+ * Why it exists: every service page needs a header picture tied to real demo data where one
+ * exists. All decorative and hidden from assistive technology.
+ */
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { exceptionsFirst, reconcile, sampleOrders, samplePayments } from "@/lib/demos/order-review";
@@ -6,13 +17,14 @@ import { formatPKR } from "@/lib/format";
 import type { ServiceSlug } from "@/content/services";
 import { BookFlowVisual, Canvas, Chip, RetailVisual, ScentHuntVisual } from "./ProjectVisuals";
 
-/*
- * Page-header illustrations for the five services, drawn flat: neutral surface steps and hairlines,
- * figures and IDs in DM Mono, no glow or gradient. Three reuse the matching prototype's picture;
- * Automation is drawn from the order-review sample data; Web Development is a fictional order
- * status screen. All decorative and hidden from assistive technology.
+/**
+ * The tag for one reviewed order.
+ *
+ * Input: `r`, a reconciled order row.
+ * Output: a Chip, neutral for "Matched", warning (with the amount where relevant) otherwise.
+ *
+ * Why: maps each match status to the same wording the order review demo uses.
  */
-
 export function reviewChip(r: ReviewRow) {
   switch (r.status) {
     case "matched":
@@ -31,9 +43,12 @@ export function reviewChip(r: ReviewRow) {
 /**
  * Automation: orders compared with courier payments, exceptions listed first. Rows on hairlines
  * like the prototype pictures; the first exception carries the marker bar, matched orders sit back.
+ *
+ * Input: none. Output: a Canvas with a summary line and the first four rows.
  */
 export function AutomationVisual() {
   const { rows, summary } = reconcile(sampleOrders, samplePayments);
+  // Exceptions first, then matched; only four rows fit the picture.
   const shown = exceptionsFirst(rows).slice(0, 4);
   return (
     <Canvas>
@@ -68,13 +83,17 @@ export function AutomationVisual() {
   );
 }
 
+/** The order tracking steps shown on the fictional phone screen. */
 const trackingSteps = ["Placed", "Packed", "On its way", "Delivered"] as const;
 
 /**
  * Web Development: a phone showing a fictional order-status page. Done steps are neutral; the
  * current step is the one lavender highlight.
+ *
+ * Input: none. Output: a Canvas with a phone frame, the steps and a "Track order" button shape.
  */
 export function WebVisual() {
+  // Index of the current step ("On its way"); earlier steps are done, later ones are pending.
   const current = 2;
   return (
     <Canvas className="items-center">
@@ -120,9 +139,14 @@ export function WebVisual() {
   );
 }
 
+/** Fictional product names for the store picture. */
 const storeItems = ["Cotton kurta", "Leather sandals", "Clay mug set", "Wool shawl"] as const;
 
-/** Web Development example: a fictional online store on a computer screen, flat and neutral. */
+/**
+ * Web Development example: a fictional online store on a computer screen, flat and neutral.
+ *
+ * Input: none. Output: an aria-hidden store header and a grid of four product tiles.
+ */
 export function WebStoreVisual() {
   return (
     <div aria-hidden="true" className="bg-surface p-5 text-ink md:p-6">
@@ -155,6 +179,7 @@ export function WebStoreVisual() {
   );
 }
 
+/** The header illustration for each service slug; every service has one. */
 export const serviceVisuals: Record<ServiceSlug, () => ReactNode> = {
   ai: ScentHuntVisual,
   software: BookFlowVisual,

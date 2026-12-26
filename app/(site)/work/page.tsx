@@ -1,3 +1,12 @@
+/**
+ * @file The Work overview page ("/work").
+ *
+ * What it does: shows the pixel hero, the project library of published prototypes, cards for
+ * the projects still in progress and a closing call to action.
+ *
+ * Why it exists: it is where visitors browse AIDIS's sample workflows and research projects,
+ * each with a clear status label.
+ */
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import { CtaPanel } from "@/components/blocks/CtaPanel";
@@ -11,6 +20,7 @@ import { Section, SectionHeading } from "@/components/ui/Section";
 import { projects, projectStatusLabel } from "@/content/projects";
 import { PageTransition } from "@/components/motion/PageTransition";
 
+/** Page title, description and canonical path for search engines and share cards. */
 export const metadata: Metadata = pageMetadata({
   title: "Work",
   description:
@@ -19,8 +29,14 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /**
- * The three projects listed without approved details: small cream library cards with their icon,
- * name and status, and a plain note instead of invented screens.
+ * Cards for the projects that are named but not yet published. The "Details to be published"
+ * note is skipped when the status label already says the same thing.
+ *
+ * Input: none (reads `projects`).
+ * Output: a list of small cards, one per "named" project.
+ *
+ * Why: the three projects listed without approved details: small cream library cards with their
+ * icon, name and status, and a plain note instead of invented screens.
  */
 function InProgressCards() {
   const named = projects.filter((p) => p.kind === "named");
@@ -53,6 +69,15 @@ const workSentences = [
   "We turn concepts into useful products.",
 ] as const;
 
+/**
+ * Renders the Work overview page.
+ *
+ * Input: none.
+ * Output: the hero, project library, in-progress cards and closing panel inside a
+ * PageTransition.
+ *
+ * Why: Next.js renders this default export for "/work".
+ */
 export default function WorkPage() {
   return (
     <PageTransition>
@@ -75,7 +100,10 @@ export default function WorkPage() {
         className="section-anchor"
         reveal={false}
       >
-        <div data-reveal="">
+        <div
+          // The scroll reveal is applied to the heading only, not to the library below.
+          data-reveal=""
+        >
           <SectionHeading
             id="library-title"
             eyebrow="Project library"

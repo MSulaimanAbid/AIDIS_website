@@ -1,9 +1,16 @@
 /*
+ * @file components/intro/intro.css
+ *
+ * Why: styles for the site's opening screen, kept next to the component that uses them.
+ *
  * Opening animation (IntroOverlay.tsx), second concept video. Shown only while <html> has `intro`
  * (set by the head script in intro-boot.ts). The loading bar is pure CSS, so it fills from the
  * first paint even before the page's scripts have started; the logo's flight to the header needs
- * the script. If the script never runs, the overlay hides itself after 6s.
+ * the script. The bar fills to 90% on its own, then waits for IntroOverlay.tsx to report that the
+ * page is ready (fonts, header and hero images, scripts) and finishes to 100% from there.
+ * If the script never runs, the overlay hides itself after 7s.
  */
+/* Hidden by default; shown full-screen while `intro` is set or while the logo flies and fades. */
 .intro-overlay {
   display: none;
 }
@@ -18,16 +25,18 @@ html.intro .intro-overlay,
   overflow: hidden;
   color: var(--color-cream);
 }
+/* No page scrolling under the intro. */
 html.intro {
   overflow: hidden;
 }
+/* Failsafe: after 7s the overlay hides itself even if the script never removed `intro`. */
 html.intro .intro-overlay {
-  animation: intro-failsafe 1ms 6s forwards;
+  animation: intro-failsafe 1ms 7s forwards;
 }
 /* The header logo waits under the overlay until the flying logo lands on it. */
 html.intro [data-intro-target] {
   opacity: 0;
-  animation: intro-failsafe-target 1ms 6s forwards;
+  animation: intro-failsafe-target 1ms 7s forwards;
 }
 @keyframes intro-failsafe {
   to {
@@ -48,6 +57,7 @@ html.intro [data-intro-target] {
   background-color: var(--color-night);
   transition: opacity 420ms var(--ease-out-soft);
 }
+/* A soft purple glow in the centre behind the logo. */
 .intro-screen::after {
   content: "";
   position: absolute;
@@ -55,6 +65,7 @@ html.intro [data-intro-target] {
   background: radial-gradient(closest-side, rgb(107 53 168 / 0.22), transparent 70%) center / 70vmin
     70vmin no-repeat;
 }
+/* Fading: the dark screen fades out and clicks pass through to the page underneath. */
 .intro-overlay[data-state="fading"] .intro-screen {
   opacity: 0;
 }
@@ -62,6 +73,7 @@ html.intro [data-intro-target] {
   pointer-events: none;
 }
 
+/* The centred column: logo above the name, bar and caption. */
 .intro-stack {
   position: relative;
   display: flex;
@@ -70,6 +82,10 @@ html.intro [data-intro-target] {
   gap: 1rem;
   text-align: center;
 }
+/*
+ * The logo. Origin top-left, so the script's scale-and-move to the header logo can be computed
+ * from the two boxes' top-left corners. 88px on phones, 112px from 768px.
+ */
 .intro-mark {
   position: relative;
   display: block;
@@ -97,7 +113,12 @@ html.intro [data-intro-target] {
   opacity: 0;
 }
 
-/* Pixel loading bar: 20 segments filled 0→100% in 1.2s, in steps. */
+/*
+ * Pixel loading bar, 20 segments. Stage 1 (CSS only, from the first paint): 0→90% in 1.2s, in
+ * steps, then it holds. Stage 2: once the page is ready the script sets `data-loaded` and the
+ * bar steps from 90% to 100% in 0.2s. So the bar never reaches 100% before the page can show.
+ */
+/* Registered as an integer so the keyframes can animate it (bar width and the % number). */
 @property --intro-pct {
   syntax: "<integer>";
   inherits: true;
@@ -114,27 +135,69 @@ html.intro [data-intro-target] {
 .intro-bar-fill {
   display: block;
   height: 100%;
+  /* 20 segments (5% each) with 2px gaps; the clip reveals them from the left as the % grows. */
   background: repeating-linear-gradient(
     90deg,
     var(--color-lavender) 0 calc(5% - 2px),
     transparent calc(5% - 2px) 5%
   );
   clip-path: inset(0 calc(100% - var(--intro-pct) * 1%) 0 0);
-  animation: intro-load 1200ms steps(20, jump-end) 150ms forwards;
+  animation: intro-load 1200ms steps(18, jump-end) 150ms forwards;
 }
+/* The "NN%" text runs the same animation, shown through a CSS counter. */
 .intro-pct {
-  animation: intro-load 1200ms steps(20, jump-end) 150ms forwards;
+  animation: intro-load 1200ms steps(18, jump-end) 150ms forwards;
   counter-reset: pct var(--intro-pct);
+}
+/* Stage 2: the page is ready, so finish the last two segments (90→100%). */
+.intro-overlay[data-loaded] :is(.intro-bar-fill, .intro-pct) {
+  animation: intro-finish 200ms steps(2, jump-end) forwards;
 }
 .intro-pct::after {
   content: counter(pct) "%";
 }
 @keyframes intro-load {
   to {
+    --intro-pct: 90;
+  }
+}
+@keyframes intro-finish {
+  from {
+    --intro-pct: 90;
+  }
+  to {
     --intro-pct: 100;
   }
 }
 
+/*
+ * A block cursor after "Loading 90%" that starts blinking once stage 1 is over, so a slow load
+ * reads as "still working" rather than frozen. Hidden as soon as the page is ready.
+ */
+.intro-wait {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.9em;
+  margin-left: 0.35em;
+  vertical-align: -0.1em;
+  background: currentColor;
+  opacity: 0;
+  animation: intro-wait-blink 1s steps(1, jump-end) 1350ms infinite;
+}
+.intro-overlay[data-loaded] .intro-wait {
+  visibility: hidden;
+  animation: none;
+}
+@keyframes intro-wait-blink {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Skip button, bottom right (clear of the phone safe area); hidden once the logo starts flying. */
 .intro-skip {
   position: absolute;
   right: 1.25rem;

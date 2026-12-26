@@ -1,3 +1,13 @@
+/**
+ * @file The interactive order payment review (cash-on-delivery reconciliation) demo.
+ *
+ * What it does: compares sample delivered orders with sample courier payment records by order
+ * ID, shows totals, and lets the visitor switch between one example order, only the orders that
+ * need review, or all orders. Each row expands to a plain-English explanation.
+ *
+ * Why it exists: it shows the kind of automation AIDIS builds using fictional data. The matching
+ * rules live in lib/demos/order-review; this file is only the UI. Runs fully in the browser.
+ */
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,8 +28,10 @@ import { choiceClasses, DemoFrame, rowInset, rowsBleed } from "./DemoFrame";
 /** Fired by "Try the demo" links; the demo reveals both exceptions and takes focus. */
 export const OPEN_ORDER_REVIEW_EVENT = "aidis:open-order-review";
 
+/** Which rows are shown: one example order, only orders needing review, or every order. */
 type View = "initial" | "exceptions" | "all";
 
+/** For each match status: the badge colour and the badge text (some include the amount). */
 const statusMeta: Record<
   ReviewRow["status"],
   { tone: StatusTone; label: (r: ReviewRow) => string }
@@ -31,6 +43,15 @@ const statusMeta: Record<
   duplicate: { tone: "warning", label: () => "Duplicate ID — review" },
 };
 
+/**
+ * Explains one reviewed order in plain English.
+ *
+ * Input: `r`, a reconciled row (status, expected and received amounts).
+ * Output: a sentence describing what matched or what needs checking.
+ *
+ * Why: the badge alone is terse; this text tells the visitor what the result means and, for a
+ * missing payment, that it is unverified rather than a confirmed loss.
+ */
 export function explainRow(r: ReviewRow): string {
   switch (r.status) {
     case "matched":
@@ -45,12 +66,25 @@ export function explainRow(r: ReviewRow): string {
   }
 }
 
+/**
+ * Screen reader message for each view; `n` is the number needing review, `total` all orders.
+ * Spoken through the live region so a view change is not silent.
+ */
 const viewAnnouncement: Record<View, (n: number, total: number) => string> = {
   initial: () => "Example reset. Showing order 1042.",
   exceptions: (n) => `Showing ${n} orders that need review.`,
   all: (n, total) => `Showing all ${total} orders: ${n} need review, listed first.`,
 };
 
+/**
+ * Renders the order payment review demo.
+ *
+ * Input: `headingLevel` (h2 by default, h3 when nested under another heading) and `className`.
+ * Output: a DemoFrame with the totals, view buttons, a live announcement and the order rows.
+ *
+ * Why: lets visitors see how mismatched or missing courier payments are flagged. It also
+ * listens for OPEN_ORDER_REVIEW_EVENT so "Try the demo" links can open it from elsewhere.
+ */
 export function OrderReview({
   headingLevel = "h2",
   className,
@@ -58,13 +92,17 @@ export function OrderReview({
   headingLevel?: "h2" | "h3";
   className?: string;
 }) {
+  // Sample data never changes, so reconcile and sort it once.
   const { rows, summary } = useMemo(() => reconcile(sampleOrders, samplePayments), []);
   const ordered = useMemo(() => exceptionsFirst(rows), [rows]);
   const [view, setView] = useState<View>("initial");
+  // Order IDs whose explanation is open.
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
+  // Text for the screen reader live region.
   const [announcement, setAnnouncement] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
 
+  // Rows for the current view; the initial view shows only the example order 1042.
   const visible =
     view === "all"
       ? ordered
@@ -72,13 +110,20 @@ export function OrderReview({
         ? ordered.filter((r) => r.status !== "matched")
         : ordered.filter((r) => r.orderId === 1042);
 
+  /**
+   * Switches the view. Input: the `next` view. Output: none.
+   * Why: also collapses rows on reset and announces the change to screen readers.
+   */
   const changeView = (next: View) => {
     setView(next);
     if (next === "initial") setExpanded(new Set());
     setAnnouncement(viewAnnouncement[next](summary.exceptionCount, summary.orderCount));
   };
 
+  // Listen for "Try the demo" clicks anywhere on the page.
   useEffect(() => {
+    // Handles OPEN_ORDER_REVIEW_EVENT. Input: none. Output: none.
+    // Why: shows the orders needing review, scrolls to the demo and focuses its heading.
     const open = () => {
       setView("exceptions");
       setAnnouncement(viewAnnouncement.exceptions(summary.exceptionCount, summary.orderCount));
@@ -92,17 +137,27 @@ export function OrderReview({
       heading?.focus({ preventScroll: true });
     };
     window.addEventListener(OPEN_ORDER_REVIEW_EVENT, open);
+    // Remove the listener on unmount so it never fires on a stale component.
     return () => window.removeEventListener(OPEN_ORDER_REVIEW_EVENT, open);
   }, [summary]);
 
+  /**
+   * Opens or closes one row's explanation. Input: the order `id`. Output: none.
+   * Why: each row can be expanded on its own.
+   */
   const toggle = (id: number) =>
     setExpanded((prev) => {
+      // Copy the set so React sees a new value and re-renders.
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
 
+  /**
+   * Builds one toggle button for a view. Input: the `target` view and its `label`.
+   * Output: a button with aria-pressed showing whether that view is active.
+   */
   const viewButton = (target: View, label: string) => (
     <button
       type="button"
@@ -114,6 +169,7 @@ export function OrderReview({
     </button>
   );
 
+  // The order with no payment record, described in the <noscript> fallback below.
   const missing = rows.find((r) => r.status === "missing-payment");
 
   return (
@@ -176,6 +232,7 @@ export function OrderReview({
         className={cn(
           rowsBleed,
           "mt-6 border-t border-line",
+          // The full list scrolls inside the frame instead of making the page very long.
           view === "all" && "max-h-[26rem] overflow-y-auto border-b",
         )}
       >

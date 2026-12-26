@@ -1,3 +1,12 @@
+/**
+ * @file The site-wide 404 page.
+ *
+ * What it does: tells the visitor the page was not found and offers a way
+ * home, the primary contact link and links to every service.
+ *
+ * Why it exists: Next.js shows this for unknown URLs and for notFound() calls
+ * that no nearer not-found page handles. It is kept out of search results.
+ */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteChrome } from "@/components/layout/SiteChrome";
@@ -13,8 +22,15 @@ export const metadata: Metadata = {
 };
 
 /**
- * Content-height first screen: the status in DM Mono, the heading, one sentence, the way home
- * and a link to the contact page, then the five services as plain links.
+ * Renders the 404 page inside the public site chrome.
+ *
+ * Input: none.
+ * Output: a page header with "404", the heading, one sentence, a homepage
+ * button, the primary action link and a list of service links.
+ *
+ * Why: content-height first screen: the status in Space Mono, the heading, one
+ * sentence, the way home and a link to the contact page, then the five
+ * services as plain links. It helps a visitor on a broken link find their way.
  */
 export default function NotFound() {
   // The root not-found boundary sits above the (site) layout, so it brings the public chrome itself.
@@ -40,7 +56,11 @@ export default function NotFound() {
             </TextLink>
           </HeaderActions>
           <nav aria-label="Services" className="mt-6 w-full max-w-4xl border-t border-line pt-6">
-            <p aria-hidden="true" className="text-small font-medium text-muted">
+            <p
+              // Visual label only; the <nav>'s aria-label already names it for screen readers.
+              aria-hidden="true"
+              className="text-small font-medium text-muted"
+            >
               Services
             </p>
             <ul className="mt-2 flex flex-col sm:flex-row sm:flex-wrap sm:gap-x-8">

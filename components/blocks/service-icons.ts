@@ -1,3 +1,9 @@
+/**
+ * @file Maps each service to the icon that represents it.
+ *
+ * Why it exists: the same service should always show the same icon, on cards,
+ * links and menus, so the choice is made once here.
+ */
 import type { IconName } from "@/components/ui/Icon";
 import type { ServiceSlug } from "@/content/services";
 

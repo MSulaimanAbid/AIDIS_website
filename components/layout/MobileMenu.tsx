@@ -1,3 +1,12 @@
+/**
+ * @file The full-screen phone and tablet menu (below 1024px).
+ *
+ * What it does: a Menu button opens a native <dialog> with the main links, the
+ * "Start a project" action and the contact email, and plays an exit animation before closing.
+ *
+ * Why it exists: the header bar has no room for the links on small screens; the dialog gives a
+ * focus trap, Escape support and an inert page for free.
+ */
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
@@ -24,6 +33,11 @@ const buttonClass =
 /**
  * Three lines that turn into an X (globals.css `.menu-icon`) when an ancestor carries
  * `data-state="open"`. Decorative; the button's aria-label names the action.
+ *
+ * Input: none.
+ * Output: a <span> with three empty bars, hidden from assistive technology.
+ *
+ * Why: the same icon is used on the open and close buttons so the change looks continuous.
  */
 function MenuIcon() {
   return (
@@ -44,6 +58,11 @@ function MenuIcon() {
  * never vanishes mid-animation; focus then returns to the Menu button. A link navigates only once
  * the menu has closed, so the exit and the page transition never run together (overlapping them
  * crashed WebKit). With reduced motion it opens and closes at once.
+ *
+ * Input: none (no props).
+ * Output: the Menu button and the (initially closed) menu dialog.
+ *
+ * Why: gives small screens the full navigation without crowding the header.
  */
 export function MobileMenu() {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -59,8 +78,18 @@ export function MobileMenu() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
+  // On unmount, cancel a pending close so it cannot run on a removed dialog.
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  /**
+   * Opens the menu.
+   *
+   * Input: `event`, the click (only its timeStamp is used).
+   * Output: nothing.
+   *
+   * Why: opens the dialog as a modal, cancels any half-finished close and records the open time
+   * for the double-tap guard.
+   */
   const show = (event: { timeStamp: number }) => {
     const dialog = dialogRef.current;
     if (!dialog || dialog.open) return;
@@ -71,23 +100,45 @@ export function MobileMenu() {
     setOpen(true);
   };
 
+  /**
+   * Closes the menu, playing the exit animation first.
+   *
+   * Input: `after`, optional callback to run once the dialog has fully closed.
+   * Output: nothing.
+   *
+   * Why: the dialog must stay open until the exit animation ends, and navigation must wait until
+   * then too (see the WebKit note above).
+   */
   const closeMenu = useCallback((after?: () => void) => {
     const dialog = dialogRef.current;
+    // Already closed: just run the follow-up straight away.
     if (!dialog?.open) {
       after?.();
       return;
     }
     if (after) afterClose.current = after;
+    // A close is already playing; the callback above will still run when it ends.
     if (dialog.hasAttribute("data-closing")) return;
     setOpen(false);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       dialog.close();
       return;
     }
+    // data-closing starts the CSS exit; close the dialog when it has finished.
     dialog.setAttribute("data-closing", "");
     timer.current = window.setTimeout(() => dialog.close(), CLOSE_MS);
   }, []);
+  /** Closes with no follow-up (Escape, backdrop tap). Input: none. Output: nothing. */
   const close = useCallback(() => closeMenu(), [closeMenu]);
+  /**
+   * Close button handler.
+   *
+   * Input: `event`, the click (only its timeStamp is used).
+   * Output: nothing.
+   *
+   * Why: ignores a tap that arrives within 600ms of opening, which is the second half of a
+   * double tap on the Menu button.
+   */
   const closeFromButton = useCallback(
     (event: { timeStamp: number }) => {
       if (event.timeStamp - openedAt.current < 600) return; // second tap of a double tap
@@ -96,9 +147,18 @@ export function MobileMenu() {
     [closeMenu],
   );
 
-  /** Menu links: close first, then navigate (new-tab clicks and the like are left alone). */
+  /**
+   * Menu links: close first, then navigate (new-tab clicks and the like are left alone).
+   *
+   * Input: `event`, the link click.
+   * Output: nothing.
+   *
+   * Why: takes over the link's navigation so it starts only after the menu has closed, using the
+   * app-switch transition when one applies and a normal router push otherwise.
+   */
   const navigateAfterClose = useCallback(
     (event: MouseEvent<HTMLAnchorElement>) => {
+      // Middle clicks and modifier clicks (new tab, new window) keep the browser's default.
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
         return;
       }
@@ -107,6 +167,8 @@ export function MobileMenu() {
       event.preventDefault();
       closeMenu(() => {
         const from = window.location.pathname;
+        // Skip navigation to the page already open; otherwise try the app-switch transition and
+        // fall back to a normal push if it did not start.
         if (href !== from + window.location.search && !startAppSwitch(href)) {
           router.push(href, { transitionTypes: routeTransitionTypes(from, href) });
         }
@@ -141,6 +203,8 @@ export function MobileMenu() {
           close();
         }}
         onClose={() => {
+          // The dialog has really closed: reset state, return focus to the Menu button, then
+          // run any queued follow-up (a link's navigation).
           window.clearTimeout(timer.current);
           dialogRef.current?.removeAttribute("data-closing");
           setOpen(false);
@@ -156,7 +220,11 @@ export function MobileMenu() {
         className="text-ink [--focus-gap:var(--color-surface)]"
       >
         <div className="menu-panel">
-          <h2 id="mobile-menu-title" className="sr-only">
+          <h2
+            // Hidden title that names the dialog for screen readers.
+            id="mobile-menu-title"
+            className="sr-only"
+          >
             {site.name} menu
           </h2>
           <div data-menu-top className="flex h-16 shrink-0 items-center justify-between gap-4">
@@ -195,6 +263,8 @@ export function MobileMenu() {
           </ButtonLink>
 
           <div
+            // Footer of the menu: email link and tagline, pushed to the bottom by mt-auto.
+
             data-menu-foot
             className="mt-auto flex flex-col gap-1 border-t-2 border-rule pt-6 text-small text-muted"
           >

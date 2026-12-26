@@ -1,3 +1,13 @@
+/**
+ * @file The closing call-to-action block at the end of public pages.
+ *
+ * What it does: renders a title, supporting text, a primary button and
+ * (optionally) the studio email, in one of three visual treatments.
+ *
+ * Why it exists: every page ends by inviting the visitor to get in touch;
+ * one shared block keeps that consistent while the variants stop all pages
+ * from ending the same way.
+ */
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmailText } from "@/components/ui/EmailText";
@@ -12,6 +22,12 @@ import { site } from "@/lib/site";
  *   - `band`: a full-width deep-purple band on the screen grid;
  *   - `panel`: a cream retro window inside the content column (Work, projects, About);
  *   - `row`: a quiet row under a pixel rule (Services, service pages).
+ *
+ * Input: `id` (heading id used for aria-labelledby), `variant`, optional `eyebrow`,
+ * `title`, `text`, `action` ({ href, label }) and `showEmail` (default true).
+ * Output: a labelled section containing the CTA in the chosen treatment.
+ *
+ * Why: gives every page a clear next step without repeating the markup.
  */
 export function CtaPanel({
   id = "cta-title",
@@ -33,10 +49,12 @@ export function CtaPanel({
   afterLightSection?: boolean;
 }) {
   const row = variant === "row";
+  // The shared content (copy on the left, button and email on the right) used by every variant.
   const body = (
     <div
       className={cn(
         "grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16",
+        // The quiet row centres the button against the copy instead of bottom-aligning it.
         row && "lg:items-center",
       )}
     >
@@ -55,6 +73,7 @@ export function CtaPanel({
           <p className="text-small text-muted max-sm:flex max-sm:flex-col lg:text-right">
             or email{" "}
             <a
+              // overflow-wrap:anywhere lets the long address break on narrow phones.
               href={`mailto:${site.email}`}
               className="inline-flex min-h-11 items-center font-medium [overflow-wrap:anywhere] text-lavender underline decoration-lavender/40 underline-offset-4 transition-colors duration-150 hover:text-ink"
             >
@@ -66,6 +85,7 @@ export function CtaPanel({
     </div>
   );
 
+  // The band is full-width, so it uses its own section instead of the column-bound Section.
   if (variant === "band") {
     return (
       <section aria-labelledby={id} className="screen-grid border-y-2 border-rule on-deep">

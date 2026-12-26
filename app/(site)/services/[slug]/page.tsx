@@ -1,3 +1,13 @@
+/**
+ * @file One service page ("/services/[slug]"), e.g. /services/automation.
+ *
+ * What it does: looks up the service from the URL, builds its metadata, and renders the full
+ * service page: first screen, the problem, the approach, what we build, an example, what you
+ * receive, other services and a paid-pilot invitation.
+ *
+ * Why it exists: each of the five services needs its own detailed page; one template fills them
+ * all from content/services.
+ */
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import { notFound } from "next/navigation";
@@ -26,10 +36,28 @@ import { PageTransition } from "@/components/motion/PageTransition";
  */
 export const instant = false;
 
+/**
+ * Lists every service slug for prerendering.
+ *
+ * Input: none.
+ * Output: an array of `{ slug }` objects, one per service.
+ *
+ * Why: Next.js builds a static page for each slug at build time, so these pages load instantly.
+ */
 export function generateStaticParams() {
   return services.map((s) => ({ slug: s.slug }));
 }
 
+/**
+ * Builds the page metadata for one service.
+ *
+ * Input: `params`, a Promise holding the route's `slug`.
+ * Output: a Promise of the Metadata (title, description, canonical path), or `{}` for an
+ * unknown slug.
+ *
+ * Why: each service page needs its own title and description in search results and share
+ * cards; an unknown slug gets nothing because the page itself returns a 404.
+ */
 export async function generateMetadata({
   params,
 }: PageProps<"/services/[slug]">): Promise<Metadata> {
@@ -45,7 +73,15 @@ export async function generateMetadata({
 /** Heading spacing to the content: 32px on phones, 40px from 768px, 48px from 1024px. */
 const afterHeading = "mt-8 md:mt-10 lg:mt-12";
 
-/** An 18px icon centred on the first 24px line of the text beside it. */
+/**
+ * A small icon placed at the start of a list item.
+ *
+ * Input: `name`, which icon to draw; `className`, its size and colour classes.
+ * Output: the icon wrapped in a 24px-tall box.
+ *
+ * Why: an 18px icon centred on the first 24px line of the text beside it, so it lines up with
+ * the first line even when the text wraps.
+ */
 function ListIcon({ name, className }: { name: IconName; className: string }) {
   return (
     <span className="flex h-6 shrink-0 items-center">
@@ -54,15 +90,24 @@ function ListIcon({ name, className }: { name: IconName; className: string }) {
   );
 }
 
-/*
- * Service page (retro redesign, Dec 2026): first screen with what we build · the problem it
- * solves · how we approach it · what we build, in detail · the project example (the prototype's
- * result, or the live demo for Automation) · what you receive · other services · the paid pilot.
+/**
+ * Renders one service page.
+ *
+ * Input: `params`, a Promise holding the route's `slug`.
+ * Output: a Promise of the full service page inside a PageTransition; an unknown slug shows
+ * the 404 page instead.
+ *
+ * Why: one template for all five services. Service page (retro redesign, Dec 2026): first
+ * screen with what we build · the problem it solves · how we approach it · what we build, in
+ * detail · the project example (the prototype's result, or the live demo for Automation) · what
+ * you receive · other services · the paid pilot.
  */
 export default async function ServicePage({ params }: PageProps<"/services/[slug]">) {
   const service = getService((await params).slug);
   if (!service) notFound();
 
+  // Per-service pieces: the first-screen drawing, an optional demo excerpt, whether the live
+  // order-review demo applies, and the related project (if one is set).
   const Visual = serviceVisuals[service.slug];
   const Excerpt = serviceExcerpts[service.slug];
   const hasDemo = service.demo === "order-review";

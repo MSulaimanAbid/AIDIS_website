@@ -1,3 +1,12 @@
+/**
+ * @file Shared pieces of the project library windows.
+ *
+ * What it does: defines the `BrowserProject` data shape, the icon per project,
+ * the pixel icon tile and the contents of one project window.
+ *
+ * Why it exists: both the desktop browser and the stacked mobile list show
+ * the same window contents, so they share these parts.
+ */
 import type { ReactNode } from "react";
 import { ButtonLink, TextLink } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -29,7 +38,15 @@ export const projectIcons: Record<string, IconName> = {
   "aiops-monitoring": "target",
 };
 
-/** The pixel icon tile used in the project list and window headers. */
+/**
+ * The pixel icon tile used in the project list and window headers.
+ *
+ * Input: `name`, the icon; optional `className` (defaults to a 36px tile, "size-9").
+ * Output: an aria-hidden square containing the icon.
+ *
+ * Why: gives each project a recognisable visual marker; decorative because the
+ * project title is always shown next to it.
+ */
 export function ProjectIcon({ name, className }: { name: IconName; className?: string }) {
   return (
     <span
@@ -45,6 +62,12 @@ export function ProjectIcon({ name, className }: { name: IconName; className?: s
  * The inside of a project window. Published prototypes show their fictional-data preview, what
  * they do, the problem they answer and the way in; projects named without approved details say so
  * and nothing more (no invented screens).
+ *
+ * Input: `project`, the entry to show; optional `headingId` for the h3 (so a
+ * surrounding region can be labelled by it).
+ * Output: the window body for a published or a name-only project.
+ *
+ * Why: keeps the site honest: only approved projects show details and previews.
  */
 export function ProjectWindowBody({
   project: p,
@@ -53,6 +76,7 @@ export function ProjectWindowBody({
   project: BrowserProject;
   headingId?: string;
 }) {
+  // Name-only projects: icon, title, status and a short note, without any details.
   if (p.kind === "named") {
     return (
       <div className="flex flex-col items-start gap-4 p-5 sm:p-6">
@@ -71,7 +95,10 @@ export function ProjectWindowBody({
   return (
     <div className="flex flex-col">
       {p.visual && (
-        <div className="relative aspect-[4/3] overflow-hidden border-b-2 border-outline bg-night sm:aspect-[16/9] lg:aspect-auto lg:h-72">
+        <div
+          // Preview area: fixed aspect ratios on small screens, a fixed height from 1024px.
+          className="relative aspect-[4/3] overflow-hidden border-b-2 border-outline bg-night sm:aspect-[16/9] lg:aspect-auto lg:h-72"
+        >
           <div className="absolute inset-0">{p.visual}</div>
         </div>
       )}

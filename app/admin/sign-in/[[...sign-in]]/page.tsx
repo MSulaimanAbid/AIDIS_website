@@ -1,3 +1,14 @@
+/**
+ * @file Staff sign-in page (/admin/sign-in and Clerk's sub-paths).
+ *
+ * What it does: shows Clerk's sign-in form inside the site's card when Clerk
+ * is on, and, in development only, buttons to sign in as a seeded dev staff
+ * member. It also shows "signed out" and sign-in error messages, or a notice
+ * when no sign-in method is configured.
+ *
+ * Why it exists: the inbox is private to invited staff. The catch-all route
+ * ([[...sign-in]]) lets Clerk use its own sub-paths for multi-step sign-in.
+ */
 import { SignIn } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { connection } from "next/server";
@@ -41,11 +52,24 @@ const clerkSignIn = (
   />
 );
 
+/** Messages for the `?error=` codes set by devSignInAction in app/admin/actions.ts. */
 const errors: Record<string, string> = {
   disabled: "Development sign-in is turned off in this environment.",
   unknown: "That staff identity is not invited or not active.",
 };
 
+/**
+ * Chooses which sign-in options to show for this environment.
+ *
+ * Input: `searchParams`, a promise of the query string (`error`, `signed-out`).
+ * Output: a "not configured" notice when neither Clerk nor dev sign-in is
+ * available; otherwise any notices plus Clerk's form and/or the dev sign-in
+ * buttons (one per active "dev:" staff member).
+ *
+ * Why: production uses Clerk only; development can also sign in without a
+ * password to test the inbox. Reading per request keeps this in step with the
+ * environment the build is served in.
+ */
 async function SignInOptions({
   searchParams,
 }: {
@@ -57,6 +81,7 @@ async function SignInOptions({
   const signedOut = params["signed-out"] === "1";
   const clerk = clerkEnabled();
 
+  // No way to sign in at all: explain instead of showing an empty card.
   if (!clerk && !devSignInEnabled()) {
     return (
       <Alert tone="info" title="Staff sign-in is not configured">
@@ -81,6 +106,7 @@ async function SignInOptions({
     </>
   );
 
+  // Normal case (production): Clerk only.
   if (!devSignInEnabled()) {
     return (
       <div className="flex flex-col gap-6">
@@ -91,6 +117,7 @@ async function SignInOptions({
     );
   }
 
+  // Development: list the seeded dev staff so each gets a sign-in button.
   const { rows } = await db().query<{ idp_subject: string; display_name: string; role: string }>(
     "SELECT idp_subject, display_name, role FROM staff WHERE active AND idp_subject LIKE 'dev:%' ORDER BY role, display_name",
   );
@@ -125,6 +152,16 @@ async function SignInOptions({
   );
 }
 
+/**
+ * The route's page component.
+ *
+ * Input: `props`, Next.js page props with `searchParams`.
+ * Output: the "Staff sign-in" heading and a card holding the sign-in options,
+ * with a loading line shown while they load.
+ *
+ * Why: renders the static frame at once and streams the request-time options
+ * inside Suspense.
+ */
 export default function SignInPage(props: PageProps<"/admin/sign-in/[[...sign-in]]">) {
   return (
     <div className="container-site max-w-lg py-16">

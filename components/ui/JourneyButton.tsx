@@ -1,3 +1,12 @@
+/**
+ * @file The hero action button that knows where it is going.
+ *
+ * What it does: renders an in-page anchor, an email link or a page link with
+ * the right arrow and, for page links, the page-transition types.
+ *
+ * Why it exists: hero buttons guide the visitor through the site; each kind of
+ * destination needs slightly different markup and behaviour.
+ */
 import type { ReactNode } from "react";
 import { ButtonLink, PixelArrow, buttonClasses, type ButtonVariant } from "@/components/ui/Button";
 import { isSamePageHref, routeTransitionTypes } from "@/lib/journey";
@@ -10,6 +19,13 @@ import { isSamePageHref, routeTransitionTypes } from "@/lib/journey";
  * - `mailto:`: a plain anchor that opens the visitor's email app. A ▸ marks it.
  * - a route: a Next.js link tagged with the transition types for `from` → `href`, read by the
  *   shared page transition. A ▸ marks it.
+ *
+ * Input: `from` (current path), `href` (destination), optional `variant`
+ * (default "primary"), `magnetic` (pointer-follow effect) and `children` (the label).
+ * Output: an `<a>` or a `ButtonLink`, always at the large size.
+ *
+ * Why: the arrow direction tells visitors whether they will scroll or leave
+ * the page, and page links get the matching transition animation.
  */
 export function JourneyButton({
   from,
@@ -25,6 +41,8 @@ export function JourneyButton({
   magnetic?: boolean;
   children: ReactNode;
 }) {
+  // In-page anchor: a plain <a> lets the browser scroll; the arrow is rotated to point down.
+  // `magnetic || undefined` leaves the data attribute off entirely when false.
   if (isSamePageHref(href)) {
     return (
       <a href={href} className={buttonClasses(variant, "lg")} data-magnetic={magnetic || undefined}>
@@ -33,6 +51,7 @@ export function JourneyButton({
       </a>
     );
   }
+  // Email link: a plain <a>, since there is no page to transition to.
   if (href.startsWith("mailto:")) {
     return (
       <a href={href} className={buttonClasses(variant, "lg")} data-magnetic={magnetic || undefined}>
@@ -41,6 +60,7 @@ export function JourneyButton({
       </a>
     );
   }
+  // Another page: a Next.js link carrying the transition types for this from → to pair.
   return (
     <ButtonLink
       href={href}

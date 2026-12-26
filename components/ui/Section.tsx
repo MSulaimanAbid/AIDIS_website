@@ -1,7 +1,17 @@
+/**
+ * @file Page section building blocks: the section band, eyebrow, heading and heading row.
+ *
+ * What it does: wraps content in a labelled `<section>` on the shared spacing
+ * rhythm and provides the standard section heading pieces.
+ *
+ * Why it exists: every page is built from these sections, so spacing,
+ * alternating colour bands and landmark labelling stay consistent.
+ */
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { SectionTag } from "./Window";
 
+/** The two background bands: near-black ("night") and deep purple ("deep"). */
 export type SectionTone = "night" | "deep";
 
 /**
@@ -9,6 +19,13 @@ export type SectionTone = "night" | "deep";
  * landmark navigation. `tone="deep"` makes it a full-width deep-purple band (concept video: the
  * sections alternate between near-black and deep purple). Its content fades and rises into place
  * the first time it scrolls into view (RevealObserver).
+ *
+ * Input: `children`, optional `id`, `labelledBy` (heading id), `tone`,
+ * `className` (on the section), `innerClassName` (on the inner container) and
+ * `reveal` (default true).
+ * Output: a `<section>` with a centred content container inside.
+ *
+ * Why: a labelled section is a navigable landmark for screen-reader users.
  */
 export function Section({
   id,
@@ -29,6 +46,7 @@ export function Section({
   reveal?: boolean;
   children: ReactNode;
 }) {
+  // Only the two real bands set data-tone; legacy "light"/"tinted" values fall back to no band.
   const band = tone === "deep" || tone === "night";
   return (
     <section
@@ -49,7 +67,14 @@ export function Section({
   );
 }
 
-/** The small pixel label above a heading ("What we do"). */
+/**
+ * The small pixel label above a heading ("What we do").
+ *
+ * Input: `children` (the label) and optional `className`.
+ * Output: a `SectionTag`.
+ *
+ * Why: a short, familiar name for the label used above headings site-wide.
+ */
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
   return <SectionTag className={className}>{children}</SectionTag>;
 }
@@ -57,6 +82,12 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
 /**
  * Optional eyebrow, the H2 and an optional introduction. `id` goes on the H2 so the parent
  * Section can reference it.
+ *
+ * Input: `id`, `title`, optional `eyebrow`, `intro`, `align` ("start" | "center"),
+ * `className` and `titleClassName`.
+ * Output: a column with the eyebrow, the `<h2>` and the intro paragraph.
+ *
+ * Why: keeps section headings consistent and correctly linked to their section.
  */
 export function SectionHeading({
   id,
@@ -94,7 +125,14 @@ export function SectionHeading({
   );
 }
 
-/** Heading block with a link aligned to its right from 768px (e.g. "All services"). */
+/**
+ * Heading block with a link aligned to its right from 768px (e.g. "All services").
+ *
+ * Input: `children` (usually a `SectionHeading`) and optional `link`.
+ * Output: a row (stacked below 768px) with the heading and the link.
+ *
+ * Why: puts "see all" style links in a predictable place next to the heading.
+ */
 export function HeadingRow({ children, link }: { children: ReactNode; link?: ReactNode }) {
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-8">

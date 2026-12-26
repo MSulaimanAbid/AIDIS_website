@@ -1,3 +1,13 @@
+/**
+ * @file The interactive BookFlow order intake demo.
+ *
+ * What it does: lists sample book orders; submitting one adds it to a simulated print queue,
+ * blocks a repeat submission as a duplicate, and pauses an order with no cover until a sample
+ * cover is added. A log records each step.
+ *
+ * Why it exists: it lets visitors try the idea behind the BookFlow project with fictional data.
+ * The rules live in lib/demos/bookflow; this file is only the UI. Runs fully in the browser.
+ */
 "use client";
 
 import { useState } from "react";
@@ -14,8 +24,18 @@ import {
 } from "@/lib/demos/bookflow";
 import { DemoFrame, rowInset, rowsBleed } from "./DemoFrame";
 
+/**
+ * Renders the BookFlow intake demo.
+ *
+ * Input: none (uses the built-in sample orders).
+ * Output: a DemoFrame with the sample orders, a live status line, the print queue and the log.
+ *
+ * Why: shows duplicate blocking and the missing-cover pause in a way visitors can click through.
+ */
 export function BookFlowDemo() {
+  // Whole demo state (queue entries and log), updated only through the pure helpers.
   const [state, setState] = useState<IntakeState>(emptyIntake);
+  // The newest log entry drives the status line that screen readers announce.
   const latest = state.log.at(-1);
 
   return (
@@ -118,7 +138,11 @@ export function BookFlowDemo() {
                   entry.kind === "duplicate-blocked" && "marker-y text-ink",
                 )}
               >
-                <span aria-hidden="true" className="font-mono text-meta leading-5 text-faint">
+                <span
+                  // Two-digit step number; decorative, the list order already says it.
+                  aria-hidden="true"
+                  className="font-mono text-meta leading-5 text-faint"
+                >
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span>{describeLog(entry)}</span>

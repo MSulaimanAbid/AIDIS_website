@@ -1,3 +1,12 @@
+/**
+ * @file The Privacy page ("/privacy"), currently a draft.
+ *
+ * What it does: shows a draft notice, a contents list and the privacy text in six parts (who we
+ * are, what we collect, why, providers, retention, access and removal).
+ *
+ * Why it exists: visitors who send a brief need to know how their information is handled. It
+ * stays out of search results until the open decisions below are made.
+ */
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import type { ReactNode } from "react";
@@ -31,8 +40,18 @@ const privacyParts = [
   ["rights", "Access and removal"],
 ] as const;
 
+/** Link style for the email addresses in the text, computed once and reused. */
 const emailLinkClasses = textLinkClasses();
 
+/**
+ * One titled part of the privacy notice.
+ *
+ * Input: `id`, the heading id (also the target of the contents link); `title`, the heading
+ * text; `children`, the part's paragraphs.
+ * Output: a section with a heading and the content below a hairline.
+ *
+ * Why: keeps every part laid out the same and labelled for screen readers.
+ */
 function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="border-t border-line pt-8">
@@ -45,8 +64,13 @@ function Part({ id, title, children }: { id: string; title: string; children: Re
 }
 
 /**
- * Plain links to the parts of the notice: a list before the text on smaller screens, a sticky
- * 240px column beside it from 1024px.
+ * The contents list for the notice.
+ *
+ * Input: none (reads `privacyParts`).
+ * Output: a nav with one in-page link per part.
+ *
+ * Why: lets readers jump to a part. Plain links: a list before the text on smaller screens, a
+ * sticky 240px column beside it from 1024px.
  */
 function Contents() {
   return (
@@ -71,8 +95,16 @@ function Contents() {
   );
 }
 
-// Document layout: a compact left-aligned header with the draft notice, then the contents and
-// the text (about 65 characters a line at 18px).
+/**
+ * Renders the Privacy page.
+ *
+ * Input: none.
+ * Output: the header with the draft notice, the contents list and the notice text.
+ *
+ * Why: Next.js renders this default export for "/privacy". Document layout: a compact
+ * left-aligned header with the draft notice, then the contents and the text (about 65
+ * characters a line at 18px).
+ */
 export default function PrivacyPage() {
   return (
     <PageTransition>

@@ -1,7 +1,18 @@
+-- @file First database migration: creates the whole inquiry workflow schema.
+--
+-- What it does: creates the staff, inquiries, activity, outbox, rate_limits and
+-- worker_heartbeats tables plus their indexes.
+--
+-- Why it exists: db/migrate.ts runs this once per database (recorded in
+-- schema_migrations). Migrations are forward-only, so later schema changes go
+-- in new numbered files instead of editing this one.
+--
 -- AIDIS inquiry workflow schema (roadmap §9.1). All timestamps are UTC (timestamptz).
 
+-- pgcrypto provides gen_random_uuid() for the uuid primary keys.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
+-- People allowed into the inbox and their role (managed with db/staff.ts).
 CREATE TABLE staff (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   -- Subject from the identity provider; only invited identities have a row.
@@ -12,9 +23,13 @@ CREATE TABLE staff (
   created_at    timestamptz NOT NULL DEFAULT now()
 );
 
+-- One row per project inquiry sent through the contact form.
 CREATE TABLE inquiries (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- Short reference shown to the visitor.
   public_ref      text NOT NULL UNIQUE,
+  -- Idempotency-Key of the request, plus a digest of the body, so an identical
+  -- retry is recognised and an edited body with the same key can be rejected.
   request_key     text NOT NULL UNIQUE,
   payload_digest  text NOT NULL,
   name            text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 100),
@@ -22,6 +37,7 @@ CREATE TABLE inquiries (
   company         text CHECK (company IS NULL OR char_length(company) BETWEEN 1 AND 120),
   service         text NOT NULL CHECK (service IN ('ai', 'software', 'web', 'analytics', 'automation', 'unsure')),
   message         text NOT NULL CHECK (char_length(message) BETWEEN 20 AND 2000),
+  -- Optional campaign tags (source, medium, campaign, content).
   attribution     jsonb,
   stage           text NOT NULL DEFAULT 'new'
                   CHECK (stage IN ('new', 'contacted', 'qualified', 'proposal', 'won', 'lost', 'spam')),
@@ -30,7 +46,9 @@ CREATE TABLE inquiries (
   next_action_at  timestamptz,
   created_at      timestamptz NOT NULL DEFAULT now(),
   updated_at      timestamptz NOT NULL DEFAULT now(),
+  -- Row version for optimistic locking when staff edit at the same time.
   version         integer NOT NULL DEFAULT 1,
+  -- Marking an inquiry as spam must say why.
   CONSTRAINT spam_needs_reason CHECK (stage <> 'spam' OR closure_reason IS NOT NULL)
 );
 
@@ -61,6 +79,7 @@ CREATE TABLE outbox (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   inquiry_id        uuid NOT NULL REFERENCES inquiries (id) ON DELETE CASCADE,
   event_type        text NOT NULL,
+  -- pending -> processing (leased by the worker) -> sent, or exhausted after too many failures.
   state             text NOT NULL DEFAULT 'pending'
                     CHECK (state IN ('pending', 'processing', 'sent', 'exhausted')),
   attempts          integer NOT NULL DEFAULT 0,
@@ -70,8 +89,10 @@ CREATE TABLE outbox (
   error_category    text,
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),
+  -- At most one notification of each type per inquiry.
   UNIQUE (inquiry_id, event_type)
 );
+-- Lets the worker find due messages quickly.
 CREATE INDEX outbox_due_idx ON outbox (next_attempt_at) WHERE state IN ('pending', 'processing');
 
 -- Shared fixed-window rate limiter (works across app instances).
