@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { cn } from "@/lib/cn";
 import { pageMetadata } from "@/lib/metadata";
 import { CtaPanel } from "@/components/blocks/CtaPanel";
 import { ProjectLibrary } from "@/components/sections/ProjectLibrary";
 import { ProjectIcon, projectIcons } from "@/components/sections/ProjectWindow";
 import { StatusLabel } from "@/components/ui/StatusLabel";
 import { CardBar } from "@/components/ui/Window";
-import { HeaderActions, PageHeader } from "@/components/sections/PageHeader";
+import { PixelHero } from "@/components/sections/PixelHero";
+import { WorkArt } from "@/components/visuals/pixel/PixelArt";
 import { Section, SectionHeading } from "@/components/ui/Section";
-import { ButtonLink, TextLink } from "@/components/ui/Button";
-import { stretchedLinkClasses } from "@/components/ui/Card";
-import { Icon } from "@/components/ui/Icon";
-import { projectHref, projects, projectStatusLabel, publishedProjects } from "@/content/projects";
-import { getService } from "@/content/services";
+import { projects, projectStatusLabel } from "@/content/projects";
 import { PageTransition } from "@/components/motion/PageTransition";
 
 export const metadata: Metadata = pageMetadata({
@@ -22,51 +17,6 @@ export const metadata: Metadata = pageMetadata({
     "Interactive sample workflows and research projects from AIDIS, each with a clear status label.",
   path: "/work",
 });
-
-/**
- * First-screen index of the three prototypes: pixel number, name, related service and status, on
- * hairlines. Each row opens the prototype's own page.
- */
-function PrototypeIndex() {
-  return (
-    <ol aria-label="Prototypes on this page" className="hero-fit-12 border-b border-line">
-      {publishedProjects.map((p, i) => (
-        <li key={p.slug} className="group relative border-t border-line">
-          <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 py-3 lg:items-start lg:py-5">
-            <span
-              aria-hidden="true"
-              className="inline-flex size-9 items-center justify-center border-2 border-outline bg-lavender-fill pixel text-pixel text-lavender-ink shadow-px-sm"
-            >
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <div className="flex min-w-0 flex-col gap-1">
-              <Link
-                href={projectHref(p.slug)}
-                className={cn(
-                  stretchedLinkClasses,
-                  "font-display text-h3 font-medium text-ink transition-colors duration-150 group-hover:text-lavender",
-                )}
-              >
-                {p.title}
-              </Link>
-              {/* Names only below 1024px, where the index shares the first screen with the text. */}
-              <p className="text-small text-muted max-lg:hidden">
-                {getService(p.relatedService)?.title}
-              </p>
-              <p className="font-mono text-meta text-faint max-lg:hidden">
-                {projectStatusLabel[p.status]}
-              </p>
-            </div>
-            <Icon
-              name="arrow-right"
-              className="size-4.5 text-muted transition-colors duration-150 group-hover:text-lavender lg:mt-1"
-            />
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 /**
  * The three projects listed without approved details: small cream library cards with their icon,
@@ -95,35 +45,34 @@ function InProgressCards() {
   );
 }
 
+/** Typed one at a time in the first screen (Dec 2026 hero brief). */
+const workSentences = [
+  "Explore software built around real problems.",
+  "See ideas become interactive solutions.",
+  "Every project starts with a better workflow.",
+  "We turn concepts into useful products.",
+] as const;
+
 export default function WorkPage() {
   return (
     <PageTransition>
-      <PageHeader
-        fullScreen
-        titleSize="hero"
+      <PixelHero
+        page="/work"
+        labelledBy="page-title"
+        tone="deep"
         eyebrow="Work"
-        title="Sample workflows and research"
-        intro={
-          <p>Interactive prototypes built with fictional data. Every project shows its status.</p>
-        }
-        // Below 1024px the index shrinks to names only and shows where the screen has room.
-        visual={<PrototypeIndex />}
-      >
-        <HeaderActions>
-          <ButtonLink href="#library" variant="primary" size="lg">
-            Open the library
-          </ButtonLink>
-          <TextLink href="/contact" standalone>
-            Discuss a project
-          </TextLink>
-        </HeaderActions>
-      </PageHeader>
+        sentences={workSentences}
+        footnote="Interactive prototypes · Fictional data"
+        primary={{ href: "#library", label: "Open the library" }}
+        secondary={{ href: "/contact", label: "Discuss a project" }}
+        art={<WorkArt />}
+      />
 
       <Section
         id="library"
         tone="night"
         labelledBy="library-title"
-        className="scroll-mt-24"
+        className="section-anchor"
         reveal={false}
       >
         <div data-reveal="">

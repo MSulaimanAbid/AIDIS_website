@@ -5,6 +5,7 @@ import type { MouseEvent } from "react";
 import { usePathname } from "next/navigation";
 import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { routeTransitionTypes } from "@/lib/journey";
 import type { NavItem } from "@/lib/site";
 
 type Props = {
@@ -54,6 +55,7 @@ export function NavList({
           <Link
             href={item.href}
             aria-current={isCurrent(pathname, item.href) ? "page" : undefined}
+            transitionTypes={routeTransitionTypes(pathname, item.href)}
             onClick={onNavigate}
             className={linkClasses[layout]}
           >
@@ -73,11 +75,12 @@ const ctaClasses = () => buttonClasses("cream", "sm", "aria-[current=page]:bg-la
  * primary action on the first screen. Magnetic on a fine pointer (PointerEffects).
  */
 export function HeaderCta({ item }: { item: NavItem }) {
-  const current = usePathname() === item.href;
+  const pathname = usePathname();
   return (
     <Link
       href={item.href}
-      aria-current={current ? "page" : undefined}
+      aria-current={pathname === item.href ? "page" : undefined}
+      transitionTypes={routeTransitionTypes(pathname, item.href)}
       className={ctaClasses()}
       data-magnetic
     >
@@ -89,7 +92,12 @@ export function HeaderCta({ item }: { item: NavItem }) {
 /** Static variant of HeaderCta for the Suspense fallback. */
 export function HeaderCtaStatic({ item }: { item: NavItem }) {
   return (
-    <Link href={item.href} className={ctaClasses()} data-magnetic>
+    <Link
+      href={item.href}
+      transitionTypes={routeTransitionTypes(null, item.href)}
+      className={ctaClasses()}
+      data-magnetic
+    >
       {item.label}
     </Link>
   );

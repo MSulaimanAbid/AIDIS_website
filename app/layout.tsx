@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo_Black, Silkscreen, Space_Grotesk, Space_Mono } from "next/font/google";
+import { Archivo_Black, Silkscreen, Space_Grotesk, Space_Mono, VT323 } from "next/font/google";
 import { INTRO_BOOT_SCRIPT } from "@/components/intro/intro-boot";
 import { REVEAL_BOOT_SCRIPT } from "@/components/motion/RevealObserver";
 import { siteOrigin } from "@/lib/metadata";
@@ -36,6 +36,15 @@ const spaceMono = Space_Mono({
   preload: false,
 });
 
+// The typed sentence in the four full-screen heroes only: a monospaced pixel terminal face, the
+// freely licensed match for RetroUI's pixel type (Dec 2026 hero brief).
+const vt323 = VT323({
+  variable: "--font-vt323",
+  subsets: ["latin"],
+  weight: ["400"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   metadataBase: siteOrigin,
   title: {
@@ -55,7 +64,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // suppressHydrationWarning: the boot scripts add classes to <html> before hydration.
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${archivoBlack.variable} ${silkscreen.variable} ${spaceMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${archivoBlack.variable} ${silkscreen.variable} ${spaceMono.variable} ${vt323.variable} h-full antialiased`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >

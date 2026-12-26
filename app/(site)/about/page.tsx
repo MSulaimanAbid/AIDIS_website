@@ -3,11 +3,12 @@ import Link from "next/link";
 import { pageMetadata } from "@/lib/metadata";
 import { FeatureGrid } from "@/components/blocks/FeatureGrid";
 import { CtaPanel } from "@/components/blocks/CtaPanel";
-import { HeaderActions, PageHeader } from "@/components/sections/PageHeader";
-import { ButtonLink, TextLink } from "@/components/ui/Button";
+import { PixelHero } from "@/components/sections/PixelHero";
+import { AboutArt } from "@/components/visuals/pixel/PixelArt";
+import { TextLink } from "@/components/ui/Button";
 import { Section, SectionHeading } from "@/components/ui/Section";
 import { serviceIcons } from "@/components/blocks/service-icons";
-import { DevKeyboard, StudioCard } from "@/components/sections/StudioSections";
+import { DevKeyboard } from "@/components/sections/StudioSections";
 import { CardAction, stretchedLinkClasses } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { CardRail } from "@/components/ui/CardRail";
@@ -21,6 +22,13 @@ export const metadata: Metadata = pageMetadata({
   description: site.summary,
   path: "/about",
 });
+
+/** Typed one at a time in the first screen (Dec 2026 hero brief). */
+const aboutSentences = [
+  "We turn complex problems into practical solutions.",
+  "We build software around real business needs.",
+  "We believe useful technology should feel simple.",
+] as const;
 
 /** Heading spacing to the content: 32px on phones, 40px from 768px, 48px from 1024px. */
 const afterHeading = "mt-8 md:mt-10 lg:mt-12";
@@ -106,31 +114,17 @@ const audiences = [
 export default function AboutPage() {
   return (
     <PageTransition>
-      <PageHeader
-        fullScreen
-        titleSize="hero-wordmark"
+      <PixelHero
+        page="/about"
+        labelledBy="page-title"
+        tone="deep"
         eyebrow="About AIDIS"
-        title={site.name}
-        visual={<StudioCard />}
-        intro={
-          // The full name opens the description instead of the heading (Dec 2026 request).
-          // Kept short so the first screen fits: the summary up to the audiences it names (the
-          // rest is covered further down the page).
-          <p className="max-w-[60ch]">
-            {site.name} — {site.fullName}
-            {site.summary.replace(/^AIDIS/, "").replace(/ to simplify[^.]*\./, ".")}
-          </p>
-        }
-      >
-        <HeaderActions>
-          <ButtonLink href={primaryAction.href} variant="primary" size="lg">
-            {primaryAction.label}
-          </ButtonLink>
-          <TextLink href="#approach-title" standalone>
-            How we work
-          </TextLink>
-        </HeaderActions>
-      </PageHeader>
+        sentences={aboutSentences}
+        footnote={`${site.fullName} · ${site.location}`}
+        primary={{ href: "#approach", label: "Explore our approach" }}
+        secondary={{ href: "/services", label: "What we do" }}
+        art={<AboutArt />}
+      />
 
       <Section labelledBy="capabilities-title">
         <SectionHeading
@@ -151,7 +145,7 @@ export default function AboutPage() {
         <FeatureGrid className={afterHeading} items={audiences} />
       </Section>
 
-      <Section labelledBy="approach-title">
+      <Section id="approach" labelledBy="approach-title" className="section-anchor">
         <div className="grid gap-8 md:gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-16">
           {/* From 1024px the heading stays in view while the principles scroll past it. */}
           <div className="flex flex-col items-start gap-4 lg:sticky lg:top-24">

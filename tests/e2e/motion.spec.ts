@@ -154,8 +154,9 @@ test("the homepage repeats only its three small hero loops", async ({ page }, in
 
   const loops = await endless();
   const names = new Set(loops.map((l) => l.name));
-  // The retro computer is part of the full-screen hero on every screen (25 Dec 2026).
-  expect(names).toEqual(new Set(["cursor-blink", "sparkle-twinkle", "pipe-dot"]));
+  // Pixel hero (Dec 2026): the typewriter cursor, the floating mark (it carries its own platform),
+  // the loose pixels around it and the drifting backdrop pixels.
+  expect(names).toEqual(new Set(["cursor-blink", "px-m-home", "px-bit", "px-drift"]));
   expect(loops.every((l) => l.inHero)).toBe(true);
   // SMIL timelines are not in getAnimations(); there are none.
   await expect(
@@ -301,7 +302,9 @@ test.describe("page transitions", () => {
     const nav = page.getByRole("banner");
     await nav.getByRole("link", { name: "Work", exact: true }).click();
     await expect(page).toHaveURL(/\/work$/);
-    await expect(page.locator("h1:visible")).toHaveText("Sample workflows and research");
+    await expect(page.locator("h1:visible")).toHaveText(
+      "Explore software built around real problems.",
+    );
     await expect.poll(() => pageAnimations(page)).not.toEqual([]);
 
     const anims = await pageAnimations(page);
@@ -325,12 +328,14 @@ test.describe("page transitions", () => {
     await page.goto("/");
     const nav = page.getByRole("banner");
     await nav.getByRole("link", { name: "Services", exact: true }).click();
-    await expect(page.locator("h1:visible")).toHaveText("Five ways we help your team work smarter");
+    await expect(page.locator("h1:visible")).toHaveText("We build tools around your workflow.");
     await nav.getByRole("link", { name: "About", exact: true }).click();
-    await expect(page.locator("h1:visible")).toHaveText("AIDIS");
+    await expect(page.locator("h1:visible")).toHaveText(
+      "We turn complex problems into practical solutions.",
+    );
     await page.goBack();
     await expect(page).toHaveURL(/\/services$/);
-    await expect(page.locator("h1:visible")).toHaveText("Five ways we help your team work smarter");
+    await expect(page.locator("h1:visible")).toHaveText("We build tools around your workflow.");
     await page.goBack();
     await expect(page.locator("h1:visible")).toHaveText(/We build\s*intelligent\s*software\./);
     await page.goForward();
@@ -346,7 +351,9 @@ test.describe("page transitions", () => {
     await page.addInitScript(record);
     await page.goto("/services");
     await page.getByRole("banner").getByRole("link", { name: "About", exact: true }).click();
-    await expect(page.locator("h1:visible")).toHaveText("AIDIS");
+    await expect(page.locator("h1:visible")).toHaveText(
+      "We turn complex problems into practical solutions.",
+    );
     for (const a of await pageAnimations(page)) expect(a.endsWith(" 0")).toBe(true);
   });
 });

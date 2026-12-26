@@ -33,7 +33,7 @@ const afterHeading = "mt-8 md:mt-10 lg:mt-12";
 /** What we do: the five services as small cream windows, five across from 1280px. */
 export function ServicesSection() {
   return (
-    <Section id="services" tone="deep" labelledBy="services-title" className="scroll-mt-16">
+    <Section id="services" tone="deep" labelledBy="services-title" className="section-anchor">
       <HeadingRow
         link={
           <TextLink href="/services" standalone>

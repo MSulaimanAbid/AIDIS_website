@@ -76,13 +76,13 @@ test.describe("opening animation", () => {
     // Nothing covers the page afterwards: the hero action takes the pointer.
     const action = page
       .locator("section[aria-labelledby='hero-title']")
-      .getByRole("link", { name: "Start a project" });
+      .getByRole("link", { name: "Explore AIDIS" });
     const box = (await action.boundingBox())!;
     const hit = await page.evaluate(
       ({ x, y }) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href") ?? null,
       { x: box.x + box.width / 2, y: box.y + box.height / 2 },
     );
-    expect(hit).toBe("/contact");
+    expect(hit).toBe("#services");
   });
 
   test("the logo lands exactly on the header logo", async ({ page }) => {
@@ -144,7 +144,8 @@ test.describe("opening animation", () => {
   test("automated browsers skip it unless asked", async ({ page }) => {
     await page.goto("/");
     const hero = page.locator("section[aria-labelledby='hero-title']");
-    await expect(hero.locator("h1")).toBeInViewport();
+    // The h1 is visually hidden text; the typed sentence is what shows.
+    await expect(hero.locator(".typewriter")).toBeInViewport();
     await expect(page.locator("html")).not.toHaveClass(/\bintro\b/);
   });
 });

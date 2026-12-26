@@ -16,20 +16,17 @@ test.describe("site shell", () => {
     await expect(page.getByRole("contentinfo")).toContainText("Smart Decisions. Smart Solutions.");
   });
 
-  test("homepage hero: headline, description, tagline and both actions", async ({ page }) => {
+  test("homepage hero: typed headline, tagline and both actions", async ({ page }) => {
     await page.goto("/");
     const hero = page.locator("section[aria-labelledby='hero-title']");
     await expect(hero.locator("h1")).toHaveText(/^We build\s*intelligent\s*software\.\s*$/);
-    await expect(hero).toContainText(
-      "AIDIS builds AI assistants, internal tools, websites, dashboards and automations for startups, online retailers and growing businesses in Pakistan.",
-    );
     await expect(hero).toContainText("Smart Decisions. Smart Solutions.");
-    await expect(hero.getByRole("link")).toHaveText(["Explore our work", "Start a project"]);
-    await hero.getByRole("link", { name: "Explore our work" }).click();
-    await expect(page).toHaveURL(/#work$/);
-    await expect(page.locator("#work-title")).toBeInViewport();
-    await hero.getByRole("link", { name: "Start a project" }).click();
-    await expect(page).toHaveURL(/\/contact$/);
+    await expect(hero.getByRole("link")).toHaveText(["Explore AIDIS", "Who we are"]);
+    await hero.getByRole("link", { name: "Explore AIDIS" }).click();
+    await expect(page).toHaveURL(/#services$/);
+    await expect(page.locator("#services-title")).toBeInViewport();
+    await hero.getByRole("link", { name: "Who we are" }).click();
+    await expect(page).toHaveURL(/\/about$/);
   });
 
   test("homepage: only previews that lead to the dedicated pages", async ({ page }) => {
@@ -149,9 +146,9 @@ test.describe("site shell", () => {
     // Every link opens its own page and becomes the current one.
     const nav = header.getByRole("navigation", { name: "Main" });
     for (const [name, path, title] of [
-      ["About", "/about", "AIDIS"],
-      ["Services", "/services", "Five ways we help your team work smarter"],
-      ["Work", "/work", "Sample workflows and research"],
+      ["About", "/about", "We turn complex problems into practical solutions."],
+      ["Services", "/services", "We build tools around your workflow."],
+      ["Work", "/work", "Explore software built around real problems."],
       ["Home", "/", /We build/],
     ] as const) {
       await nav.getByRole("link", { name, exact: true }).click();
@@ -312,7 +309,7 @@ test.describe("site shell", () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto("/");
     await expect(
-      page.getByRole("main").getByRole("link", { name: "Start a project" }).first(),
+      page.getByRole("main").getByRole("link", { name: "Explore AIDIS" }),
     ).toBeInViewport();
   });
 

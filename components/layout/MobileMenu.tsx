@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmailText } from "@/components/ui/EmailText";
 import { Icon } from "@/components/ui/Icon";
+import { routeTransitionTypes } from "@/lib/journey";
 import { primaryAction, primaryNav, site, type NavItem } from "@/lib/site";
 import { Logo } from "./Logo";
 import { NavLinks, NavList } from "./NavLinks";
@@ -104,7 +105,10 @@ export function MobileMenu() {
       if (!href) return;
       event.preventDefault();
       closeMenu(() => {
-        if (href !== window.location.pathname + window.location.search) router.push(href);
+        const from = window.location.pathname;
+        if (href !== from + window.location.search) {
+          router.push(href, { transitionTypes: routeTransitionTypes(from, href) });
+        }
       });
     },
     [closeMenu, router],

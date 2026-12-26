@@ -209,12 +209,13 @@ test.describe("dedicated pages", () => {
         .map((s) => s.id || s.getAttribute("aria-labelledby")),
     );
 
-  test("/services: hero, the full catalogue, the paid pilot and a call to action", async ({
+  test("/services: hero, the numbered list, the full catalogue, the paid pilot and a call to action", async ({
     page,
   }) => {
     await page.goto("/services");
     expect(await topSections(page)).toEqual([
       "page-title",
+      "services-list",
       "catalog",
       "how-we-work",
       "services-cta-title",
@@ -721,7 +722,9 @@ test.describe("first screen fits", () => {
       const m = await page.evaluate(() => {
         const s = document.querySelector("main section")!;
         const next = s.nextElementSibling ?? document.querySelector("main section ~ section");
-        const visual = s.querySelector(".hero-visual > *");
+        const visual = [...s.querySelectorAll(".px-canvas")].find(
+          (c) => getComputedStyle(c).display !== "none",
+        );
         return {
           hero: s.getBoundingClientRect().height,
           nextTop: next ? next.getBoundingClientRect().top : Infinity,
@@ -731,9 +734,250 @@ test.describe("first screen fits", () => {
       const at = `${route} at ${width}×${height}`;
       expect(Math.abs(m.hero - height), at).toBeLessThanOrEqual(2);
       expect(m.nextTop, at).toBeGreaterThanOrEqual(height - 2);
-      // Services has no picture; the others show theirs on screens at least 740px tall (shorter
-      // ones may leave a picture out so the text and actions fit).
-      if (route !== "/services" && height >= 740) expect(m.visual, at).toBeGreaterThan(0);
+      // Every page shows its pixel illustration (the desktop or the phone composition).
+      expect(m.visual, at).toBeGreaterThan(0);
     }
+  });
+});
+
+/*
+ * Pixel-art heroes (Dec 2026 hero brief): each of the four main pages types its own sentences one
+ * at a time, offers two actions (down this page, then the next page), and shows the illustration
+ * composed for the screen (desktop from 768px, phone below).
+ */
+test.describe("pixel heroes", () => {
+  const heroes = [
+    {
+      path: "/",
+      first: "We build intelligent software.",
+      second: "We automate everyday work.",
+      actions: [
+        ["Explore AIDIS", "#services"],
+        ["Who we are", "/about"],
+      ],
+    },
+    {
+      path: "/about",
+      first: "We turn complex problems into practical solutions.",
+      second: "We build software around real business needs.",
+      actions: [
+        ["Explore our approach", "#approach"],
+        ["What we do", "/services"],
+      ],
+    },
+    {
+      path: "/services",
+      first: "We build tools around your workflow.",
+      second: "We automate repetitive business tasks.",
+      actions: [
+        ["Explore services", "#services-list"],
+        ["View our work", "/work"],
+      ],
+    },
+    {
+      path: "/work",
+      first: "Explore software built around real problems.",
+      second: "See ideas become interactive solutions.",
+      actions: [
+        ["Open the library", "#library"],
+        ["Discuss a project", "/contact"],
+      ],
+    },
+  ] as const;
+
+  for (const h of heroes) {
+    test(`${h.path}: typed sentences, two actions and the illustration for this screen`, async ({
+      page,
+    }) => {
+      test.setTimeout(45_000);
+      await page.goto(h.path);
+      const hero = page.locator("main section").first();
+      await expect(hero.locator("h1")).toHaveText(h.first);
+      const actions = hero.getByRole("link");
+      await expect(actions).toHaveText(h.actions.map(([name]) => name));
+      for (const [name, href] of h.actions) {
+        await expect(hero.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+      }
+      // One composition at a time, chosen by the screen width.
+      const phone = page.viewportSize()!.width < 768;
+      await expect(hero.locator(".px-mob")).toBeVisible({ visible: phone });
+      await expect(hero.locator(".px-desk")).toBeVisible({ visible: !phone });
+      // The drawing runs its page's own float (Home only floats; the others tilt and turn).
+      const motion = h.path === "/" ? "home" : h.path.slice(1);
+      await expect(hero.locator(`${phone ? ".px-mob" : ".px-desk"} .px-body`)).toHaveCSS(
+        "animation-name",
+        `px-m-${motion}`,
+      );
+
+      // The typewriter erases the first sentence and types the next one, in its pixel terminal face.
+      // (The server renders the first sentence complete; the h1 check above covers it, and under
+      // load the erase may already have begun by now.)
+      const typed = hero.locator("[data-typed]");
+      await expect(hero.locator(".typewriter")).toHaveCSS("font-family", /VT323/);
+      await expect.poll(() => typed.textContent(), { timeout: 8000 }).not.toBe(h.first);
+      await expect(typed).toHaveText(h.second, { timeout: 15_000 });
+      // The h1 stays put while the visible copy changes.
+      await expect(hero.locator("h1")).toHaveText(h.first);
+    });
+  }
+
+  test("reduced motion: the first sentence stays still and nothing floats", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/services");
+    const hero = page.locator("main section").first();
+    await page.waitForTimeout(4000);
+    await expect(hero.locator("[data-typed]")).toHaveText("We build tools around your workflow.");
+    const moving = await hero.evaluate((s) =>
+      s
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect?.getTiming().iterations === Infinity),
+    );
+    expect(moving).toHaveLength(0);
+  });
+});
+
+/*
+ * Site journey (navigation brief, 26 Dec 2026): Home → About → Services → Work → Project inquiry.
+ * Each hero's first action scrolls this page to its next useful section (no reload, heading clear
+ * of the header); the second moves to the next page, and browser history goes back and forth.
+ */
+test.describe("site journey", () => {
+  const journey = [
+    {
+      path: "/",
+      scroll: ["Explore AIDIS", "#services", "#services-title"],
+      next: ["Who we are", "/about", "We turn complex problems into practical solutions."],
+    },
+    {
+      path: "/about",
+      scroll: ["Explore our approach", "#approach", "#approach-title"],
+      next: ["What we do", "/services", "We build tools around your workflow."],
+    },
+    {
+      path: "/services",
+      scroll: ["Explore services", "#services-list", "#services-list-title"],
+      next: ["View our work", "/work", "Explore software built around real problems."],
+    },
+    {
+      path: "/work",
+      scroll: ["Open the library", "#library", "#library-title"],
+      next: ["Discuss a project", "/contact", null],
+    },
+  ] as const;
+
+  /** The heading sits fully on screen, below the header, near the top (no long scroll past it). */
+  async function expectHeadingClear(page: Page, selector: string) {
+    const heading = page.locator(selector);
+    const half = page.viewportSize()!.height / 2;
+    await expect(heading).toBeInViewport();
+    await expect
+      .poll(() =>
+        heading.evaluate((h, limit) => {
+          const top = h.getBoundingClientRect().top;
+          const header = document.querySelector("header")!.getBoundingClientRect().bottom;
+          return top >= Math.max(header, 0) && top < limit;
+        }, half),
+      )
+      .toBe(true);
+  }
+
+  for (const step of journey) {
+    test(`${step.path}: first action scrolls this page, second opens the next`, async ({
+      page,
+    }) => {
+      await page.goto(step.path);
+      const hero = page.locator("main section").first();
+      // A marker that only survives if the page does not reload.
+      await page.evaluate(() => ((window as unknown as { __stay: boolean }).__stay = true));
+
+      const [scrollName, hash, heading] = step.scroll;
+      await hero.getByRole("link", { name: scrollName, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`${step.path === "/" ? "/" : step.path}${hash}$`));
+      await expectHeadingClear(page, heading);
+      expect(await page.evaluate(() => (window as unknown as { __stay?: boolean }).__stay)).toBe(
+        true,
+      );
+
+      const [nextName, nextPath, nextH1] = step.next;
+      await page.goto(step.path);
+      await hero.getByRole("link", { name: nextName, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`${nextPath}$`));
+      // (While the transition runs the old page is still on screen, so look for the new heading.)
+      if (nextH1)
+        await expect(page.getByRole("heading", { level: 1, name: nextH1 })).toBeAttached();
+      else await expect(page.locator("main form")).toBeVisible(); // the existing inquiry form
+      // The header marks the page now shown (the inquiry page marks "Start a project").
+      const header = page.getByRole("banner");
+      await expect(header.locator('[aria-current="page"]').first()).toBeAttached();
+
+      // Back returns to the page the visitor came from; forward goes on again.
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp(`${step.path === "/" ? "/$" : `${step.path}$`}`));
+      await expect(hero.getByRole("link", { name: nextName, exact: true })).toBeVisible();
+      await page.goForward();
+      await expect(page).toHaveURL(new RegExp(`${nextPath}$`));
+    });
+  }
+
+  test("direct visits and refreshes land on the section in the address", async ({ page }) => {
+    for (const { path, scroll } of journey) {
+      await page.goto(`${path}${scroll[1]}`);
+      await expectHeadingClear(page, scroll[2]);
+      // Safari glides to the section on load too: let it settle, or the reload keeps a midpoint.
+      await expect
+        .poll(async () => {
+          const y = await page.evaluate(() => window.scrollY);
+          await page.waitForTimeout(250);
+          return y === (await page.evaluate(() => window.scrollY));
+        })
+        .toBe(true);
+      await page.reload();
+      await expectHeadingClear(page, scroll[2]);
+    }
+  });
+
+  test("services: each listed service jumps to its catalogue entry", async ({ page }) => {
+    await page.goto("/services");
+    await page
+      .locator("main section")
+      .first()
+      .getByRole("link", { name: "Explore services" })
+      .click();
+    const list = page.locator("#services-list");
+    await expectHeadingClear(page, "#services-list-title");
+    const links = list.getByRole("listitem").getByRole("link");
+    await expect(links).toHaveCount(5);
+    const hrefs = await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
+    for (const href of hrefs) {
+      expect(href).toMatch(/^#service-[a-z-]+$/);
+      await expect(page.locator(href)).toHaveCount(1);
+    }
+    // The third service: the jump lands on its catalogue row, clear of the header (phones show
+    // the row's preview first, then its title).
+    await links.nth(2).click();
+    await expect(page).toHaveURL(new RegExp(`/services${hrefs[2]}$`));
+    await expectHeadingClear(page, hrefs[2]);
+    await expect(page.locator(`${hrefs[2]} h3`)).toBeInViewport();
+    // And its full page is one more click away.
+    await expect(page.locator(hrefs[2]).getByRole("link", { name: /Learn more/ })).toHaveAttribute(
+      "href",
+      `/services/${hrefs[2].slice("#service-".length)}`,
+    );
+  });
+
+  test("reduced motion: section links jump without smooth scrolling", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/services");
+    await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
+    await page
+      .locator("main section")
+      .first()
+      .getByRole("link", { name: "Explore services" })
+      .click();
+    await expectHeadingClear(page, "#services-list-title");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 });

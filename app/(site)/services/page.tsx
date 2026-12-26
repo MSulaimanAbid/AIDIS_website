@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import { CtaPanel } from "@/components/blocks/CtaPanel";
 import { PilotProcess } from "@/components/sections/HomeSections";
-import { HeaderActions, PageHeader } from "@/components/sections/PageHeader";
-import { ButtonLink, TextLink } from "@/components/ui/Button";
+import { PixelHero } from "@/components/sections/PixelHero";
+import { ServicesArt } from "@/components/visuals/pixel/PixelArt";
+import { ButtonLink, PixelArrow, TextLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Section, SectionHeading } from "@/components/ui/Section";
 import { Window } from "@/components/ui/Window";
@@ -52,6 +53,50 @@ function TryIt({ s }: { s: Service }) {
 }
 
 /**
+ * The five services as a numbered list (the About page's principle list design), right under the
+ * first screen: "Explore services" lands here, and each row jumps to that service's entry in the
+ * catalogue below (`#service-<slug>`; same page, no transition). The whole row is the link.
+ */
+function ServiceIndex() {
+  return (
+    <Section id="services-list" labelledBy="services-list-title" className="section-anchor">
+      <SectionHeading
+        id="services-list-title"
+        eyebrow="Our services"
+        title="Five services"
+        intro="Choose one to see what it covers, what we build and where to see it working."
+      />
+      <ol data-reveal="stagger" className={`${afterHeading} border-b border-line`}>
+        {services.map((s, i) => (
+          <li key={s.slug} className="group relative border-t border-line">
+            <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-4 py-6 md:py-8">
+              <span
+                aria-hidden="true"
+                className="inline-flex size-9 items-center justify-center border-2 border-outline bg-lavender-fill pixel text-pixel text-lavender-ink shadow-px-sm"
+              >
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <h3 className="text-h3 text-ink">
+                  <a
+                    href={`#service-${s.slug}`}
+                    className="transition-colors duration-150 group-hover:text-lavender after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-lavender"
+                  >
+                    {s.title}
+                  </a>
+                </h3>
+                <p className="mt-2 measure text-muted">{s.summary}</p>
+              </div>
+              <PixelArrow className="mt-3 rotate-90 text-faint transition-colors duration-150 group-hover:text-lavender" />
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Section>
+  );
+}
+
+/**
  * The service catalogue: one wide row per service, the preview (the service page's fictional-data
  * illustration in a retro window) on one side and the description on the other, alternating:
  * first service text left and image right, the second the other way round, and so on. Rows are
@@ -60,7 +105,7 @@ function TryIt({ s }: { s: Service }) {
  */
 function ServiceCatalog() {
   return (
-    <Section id="catalog" labelledBy="catalog-title" tone="night" className="scroll-mt-16">
+    <Section id="catalog" labelledBy="catalog-title" tone="night" className="section-anchor">
       <SectionHeading
         id="catalog-title"
         eyebrow="Service catalogue"
@@ -77,7 +122,7 @@ function ServiceCatalog() {
               key={s.slug}
               id={`service-${s.slug}`}
               data-side={imageRight ? "image-right" : "image-left"}
-              className="scroll-mt-24 border-t-2 border-rule py-12 md:py-16 lg:py-20"
+              className="section-anchor border-t-2 border-rule py-12 md:py-16 lg:py-20"
             >
               <article
                 aria-labelledby={`title-${s.slug}`}
@@ -180,26 +225,31 @@ function ServiceCatalog() {
   );
 }
 
+/** Typed one at a time in the first screen (Dec 2026 hero brief). */
+const servicesSentences = [
+  "We build tools around your workflow.",
+  "We automate repetitive business tasks.",
+  "We turn scattered data into useful insights.",
+  "We create software that works for your team.",
+] as const;
+
 export default function ServicesPage() {
   return (
     <PageTransition>
       {/* A focused first screen: the heading, one line and the two actions. The listing follows. */}
-      <PageHeader
-        fullScreen
-        titleSize="hero"
+      <PixelHero
+        page="/services"
+        labelledBy="page-title"
+        tone="deep"
         eyebrow="Services"
-        title="Five ways we help your team work smarter"
-        intro={<p>Each service starts with one workflow your team already runs.</p>}
-      >
-        <HeaderActions>
-          <ButtonLink href={primaryAction.href} variant="primary" size="lg">
-            {primaryAction.label}
-          </ButtonLink>
-          <TextLink href="#catalog" standalone>
-            Browse the services
-          </TextLink>
-        </HeaderActions>
-      </PageHeader>
+        sentences={servicesSentences}
+        footnote="AI · Software · Automation · Data · Web"
+        primary={{ href: "#services-list", label: "Explore services" }}
+        secondary={{ href: "/work", label: "View our work" }}
+        art={<ServicesArt />}
+      />
+
+      <ServiceIndex />
 
       <ServiceCatalog />
 
