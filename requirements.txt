@@ -1,0 +1,106 @@
+# =============================================================================
+# AIDIS website — requirements
+#
+# What this file is: one readable list of everything the AIDIS website needs to
+# run, build and test: system tools, npm packages, outside services and
+# environment variables, each with a short note on why it is needed.
+#
+# Why it exists: so a new developer (or a hand-over) can see every requirement
+# in one place.
+#
+# IMPORTANT: this is a Node.js project, not Python. This file is documentation
+# only; `pip install -r requirements.txt` will NOT work. The real package list is
+# package.json, and the exact versions are locked in package-lock.json.
+# Install everything with:   npm ci
+# Versions below are the ones installed on 31 Dec 2026 (from package-lock.json).
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# 1. System tools (install these on the computer first)
+# -----------------------------------------------------------------------------
+node>=24              # JavaScript runtime; package.json "engines" asks for 24 or newer
+npm>=11               # package manager that comes with Node; runs every script below
+git                   # version control; the code lives on GitHub (MSulaimanAbid/AIDIS_website)
+docker                # runs the local database (docker-compose.yml) with `npm run db:up`
+postgres==18          # database for local development (image postgres:18-alpine, started by Docker)
+playwright-browsers   # Chromium, Firefox and WebKit for end-to-end tests: `npm run test:e2e:install`
+
+
+# -----------------------------------------------------------------------------
+# 2. npm packages the website needs to run (package.json "dependencies")
+# -----------------------------------------------------------------------------
+next==16.5.3                  # the web framework: pages, routing, server rendering, API routes
+react==19.3.1                 # builds the user interface out of components
+react-dom==19.3.1             # puts React components on the page in the browser
+@clerk/nextjs==7.15.3         # staff sign-in (with two-factor) for the private /admin inbox
+pg==8.23.1                    # connects to PostgreSQL to save and read project briefs
+@vercel/functions==4.0.8      # lets the database pool close cleanly on Vercel's servers
+@neon/config==1.20.0          # settings file for the Neon CLI (neon.ts): branch rules for the hosted database
+@neon/env==2.2.1              # fetches the right Neon connection strings for a branch (neon-env CLI)
+posthog-js==1.467.13          # cookie-free visit statistics (PostHog website analytics)
+zod==4.6.7                    # checks form input and environment variables are valid (always imported via lib/zod.ts)
+server-only==0.0.1            # stops server-only code (database, secrets) from ever reaching the browser
+
+
+# -----------------------------------------------------------------------------
+# 3. npm packages for building, checking and testing (package.json "devDependencies")
+# -----------------------------------------------------------------------------
+typescript==5.9.3             # type checking for all .ts/.tsx files (`npm run typecheck`)
+tailwindcss==4.3.3            # the styling system used across the site
+@tailwindcss/turbopack==4.3.3 # connects Tailwind to Next.js's build tool (Turbopack)
+eslint==10.17.0               # finds code problems (`npm run lint`)
+eslint-config-next==16.5.3    # Next.js's recommended lint rules
+prettier==3.10.3              # keeps code formatting consistent (`npm run format`, checked in CI)
+prettier-plugin-tailwindcss==0.8.1  # sorts Tailwind class names in a fixed order
+vitest==5.1.2                 # unit and database integration tests (`npm test`, `npm run test:integration`)
+@playwright/test==1.66.1      # end-to-end tests in real browsers (`npm run test:e2e`)
+@axe-core/playwright==4.14.1  # automatic accessibility (WCAG) checks inside the browser tests
+tsx==4.23.16                  # runs TypeScript scripts directly: migrations, staff tool, worker, perf test
+@types/node==24.19.5          # type information for Node.js
+@types/pg==8.23.1             # type information for the pg database package
+@types/react==19.3.4          # type information for React
+@types/react-dom==19.3.0      # type information for React DOM
+
+
+# -----------------------------------------------------------------------------
+# 4. Outside services (accounts, not installs)
+# -----------------------------------------------------------------------------
+# GitHub      code hosting; every push to main runs CI (.github/workflows/ci.yml)
+# Vercel      website hosting; staging is live at https://aidiscom.vercel.app
+# Neon        hosted PostgreSQL; branches "production" and "staging"
+# Clerk       staff sign-in; development instance now, production instance still to create
+# PostHog     visit statistics, cookieless mode, US cloud
+# Resend      staff notification emails; NOT set up yet (waits for the domain)
+# Monitoring  error and uptime alerts; provider not chosen yet (/api/health is ready for it)
+# Worker host somewhere to run `npm run worker` all the time; not chosen yet (Vercel cannot run it)
+
+
+# -----------------------------------------------------------------------------
+# 5. Environment variables (names only; values go in .env.local or Vercel,
+#    never in this file or in git). See .env.example and docs/deployment.md.
+# -----------------------------------------------------------------------------
+# APP_ENV                            development | staging | production
+# APP_ORIGIN                         the site's full address, e.g. https://aidiscom.vercel.app
+# DATABASE_URL                       database connection (pooled on Neon)
+# DATABASE_URL_UNPOOLED              direct database connection, used only for migrations
+# SESSION_SECRET                     random secret, 32+ characters
+# NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY  Clerk public key (pk_test_ / pk_live_), safe in the browser
+# CLERK_SECRET_KEY                   Clerk secret key (sk_test_ / sk_live_), keep private
+# MAIL_PROVIDER                      only "console" exists today; production needs a real provider
+# MAIL_PROVIDER_API_KEY              email service key, once one is set up
+# MAIL_FROM                          sender shown on staff notification emails
+# INQUIRY_NOTIFICATION_TO            staff address that receives new-brief notifications
+# NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN  PostHog project token, safe in the browser
+# NEXT_PUBLIC_POSTHOG_HOST           PostHog address
+# MONITORING_DSN                     monitoring address, once a provider is chosen
+# DEV_LOGIN_ENABLED, CLERK_DISABLED  local development and tests only; refused outside development
+
+
+# -----------------------------------------------------------------------------
+# Quick start (local)
+# -----------------------------------------------------------------------------
+#   npm ci                   install the exact package versions
+#   npm run db:up            start the local PostgreSQL in Docker
+#   npm run db:migrate       create the database tables
+#   npm run dev              start the site at http://localhost:3000
